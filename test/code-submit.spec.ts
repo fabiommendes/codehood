@@ -1,6 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { FULL_ACCESS } from "@/auth/actor";
+import { AUTOSAVE_ROOT } from "@/core/constants";
 import { InvalidData, NotAllowed } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { db, type schema } from "@/db";
@@ -11,6 +13,7 @@ import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
 import { sumCode } from "@/mdq/fixtures";
+import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 import { makeQuestion } from "./conditional-write-exam-support";
 
 // Sending a `code` answer to a worker, and what closing the attempt does to
@@ -729,4 +732,91 @@ test("an autosave of a code question runs no more queries than one of an essay",
 	} finally {
 		await counting.$disconnect();
 	}
+});
+
+//
+// Autosave rows and the log
+//
+
+/// The lines of the exam's log file, empty while the file does not exist.
+function loggedLines(ctx: Ctx): Record<string, unknown>[] {
+	const file = autosaveLogPath(AUTOSAVE_ROOT, ctx.exam.id);
+	if (!existsSync(file)) return [];
+	return readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+}
+
+test("a SUBMIT is a line of the log of kind SUBMIT, with the publicId of its row; the same code sent again adds none", async () => {
+	const ctx = await setup();
+
+	await ctx.save("a", "SUBMIT");
+	const [sent] = await submissionsOf(ctx);
+	await autosaveLog.flush();
+	const afterFirst = loggedLines(ctx);
+	await ctx.save("a", "SUBMIT");
+	await autosaveLog.flush();
+
+	expect(afterFirst).toHaveLength(1);
+	expect(afterFirst[0]).toMatchObject({
+		kind: "SUBMIT",
+		question: ctx.slug,
+		author: ctx.student.username,
+		submission: sent?.publicId,
+		payload: "a",
+	});
+	expect(await submissionsOf(ctx)).toHaveLength(1);
+	expect(loggedLines(ctx)).toHaveLength(1);
+});
+
+test("an autosave after a SUBMIT reuses the autosave row from before it, and closing sends that text", async () => {
+	const ctx = await setup();
+	await ctx.save("x");
+	const [autosave] = await submissionsOf(ctx);
+	await ctx.save("x", "SUBMIT");
+	await ctx.save("y");
+
+	const rows = await submissionsOf(ctx);
+	// The row of the first autosave holds the newest text, though its id is the lowest.
+	expect(rows.map((r) => [r.kind, r.payload])).toEqual([
+		["AUTOSAVE", "y"],
+		["SUBMIT", "x"],
+	]);
+	expect(rows[0]?.id).toBe(autosave?.id);
+
+	await ctx.finish();
+
+	const after = await submissionsOf(ctx);
+	expect(after.map((r) => [r.kind, r.payload])).toEqual([
+		["AUTOSAVE", "y"],
+		["SUBMIT", "x"],
+		["FINAL", "y"],
+	]);
+	const jobs = await jobsOf(ctx);
+	expect(jobs[jobs.length - 1]?.submission).toMatchObject({
+		kind: "FINAL",
+		payload: "y",
+	});
+});
+
+test("closing picks the autosave newest by createdAt, not by id, to send as FINAL", async () => {
+	const ctx = await setup();
+	await ctx.save("x");
+	await ctx.save("x", "SUBMIT");
+	const [autosave, send] = await submissionsOf(ctx);
+	// As a reused row looks: an id below the send's, a time above it.
+	await prisma.submission.update({
+		where: { id: autosave?.id },
+		data: { payload: "y", createdAt: new Date(Date.now() + 60_000) },
+	});
+	await prisma.submission.update({
+		where: { id: send?.id },
+		data: { createdAt: new Date(Date.now() - 60_000) },
+	});
+
+	await ctx.finish();
+
+	const finals = (await submissionsOf(ctx)).filter((r) => r.kind === "FINAL");
+	expect(finals.map((r) => r.payload)).toEqual(["y"]);
 });

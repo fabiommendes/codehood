@@ -21,9 +21,15 @@ import {
 	PRACTICE_SESSION_WINDOW_MS,
 } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { ResponseId } from "@/core/schemas/base";
+import {
+	type ExamId,
+	examId as examIdSchema,
+	type QuestionRefId,
+	type ResponseId,
+} from "@/core/schemas/base";
 import {
 	responseAnswered,
+	responseAutosaveLog,
 	responseCreate,
 	responseFileContent,
 	responseFileList,
@@ -53,6 +59,7 @@ import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
 import { effectiveAnswerHistory } from "@/services/answer-history";
+import { autosaveLog } from "@/services/autosave-log";
 import {
 	canReopen,
 	type ExceptionTiming,
@@ -109,6 +116,7 @@ export { PRACTICE_SESSION_WINDOW_MS };
 //
 export type Response = z.infer<typeof responseSchema>;
 export type ResponseCreate = z.infer<typeof responseCreate>;
+export type ResponseAutosaveLog = z.infer<typeof responseAutosaveLog>;
 export type ResponseFilter = z.infer<typeof responseFilter>;
 export type ResponseFinish = z.infer<typeof responseFinish>;
 export type ResponseRestartPreview = z.infer<typeof responseRestartPreview>;
@@ -824,8 +832,9 @@ const buildResponseService = (
 		 *
 		 * This is what a client answering a question actually does; `upsert` then
 		 * `submission.create` is the same thing spelled out, minus the guarantee
-		 * that both halves land together. Answering the same question again
-		 * appends a second submission rather than replacing the first.
+		 * that both halves land together. An autosave of a question that is not an upload
+		 * rewrites the student's newest autosave while nothing depends on it;
+		 * otherwise it appends a new one.
 		 *
 		 * A `SUBMIT` whose code equals an earlier send of the question in the
 		 * attempt (see `enqueueGradingJob`) appends nothing and spends nothing; the
@@ -944,7 +953,57 @@ const buildResponseService = (
 			) => files.submissionFile(tx, input, opts),
 		});
 
+		/**
+		 * Resolves the attempts whose lines the autosave log of an exam may show.
+		 *
+		 * @throws {@link NotAllowed} If the actor lacks `response.read-edits` on the course.
+		 * @throws {@link NotFound} If the course or exam does not exist.
+		 */
+		const autosaveLog = op({
+			transaction: false,
+			args: [responseAutosaveLog],
+			returns: z.object({
+				examId: examIdSchema,
+				attempts: z.map(z.string(), z.string()),
+			}),
+			run: async (
+				tx: PrismaTx,
+				input: ResponseAutosaveLog,
+				opts: ServiceOptsWithoutTx,
+			): Promise<{ examId: ExamId; attempts: Map<string, string> }> => {
+				const exam = await tx.exam.findFirst({
+					where: { slug: input.exam, course: courseRefMatch(input.course) },
+					select: {
+						id: true,
+						course: {
+							select: {
+								id: true,
+								instructor: { select: { username: true } },
+								enrollments: enrollmentsOf(opts.actor),
+							},
+						},
+					},
+				});
+				if (!exam) throw new NotFound("exam");
+				ensurePerm(opts.actor, "response.read-edits", {
+					author: {
+						username: opts.actor === SYSTEM ? "" : opts.actor.username,
+					},
+					course: exam.course,
+				});
+				const rows = await tx.response.findMany({
+					where: { examId: exam.id, preview: false },
+					select: { publicId: true, authorId: true },
+				});
+				return {
+					examId: exam.id as ExamId,
+					attempts: new Map(rows.map((r) => [r.publicId, r.authorId])),
+				};
+			},
+		});
+
 		return {
+			autosaveLog,
 			create,
 			findOne,
 			findMany,
@@ -1017,13 +1076,14 @@ async function appendSubmission(
 	}
 
 	let duplicate = false;
+	let saved: { publicId: string } | null = null;
 	if (input.kind === "SUBMIT") {
 		if (question.type !== "CODE" || !question.worker) {
 			throw new InvalidData({
 				kind: [{ code: "invalid", message: m.errors_code_not_sendable() }],
 			});
 		}
-		({ duplicate } = await enqueueGradingJob(
+		const sent = await enqueueGradingJob(
 			tx,
 			{
 				responseId: row.id,
@@ -1038,25 +1098,76 @@ async function appendSubmission(
 				startedAt: input.startedAt,
 				automaticallyTriggered: input.automaticallyTriggered,
 			},
-		));
+		);
+		duplicate = sent.duplicate;
+		if (!duplicate) saved = { publicId: sent.publicId };
 	} else {
-		await invalidIfExists(tx.submission.create, {
-			data: {
-				publicId: generateToken(9),
-				responseId: row.id,
-				questionId: question.id,
-				payload: input.payload as Prisma.InputJsonValue,
-				startedAt: input.startedAt ?? null,
-				automaticallyTriggered: input.automaticallyTriggered ?? false,
-			},
-		});
+		const reusable =
+			question.type === "UPLOAD"
+				? null
+				: await reusableAutosave(tx, row.id, question.id);
+		const fields = {
+			publicId: generateToken(9),
+			payload: input.payload as Prisma.InputJsonValue,
+			startedAt: input.startedAt ?? null,
+			automaticallyTriggered: input.automaticallyTriggered ?? false,
+		};
+		saved = reusable
+			? await tx.submission.update({
+					where: { id: reusable },
+					data: { ...fields, createdAt: new Date() },
+					select: { publicId: true },
+				})
+			: await invalidIfExists(tx.submission.create, {
+					data: { ...fields, responseId: row.id, questionId: question.id },
+					select: { publicId: true },
+				});
 	}
 
 	// The submissions are part of the response, so appending one moves its
 	// version. A student's save carries no expectation and never fails on one.
 	if (!duplicate) await touch(tx, "response", { id: row.id }, {});
 	if (question.type === "UPLOAD" && !duplicate) await files.release(tx, row.id);
+	// Queued, not awaited: the transaction never waits for the disk.
+	if (saved && !row.preview) {
+		autosaveLog.append(row.examId as ExamId, {
+			at: new Date().toISOString(),
+			response: row.publicId,
+			author: row.authorId,
+			question: input.question,
+			kind: input.kind === "SUBMIT" ? "SUBMIT" : "AUTOSAVE",
+			submission: saved.publicId,
+			payload: input.payload,
+		});
+	}
 	return { row, duplicate };
+}
+
+/// The id of the student's newest autosave of a question when a new save may overwrite it: it still waits for a grade and carries no feedback or regrade request.
+async function reusableAutosave(
+	tx: PrismaTx,
+	responseId: ResponseId,
+	questionId: QuestionRefId,
+) {
+	const newest = await tx.submission.findFirst({
+		where: { responseId, questionId, kind: "AUTOSAVE", createdById: null },
+		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		select: {
+			id: true,
+			status: true,
+			feedbacks: { select: { id: true }, take: 1 },
+			regradeRequest: { select: { id: true } },
+		},
+	});
+	if (
+		newest === null ||
+		newest.status !== "PENDING_GRADE" ||
+		newest.feedbacks.length > 0 ||
+		newest.regradeRequest !== null
+	) {
+		return null;
+	}
+	return newest.id;
 }
 
 /// How many ids one query takes, well under SQLite's limit of bound parameters.

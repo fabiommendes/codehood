@@ -1147,6 +1147,8 @@ model Submission {
 
   /// When the student started working on this submission. Not always available.
   startedAt DateTime?
+  /// When the row was last saved: an autosave rewrites its row, so this is the
+  /// time of the latest save, not of the first.
   createdAt DateTime  @default(now())
 
   feedbacks      Feedback[]
@@ -1154,8 +1156,7 @@ model Submission {
   gradingJob     GradingJob?
 
   /// Every read of an answer asks for the submissions of one question in one
-  /// attempt; SQLite indexes no foreign key by itself. It also gives the
-  /// newest by `id`, which the wider index below cannot.
+  /// attempt; SQLite indexes no foreign key by itself.
   @@index([responseId, questionId])
   /// Lets a listing pick the submissions that count without reading a payload.
   @@index([responseId, questionId, kind, createdAt])

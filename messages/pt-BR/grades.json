@@ -100,6 +100,7 @@
 	"grades_queue_jobs_done": "{count} corrigidos",
 	"grades_queue_jobs_failed": "{count} com falha",
 	"grades_queue_done": "Nada mais a corrigir.",
+	"grades_queue_autosaves": "Baixar registro de autosaves",
 	"grades_queue_questions": "Questões",
 	"grades_question_title": "{question} · Correção · {exam}",
 	"grades_question_auto": "Corrigida automaticamente",

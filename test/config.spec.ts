@@ -33,6 +33,7 @@ test.describe("defineConfig", () => {
 				attachmentLinkMode: "symlink",
 				quota: { instructor: "1gb", student: "200mb" },
 				repositoryRoot: "./storage/repos",
+				autosaveRoot: "./storage/autosaves",
 				assignment: { maxRepoBytes: "50mb", maxFileBytes: "10mb" },
 			},
 			runner: { origin: null, languages: defaultRunners() },
@@ -52,6 +53,30 @@ test.describe("defineConfig", () => {
 		expect(() => defineConfig({ exam: { autosaveIntervalMs: 0 } })).toThrow(
 			/exam\.autosaveIntervalMs/,
 		);
+	});
+
+	test("an autosave root inside the resource root is refused, since the proxy serves that one", () => {
+		for (const autosaveRoot of [
+			"./storage/resources/autosaves",
+			"./storage/resources",
+			"./storage/resources/../resources/log",
+		]) {
+			expect(() =>
+				defineConfig({
+					storage: { resourceRoot: "./storage/resources", autosaveRoot },
+				}),
+			).toThrow(/storage\.autosaveRoot/);
+		}
+	});
+
+	test("an autosave root beside the resource root is accepted, even when the names share a prefix", () => {
+		const config = defineConfig({
+			storage: {
+				resourceRoot: "./storage/resources",
+				autosaveRoot: "./storage/resources-log",
+			},
+		});
+		expect(config.storage.autosaveRoot).toBe("./storage/resources-log");
 	});
 
 	test("the default languages are Python, JavaScript and TypeScript", () => {

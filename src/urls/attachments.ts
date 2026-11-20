@@ -7,6 +7,11 @@ function examApi(courseSegment: string, exam: string): string {
 	return `/api/course/${courseSegment}/exam/${encodeURIComponent(exam)}`;
 }
 
+/** The download URL of the autosave log of an exam. */
+export function examAutosavesUrl(courseSegment: string, exam: string): Href {
+	return `${examApi(courseSegment, exam)}/autosaves` as Href;
+}
+
 /** The download URL of the attachment `name` of an exam. */
 export function examAttachmentUrl(
 	courseSegment: string,

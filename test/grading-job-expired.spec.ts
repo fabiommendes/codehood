@@ -70,7 +70,11 @@ async function world({
 	const question = await prisma.questionRef.findFirstOrThrow({
 		where: { courseId: course.id, slug },
 	});
-	const add = (kind: "AUTOSAVE" | "SUBMIT" | "FINAL", payload: string) =>
+	const add = (
+		kind: "AUTOSAVE" | "SUBMIT" | "FINAL",
+		payload: string,
+		createdAt?: Date,
+	) =>
 		prisma.submission.create({
 			data: {
 				publicId: tag("sub"),
@@ -78,6 +82,7 @@ async function world({
 				questionId: question.id,
 				kind,
 				payload,
+				...(createdAt ? { createdAt } : {}),
 			},
 		});
 	return { instructor, student, exam, responseId: row.id, add };
@@ -269,4 +274,28 @@ test("the search for unsent autosaves never scans the submissions", async () => 
 		);
 		expect(scansSubmissions(plan), plan.join("\n")).toBe(false);
 	}
+});
+
+test("the autosave newest by createdAt is the one sent, though a send has the higher id", async () => {
+	const w = await world();
+	const now = Date.now();
+	// As a reused autosave row looks next to the send made after its first save.
+	await w.add("AUTOSAVE", "y", new Date(now - 60_000));
+	await w.add("SUBMIT", "x", new Date(now - 2 * 60_000));
+
+	const jobs = await claim(w);
+
+	expect(jobs).toHaveLength(1);
+	expect(jobs[0]).toMatchObject({ kind: "FINAL", answer: "y" });
+	expect(await finals(w)).toBe(1);
+});
+
+test("an autosave older by createdAt than the last send is not sent again, though its id is the higher", async () => {
+	const w = await world();
+	const now = Date.now();
+	await w.add("SUBMIT", "x", new Date(now - 60_000));
+	await w.add("AUTOSAVE", "y", new Date(now - 2 * 60_000));
+
+	expect(await claim(w)).toEqual([]);
+	expect(await finals(w)).toBe(0);
 });

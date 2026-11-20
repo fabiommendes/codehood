@@ -64,6 +64,7 @@ export interface E2eSlot {
 	dbPath: string;
 	resourceRoot: string;
 	repositoryRoot: string;
+	autosaveRoot: string;
 }
 
 /** The server address, database and blob directory of the `e2e` worker `index`. */
@@ -76,6 +77,7 @@ export function e2eSlot(index: number): E2eSlot {
 		dbPath: path.join(TEST_DB_DIR, `e2e-${index}.db`),
 		resourceRoot: path.join(TEST_TMP_DIR, `resources-e2e-${index}`),
 		repositoryRoot: path.join(TEST_TMP_DIR, `repos-e2e-${index}`),
+		autosaveRoot: path.join(TEST_TMP_DIR, `autosaves-e2e-${index}`),
 	};
 }
 
@@ -142,6 +144,17 @@ export const TEST_REPOSITORY_ROOT = UNIT_WORKER
 		? SLOT.repositoryRoot
 		: SEEDED_REPOSITORY_ROOT;
 
+/**
+ * Where the autosave log of each exam gets written, one file per exam. Starts
+ * empty: the seeded exams were logged where `test/run.ts` seeded them, and a
+ * worker only reads what its own specs write.
+ */
+export const TEST_AUTOSAVE_ROOT = UNIT_WORKER
+	? path.join(TEST_TMP_DIR, `autosaves-worker-${WORKER_INDEX}`)
+	: E2E_WORKER
+		? SLOT.autosaveRoot
+		: path.join(TEST_TMP_DIR, "autosaves");
+
 /// Gives a worker the files the seed wrote under `seeded`, which its copy of
 /// the seeded database points at.
 function copySeeded(seeded: string, target: string): void {
@@ -178,6 +191,8 @@ if (UNIT_WORKER) {
 	}
 	copySeededBlobs(TEST_RESOURCE_ROOT);
 	copySeededRepositories(TEST_REPOSITORY_ROOT);
+	mkdirSync(TEST_AUTOSAVE_ROOT, { recursive: true });
+	process.env.AUTOSAVE_ROOT = TEST_AUTOSAVE_ROOT;
 	process.env.DATABASE_URL = TEST_DATABASE_URL;
 	process.env.RESOURCE_ROOT = TEST_RESOURCE_ROOT;
 	process.env.REPOSITORY_ROOT = TEST_REPOSITORY_ROOT;
@@ -186,6 +201,7 @@ if (E2E_WORKER) {
 	process.env.DATABASE_URL = TEST_DATABASE_URL;
 	process.env.RESOURCE_ROOT = TEST_RESOURCE_ROOT;
 	process.env.REPOSITORY_ROOT = TEST_REPOSITORY_ROOT;
+	process.env.AUTOSAVE_ROOT = TEST_AUTOSAVE_ROOT;
 	// Clone URLs built in the worker must match the ones its server builds.
 	process.env.PUBLIC_URL = TEST_BASE_URL;
 }

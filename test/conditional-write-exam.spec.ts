@@ -483,7 +483,8 @@ test("a student saving and delivering keeps working while the version moves unde
 	// Each save is a change of the read model, so the version moves.
 	const second = await answer("two");
 	expect(ms(second.updatedAt)).toBeGreaterThan(ms(first.updatedAt));
-	expect(second.submissions).toHaveLength(2);
+	// The second save rewrites the row of the first.
+	expect(second.submissions).toHaveLength(1);
 
 	// Another writer moves it between two saves: the next one goes through.
 	await db.response.update(
@@ -492,11 +493,11 @@ test("a student saving and delivering keeps working while the version moves unde
 		{ ...actorOf(instructor), expectedUpdatedAt: second.updatedAt },
 	);
 	const third = await answer("three");
-	expect(third.submissions).toHaveLength(3);
+	expect(third.submissions).toHaveLength(1);
 
 	// An expectation that reaches the student's calls is ignored, never a 412.
 	const fourth = await answer("four", STALE);
-	expect(fourth.submissions).toHaveLength(4);
+	expect(fourth.submissions).toHaveLength(1);
 
 	const finished = await db.response.finish(
 		{ course: course.id, exam: exam.slug },

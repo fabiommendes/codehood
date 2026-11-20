@@ -63,6 +63,12 @@ export type RouteOptions<In, Out, IsPublic extends boolean = false> = {
 	/// the handler's `precondition`, and a response that returns the row
 	/// carries its `ETag`. Without it, either header is refused with a 400.
 	versioned?: boolean;
+	/// The handler answers an `AsyncIterable<string>` of lines, sent as a
+	/// stream of this content type, one `\n` after each line. It checks what
+	/// the actor may read before returning the iterable, since an error after
+	/// the first line cannot change the status. Only for GET; the route is
+	/// not batchable.
+	stream?: { contentType: string; description: string };
 	handler: HandlerFunction<In, Out, MaybeActor<IsPublic>>;
 };
 
@@ -214,6 +220,33 @@ function isMultipart(request: Request): boolean {
 		.startsWith("multipart/form-data");
 }
 
+/// A `200` that sends each line of `lines` followed by `\n`, pulling the next only when the client has taken the last.
+function streamResponse(
+	lines: AsyncIterable<string>,
+	contentType: string,
+): Response {
+	const iterator = lines[Symbol.asyncIterator]();
+	const encoder = new TextEncoder();
+	const body = new ReadableStream<Uint8Array>({
+		async pull(controller) {
+			try {
+				const next = await iterator.next();
+				if (next.done) controller.close();
+				else controller.enqueue(encoder.encode(`${next.value}\n`));
+			} catch (error) {
+				controller.error(error);
+			}
+		},
+		async cancel() {
+			await iterator.return?.();
+		},
+	});
+	return new Response(body, {
+		status: 200,
+		headers: { "Content-Type": contentType },
+	});
+}
+
 //
 // Route registration
 //
@@ -250,11 +283,11 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		...requestOpts,
 		responses: {
 			200: {
-				description: "Success",
+				description: options.stream?.description ?? "Success",
 				...(returnsEtag ? { headers: etagResponseHeader } : {}),
-				content: {
-					"application/json": { schema: options.out },
-				},
+				content: options.stream
+					? { [options.stream.contentType]: { schema: z.string() } }
+					: { "application/json": { schema: options.out } },
 			},
 			...(conditional
 				? {
@@ -301,7 +334,8 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		}
 	};
 
-	result.batchable = !options.inMultipart && !path.startsWith("/api/auth/");
+	result.batchable =
+		!options.inMultipart && !options.stream && !path.startsWith("/api/auth/");
 
 	result.action = async (_input: In, _context: ActionAPIContext) => {
 		throw new Error("not implemented");
@@ -383,6 +417,12 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		if (result.isError) {
 			const error = result.error as { status?: number };
 			return Response.json(error, { status: error?.status ?? 400 });
+		}
+		if (options.stream) {
+			return streamResponse(
+				result.value as AsyncIterable<string>,
+				options.stream.contentType,
+			);
 		}
 		const etag = returnsEtag ? etagOfBody(result.value) : undefined;
 		return Response.json(result.value, {

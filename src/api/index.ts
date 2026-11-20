@@ -7,9 +7,12 @@
 
 import { z } from "zod";
 import { clearSessionCookie } from "@/auth/session-cookie";
+import { AUTOSAVE_ROOT } from "@/core/constants";
 import { NotFound } from "@/core/error";
 import * as schema from "@/core/schemas/all";
+import { slug, username } from "@/core/schemas/base";
 import { db } from "@/db";
+import { readAutosaveLog } from "@/services/autosave-log";
 import { parseCourseParams } from "@/urls";
 import { loadCourseGrades } from "@/utils/course-grades";
 import { CRUD, DELETE, GET, PATCH, POST, PUT } from "./registry";
@@ -221,6 +224,38 @@ export const examAttemptQuestionsApi = GET(
 					context: { course: String(params.course), slug: String(params.slug) },
 				});
 			return found;
+		},
+	},
+);
+
+export const examAutosavesApi = GET(
+	"/api/course/[discipline]/[course]/exam/[slug]/autosaves",
+	{
+		in: z.object({
+			author: username.optional().describe("Only the lines of this student."),
+			question: slug.optional().describe("Only the lines of this question."),
+		}),
+		out: z.custom<AsyncIterable<string>>(),
+		stream: {
+			contentType: "application/x-ndjson",
+			description:
+				"One JSON line per save received, in the order saved: `at`, `response`, `author`, `question`, `kind`, `submission` and `payload`.",
+		},
+		summary: "Download the autosave log of an exam.",
+		description:
+			"Streams every save the exam's attempts received, those of attempts that were deleted left out. An exam nobody saved to answers an empty 200. Only the course's instructor, by session or CLI key; a student or an admin gets 403.",
+		operationId: "examAutosaves",
+		tags: ["Exams"],
+		handler: async ({ actor, params, body }) => {
+			const { examId, attempts } = await db.response.autosaveLog(
+				{ course: parseCourseParams(params), exam: params.slug as string },
+				{ actor },
+			);
+			return readAutosaveLog(AUTOSAVE_ROOT, examId, {
+				attempts,
+				author: body.author,
+				question: body.question,
+			});
 		},
 	},
 );

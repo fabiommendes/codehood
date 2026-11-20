@@ -4,6 +4,7 @@ import { checkInstructorEnrollmentsCommand } from "./check-instructor-enrollment
 import { createCourseCommand } from "./create-course";
 import { createEditionCommand } from "./create-edition";
 import { createUserCommand } from "./create-user";
+import { exportAutosavesCommand } from "./export-autosaves";
 import { gradeObjectivesCommand } from "./grade-objectives";
 import { importCalendarCommand } from "./import-calendar";
 import { importResourcesCommand } from "./import-resources";
@@ -30,5 +31,6 @@ manage.addCommand(checkInstructorEnrollmentsCommand);
 manage.addCommand(gradeObjectivesCommand);
 manage.addCommand(pruneTeamRepositoriesCommand);
 manage.addCommand(settleCancelledSendsCommand);
+manage.addCommand(exportAutosavesCommand);
 
 await manage.parseAsync(process.argv);

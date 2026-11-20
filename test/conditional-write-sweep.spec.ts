@@ -868,6 +868,8 @@ const UNGUARDED: Record<string, string> = {
 		"derived write: moves the version of the attempts it grades, takes no expectation",
 	"response.settleExpired":
 		"derived write: moves the version of the attempts it grades, takes no expectation",
+	"response.autosaveLog":
+		"a read: it maps the attempts of an exam to their authors and writes nothing",
 	"response.submissionFile":
 		"a read: it answers the bytes of a file of an answer and writes nothing",
 	"response.uploadFile":

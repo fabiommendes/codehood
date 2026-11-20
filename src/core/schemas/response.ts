@@ -126,6 +126,12 @@ export const responseFinish = z.object({
 	author: username.optional(),
 });
 
+/// Whose autosave log `response.autosaveLog` maps.
+export const responseAutosaveLog = z.object({
+	course: courseRef,
+	exam: slug,
+});
+
 /// Which closed attempts `response.gradeObjectives` grades.
 export const responseGradeObjectives = z.object({
 	course: courseRef,

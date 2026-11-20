@@ -32,6 +32,7 @@ export default defineConfig({
 			student: env("BLOB_QUOTA_STUDENT", "200mb"),
 		},
 		repositoryRoot: env("REPOSITORY_ROOT", "./storage/repos"),
+		autosaveRoot: env("AUTOSAVE_ROOT", "./storage/autosaves"),
 		assignment: {
 			maxRepoBytes: env("ASSIGNMENT_MAX_REPO", "50mb"),
 			maxFileBytes: env("ASSIGNMENT_MAX_FILE", "10mb"),

@@ -86,6 +86,26 @@ Whenever a new command is created, document it in this file.
   pending and the exam's grades from being released. Sends graded by hand
   stay as they are. Running it again changes nothing.
 
+### Autosave log
+
+`manage export-autosaves [--course <course>] [--dry-run] [--vacuum]`
+: Moves the autosaves out of the database, exam by exam. It copies every
+  autosave a student made in a real attempt (the newest of each question
+  included; previews and instructor grade rows are left out) to the exam's
+  file in `AUTOSAVE_ROOT`, in order of `createdAt`, in the format of the live
+  log. It `fsync`s the file and only then deletes the autosaves that are not
+  the newest of their attempt and question and have no feedback or regrade
+  request, in batches of 5000 ids, one transaction per batch. If the copy
+  cannot be made durable, nothing of that exam is deleted and the command
+  exits with 1. Sends, finals, grade rows, graded or contested autosaves and
+  the newest autosave of each question stay, so grades, results and the
+  grading queue do not change. Without `--course`, every course. `--dry-run`
+  counts what it would copy, delete and the bytes of payload, and writes
+  nothing. `--vacuum` runs `VACUUM` at the end to return the space to the
+  disk. It prints a line per exam and the total. Running it again copies the
+  surviving autosaves again and deletes nothing more: the `submission` field
+  of each line identifies the duplicates, which can be dropped.
+
 ### Enrollments
 
 `manage check-instructor-enrollments [--fix]`

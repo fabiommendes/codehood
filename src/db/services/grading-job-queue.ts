@@ -91,7 +91,7 @@ async function findSentTwin(
 	tx: PrismaTx,
 	target: SendTarget,
 	payload: Prisma.InputJsonValue,
-): Promise<number | null> {
+): Promise<{ id: number; publicId: string } | null> {
 	const wanted = canonicalPayload(payload);
 	const sent = await tx.submission.findMany({
 		where: {
@@ -100,12 +100,11 @@ async function findSentTwin(
 			kind: { in: ["SUBMIT", "FINAL"] },
 			gradingJob: { state: { in: ["QUEUED", "CLAIMED", "DONE"] } },
 		},
-		select: { id: true, payload: true },
+		select: { id: true, publicId: true, payload: true },
 		orderBy: { id: "desc" },
 	});
-	return (
-		sent.find((row) => canonicalPayload(row.payload) === wanted)?.id ?? null
-	);
+	const twin = sent.find((row) => canonicalPayload(row.payload) === wanted);
+	return twin ? { id: twin.id, publicId: twin.publicId } : null;
 }
 
 /**
@@ -115,7 +114,7 @@ async function findSentTwin(
  *
  * When an earlier send of the question carries the same code and its job is queued, running or done, nothing is stored or cancelled, no send is spent, and that send's id comes back with `duplicate`.
  *
- * Returns the id of the submission that stands for the send.
+ * Returns the id and `publicId` of the submission that stands for the send.
  *
  * @throws {@link NotAllowed} 409, when a worker holds the previous job or the sends are spent.
  */
@@ -124,9 +123,9 @@ export async function enqueueGradingJob(
 	target: SendTarget,
 	worker: string,
 	submission: SendSubmission,
-): Promise<{ id: number; duplicate: boolean }> {
+): Promise<{ id: number; publicId: string; duplicate: boolean }> {
 	const twin = await findSentTwin(tx, target, submission.payload);
-	if (twin !== null) return { id: twin, duplicate: true };
+	if (twin !== null) return { ...twin, duplicate: true };
 
 	const open = await tx.gradingJob.findMany({
 		where: {
@@ -171,7 +170,7 @@ export async function enqueueGradingJob(
 			automaticallyTriggered: submission.automaticallyTriggered ?? false,
 			gradingJob: { create: { worker } },
 		},
-		select: { id: true },
+		select: { id: true, publicId: true },
 	});
 	for (const job of open) {
 		await guardedUpdate(
@@ -185,7 +184,7 @@ export async function enqueueGradingJob(
 	await settleCancelledSends(tx, {
 		id: { in: open.map((job) => job.submissionId) },
 	});
-	return { id: created.id, duplicate: false };
+	return { ...created, duplicate: false };
 }
 
 /**
@@ -244,7 +243,7 @@ export async function promoteFinalSends(
 					questionId: question.id,
 					createdById: null,
 				},
-				orderBy: { id: "desc" },
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 				select: { kind: true, payload: true },
 			});
 			if (newest?.kind !== "AUTOSAVE" || typeof newest.payload !== "string") {
@@ -311,7 +310,7 @@ const placeholders = (count: number) => Array(count).fill("?").join(", ");
 
 /// The SQL that finds the open attempts of some exams holding an unsent autosave: the newest submission of a worker's question is an autosave that differs from the last send.
 ///
-/// It walks the attempts and probes the newest submission of each question through the index on `(responseId, questionId)`, so its cost follows the open attempts and not the size of `Submission`. Its parameters are the exam ids, the workers and then the question slugs.
+/// It walks the attempts and probes the newest submission (by `createdAt`, then `id`) of each question through the index on `(responseId, questionId)`, so its cost follows the open attempts and not the size of `Submission`. Its parameters are the exam ids, the workers and then the question slugs.
 export function unsentAutosaveSql(count: {
 	exams: number;
 	workers: number;
@@ -331,8 +330,9 @@ export function unsentAutosaveSql(count: {
 				SELECT 1
 				FROM QuestionRef q
 				JOIN Submission s ON s.id = (
-					SELECT max(t.id) FROM Submission t
+					SELECT t.id FROM Submission t
 					WHERE t.responseId = r.id AND t.questionId = q.id
+					ORDER BY t.createdAt DESC, t.id DESC LIMIT 1
 				)
 				WHERE q.worker IN (${placeholders(count.workers)})
 					${questionFilter}

@@ -141,6 +141,12 @@
 		]
 	},
 	{
+		"pattern": "/api/course/[discipline]/[course]/exam/[slug]/autosaves",
+		"methods": [
+			"get"
+		]
+	},
+	{
 		"pattern": "/api/course/[discipline]/[course]/exam/[slug]/exception",
 		"methods": [
 			"get",

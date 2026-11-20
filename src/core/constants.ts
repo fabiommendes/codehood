@@ -198,6 +198,13 @@ export const BLOB_QUOTA_BY_ROLE: Record<Role, number | null> = {
  */
 export const REPOSITORY_ROOT = config.storage.repositoryRoot;
 
+/**
+ * Where the autosave log of each exam is kept, one JSONL file per exam.
+ *
+ * Nothing here is public: a reverse proxy must never serve this folder.
+ */
+export const AUTOSAVE_ROOT = config.storage.autosaveRoot;
+
 /// The most a team repository may hold on disk, in bytes.
 export const ASSIGNMENT_MAX_REPO_BYTES = parseByteSize(
 	config.storage.assignment.maxRepoBytes,
@@ -246,6 +253,7 @@ logEnvVariables([
 	["storage.quota.instructor", BLOB_QUOTA_BY_ROLE.INSTRUCTOR],
 	["storage.quota.student", BLOB_QUOTA_BY_ROLE.STUDENT],
 	["storage.repositoryRoot", REPOSITORY_ROOT],
+	["storage.autosaveRoot", AUTOSAVE_ROOT],
 	["storage.assignment.maxRepoBytes", ASSIGNMENT_MAX_REPO_BYTES],
 	["storage.assignment.maxFileBytes", ASSIGNMENT_MAX_FILE_BYTES],
 	["instance.schoolIdPattern", SCHOOL_ID_PATTERN],

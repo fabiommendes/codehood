@@ -101,7 +101,7 @@ async function currentFiles(
 ): Promise<FileItem[]> {
 	const row = await tx.submission.findFirst({
 		where: { responseId, questionId, createdById: null },
-		orderBy: { id: "desc" },
+		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 		select: { payload: true },
 	});
 	return filesOf(row?.payload);
@@ -251,7 +251,7 @@ export function makeResponseFiles(deps: {
 	): Promise<void> {
 		const rows = await tx.submission.findMany({
 			where: { responseId: attemptId, question: { type: "UPLOAD" } },
-			orderBy: { id: "desc" },
+			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 			select: {
 				questionId: true,
 				payload: true,

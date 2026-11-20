@@ -1,6 +1,6 @@
 ---
 type: spec
-status: to-do
+status: to-review
 tags: [performance, exam, sqlite, storage, forensics]
 relatedTo: [requisicao-grande-derruba-o-processo, lentidao-na-prova-de-2026-11-18, custo-por-requisicao-na-prova, listagens-sem-historico-de-autosave]
 ---
@@ -89,6 +89,11 @@ gravam depois do fim.
 - **R12.** Apagar uma tentativa (`response.delete`, `restartPreview`) não
   reescreve o arquivo: o filtro de R11 esconde as linhas dela.
 
+- **R11a.** Um envio repetido (`duplicate: true`, nenhuma linha criada) não
+  entra no registro. O leitor pula uma linha que não é JSON válido (escrita
+  cortada por queda do processo).
+- **R11b.** A configuração recusa `autosaveRoot` dentro de `resourceRoot`.
+
 ### Tela
 
 - **R13.** A página de correção da prova
@@ -117,6 +122,8 @@ gravam depois do fim.
   a apagar, bytes). `--vacuum` roda `VACUUM` no fim. Rodar de novo copia as
   linhas de novo; o `submission` de cada linha permite descartar as
   duplicatas. Documentado em `src/commands/README.md`.
+  As tentativas de preview ficam fora da cópia e da limpeza. Linhas de nota
+  manual (`createdById`) não são copiadas nem apagadas.
 - **R15.** A migração nunca apaga envios, linhas de nota manual, linhas com
   `Feedback` ou `RegradeRequest`, nem o autosave mais novo de cada questão.
   As notas, os resultados e a fila de correção ficam iguais antes e depois.

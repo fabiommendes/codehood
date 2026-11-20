@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { type Actor, FULL_ACCESS, SYSTEM } from "@/auth/actor";
+import { AUTOSAVE_ROOT } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { db, PRACTICE_SESSION_WINDOW_MS, type schema, type User } from "@/db";
@@ -9,7 +10,9 @@ import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { persistedResponseFactory } from "@/fixtures/response.factory";
+import { persistedSubmissionFactory } from "@/fixtures/submission.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
+import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 
 // Random suffix, not an incrementing counter: this file's own edition slug
 // would otherwise collide with the ones sibling spec files draw, since they
@@ -81,7 +84,7 @@ async function makeExam(
 // Happy path / acceptance criterion 1 and R10
 //
 
-test("submit() against two questions of an ongoing exam ends with one response holding two submissions; re-answering the first appends a third", async () => {
+test("submit() against two questions of an ongoing exam ends with one response holding two submissions; re-answering the first rewrites its autosave", async () => {
 	const { course, instructor } = await makeCourse();
 	const student = await enrollStudent(course.id);
 	const q1 = await makeQuestion(course.id);
@@ -118,8 +121,7 @@ test("submit() against two questions of an ongoing exam ends with one response h
 	expect(afterSecond.practiceSession).toBeNull();
 	expect(afterSecond.submissions).toHaveLength(2);
 
-	// R10: answering q1 again appends a third submission, it does not replace
-	// the first one.
+	// Answering q1 again rewrites the autosave of q1: still one row per question.
 	const afterThird = await db.response.submit(
 		{
 			course: course.id,
@@ -131,22 +133,21 @@ test("submit() against two questions of an ongoing exam ends with one response h
 	);
 
 	expect(afterThird.id).toBe(afterFirst.id);
-	expect(afterThird.submissions).toHaveLength(3);
-	expect(afterThird.submissions.map((s) => s.payload)).toEqual([
-		"q1-first",
-		"q2",
+	expect(afterThird.submissions).toHaveLength(2);
+	expect(afterThird.submissions.map((s) => s.payload).sort()).toEqual([
 		"q1-second",
+		"q2",
 	]);
 	expect(
 		afterThird.submissions.filter((s) => s.questionId === q1.id),
-	).toHaveLength(2);
+	).toHaveLength(1);
 
 	// The instructor sees the same attempt with every submission.
 	const asInstructor = await db.response.findOne(
 		{ publicId: afterThird.publicId },
 		{ actor: instructor },
 	);
-	expect(asInstructor?.submissions).toHaveLength(3);
+	expect(asInstructor?.submissions).toHaveLength(2);
 });
 
 //
@@ -395,7 +396,7 @@ for (const { label, secondsAgo, reused } of practiceWindowCases) {
 
 		if (reused) {
 			expect(second.id).toBe(first.id);
-			expect(second.submissions).toHaveLength(2);
+			expect(second.submissions).toHaveLength(1);
 			// R7 only says the newest attempt is reused, not that its
 			// timestamp moves — the backdated slotKey stands.
 			expect(second.practiceSession).toEqual(new Date(backdatedSlotKey * 1000));
@@ -445,7 +446,7 @@ test("submit() against a graded exam always resolves the single slotKey=0 attemp
 	);
 
 	expect(second.id).toBe(first.id);
-	expect(second.submissions).toHaveLength(2);
+	expect(second.submissions).toHaveLength(1);
 	expect(
 		await prisma.response.count({
 			where: { authorId: student.username, examId: exam.id },
@@ -750,4 +751,378 @@ test("delete: the attempt's RESPONSE attachments are detached, while another att
 		(await prisma.blob.findUniqueOrThrow({ where: { hash: stored.hash } }))
 			.deletedAt,
 	).toBeNull();
+});
+
+//
+// Autosave rows: one per question, and the log of every save
+//
+
+/// An ongoing exam with one essay question and an enrolled student who answers it.
+async function autosaveWorld() {
+	const { course, instructor } = await makeCourse();
+	const student = await enrollStudent(course.id);
+	const question = await makeQuestion(course.id);
+	const exam = await makeExam(course.id, [question.slug]);
+	const save = (
+		payload: string,
+		extra: { startedAt?: Date; automaticallyTriggered?: boolean } = {},
+	) =>
+		db.response.answer(
+			{
+				course: course.id,
+				exam: exam.slug,
+				question: question.slug,
+				payload,
+				...extra,
+			},
+			{ actor: student },
+		);
+	const rows = () =>
+		prisma.submission.findMany({
+			where: {
+				response: { examId: exam.id },
+				question: { slug: question.slug, courseId: course.id },
+			},
+			orderBy: { id: "asc" },
+		});
+	/// A row as earlier versions left them, with the time they were saved at.
+	const legacy = async (
+		payload: string,
+		fields: {
+			createdAt: Date;
+			kind?: "AUTOSAVE" | "SUBMIT";
+			status?: "PENDING_GRADE" | "WILL_NOT_GRADE";
+			createdById?: string;
+		},
+	) => {
+		const response = await prisma.response.findFirstOrThrow({
+			where: { examId: exam.id, authorId: student.username },
+		});
+		const questionRow = await prisma.questionRef.findFirstOrThrow({
+			where: { courseId: course.id, slug: question.slug },
+		});
+		return prisma.submission.create({
+			data: {
+				publicId: tag("legacy-"),
+				responseId: response.id,
+				questionId: questionRow.id,
+				payload,
+				...fields,
+			},
+		});
+	};
+	return { course, instructor, student, question, exam, save, rows, legacy };
+}
+
+/// The lines of the exam's log file, empty while the file does not exist.
+function loggedLines(examId: schema.ExamId): Record<string, unknown>[] {
+	const file = autosaveLogPath(AUTOSAVE_ROOT, examId);
+	if (!existsSync(file)) return [];
+	return readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+}
+
+const HOUR_MS = 3_600_000;
+
+test("two autosaves of one question leave one row, holding the newest text", async () => {
+	const w = await autosaveWorld();
+
+	await w.save("a");
+	const [first] = await w.rows();
+	await w.save("b");
+
+	const rows = await w.rows();
+	expect(rows).toHaveLength(1);
+	expect(rows[0]).toMatchObject({
+		id: first?.id,
+		kind: "AUTOSAVE",
+		payload: "b",
+	});
+});
+
+test("a reused row is renewed: new publicId, new time, and the startedAt and automaticallyTriggered of the new save", async () => {
+	const w = await autosaveWorld();
+	await w.save("a", {
+		startedAt: new Date(Date.now() - HOUR_MS),
+		automaticallyTriggered: true,
+	});
+	const [first] = await w.rows();
+	if (!first) throw new Error("no row");
+	expect(first.startedAt).not.toBeNull();
+	expect(first.automaticallyTriggered).toBe(true);
+	const past = new Date(Date.now() - 2 * HOUR_MS);
+	await prisma.submission.update({
+		where: { id: first.id },
+		data: { createdAt: past },
+	});
+
+	await w.save("b");
+
+	const [row] = await w.rows();
+	expect(row?.id).toBe(first.id);
+	expect(row?.publicId).not.toBe(first.publicId);
+	expect(row?.createdAt.getTime()).toBeGreaterThan(Date.now() - HOUR_MS);
+	expect(row?.startedAt).toBeNull();
+	expect(row?.automaticallyTriggered).toBe(false);
+});
+
+test("the publicId a reused row had is NotFound afterwards, for reading and for grading", async () => {
+	const w = await autosaveWorld();
+	await w.save("a");
+	const old = (await w.rows())[0]?.publicId as string;
+	expect(
+		await db.submission.findOne({ publicId: old }, { actor: w.instructor }),
+	).not.toBeNull();
+
+	await w.save("b");
+
+	expect(
+		await db.submission.findOne({ publicId: old }, { actor: w.instructor }),
+	).toBeNull();
+	await expect(
+		db.feedback.create(
+			{ submission: { publicId: old }, ref: "p1", score: "1" },
+			{ actor: w.instructor },
+		),
+	).rejects.toBeInstanceOf(NotFound);
+});
+
+test("a row with feedback is not reused: the next save writes a new row and the graded one stays as it was", async () => {
+	const w = await autosaveWorld();
+	await w.save("a");
+	const [graded] = await w.rows();
+	if (!graded) throw new Error("no row");
+	await prisma.feedback.create({
+		data: {
+			ref: "p1",
+			submissionId: graded.id,
+			score: "1",
+			graderId: w.instructor.username,
+		},
+	});
+
+	await w.save("b");
+
+	const rows = await w.rows();
+	expect(rows.map((r) => r.payload)).toEqual(["a", "b"]);
+	expect(rows[0]).toMatchObject({ id: graded.id, publicId: graded.publicId });
+	expect(
+		await prisma.feedback.count({ where: { submissionId: graded.id } }),
+	).toBe(1);
+});
+
+test("a row with a regrade request is not reused", async () => {
+	const w = await autosaveWorld();
+	await w.save("a");
+	const [contested] = await w.rows();
+	if (!contested) throw new Error("no row");
+	await prisma.regradeRequest.create({
+		data: {
+			publicId: tag("rr-"),
+			submissionId: contested.id,
+			message: "please look again",
+		},
+	});
+
+	await w.save("b");
+
+	const rows = await w.rows();
+	expect(rows.map((r) => r.payload)).toEqual(["a", "b"]);
+	expect(rows[0]).toMatchObject({
+		id: contested.id,
+		publicId: contested.publicId,
+	});
+});
+
+test("a row that is no longer PENDING_GRADE is not reused", async () => {
+	const w = await autosaveWorld();
+	await w.save("a");
+	const [settled] = await w.rows();
+	if (!settled) throw new Error("no row");
+	await prisma.submission.update({
+		where: { id: settled.id },
+		data: { status: "WILL_NOT_GRADE" },
+	});
+
+	await w.save("b");
+
+	const rows = await w.rows();
+	expect(rows.map((r) => [r.payload, r.status])).toEqual([
+		["a", "WILL_NOT_GRADE"],
+		["b", "PENDING_GRADE"],
+	]);
+	expect(rows[0]?.publicId).toBe(settled.publicId);
+});
+
+test("of two eligible rows, the newest by createdAt is reused even when the other has the higher id", async () => {
+	const w = await autosaveWorld();
+	await persistedResponseFactory.create({
+		course: w.course.id,
+		exam: w.exam.slug,
+		author: w.student.username,
+	});
+	const now = Date.now();
+	const newer = await w.legacy("newer time, lower id", {
+		createdAt: new Date(now - HOUR_MS),
+	});
+	const older = await w.legacy("older time, higher id", {
+		createdAt: new Date(now - 2 * HOUR_MS),
+	});
+	expect(newer.id).toBeLessThan(older.id);
+
+	await w.save("fresh");
+
+	const rows = await w.rows();
+	expect(rows).toHaveLength(2);
+	expect(rows.find((r) => r.id === newer.id)?.payload).toBe("fresh");
+	expect(rows.find((r) => r.id === older.id)?.payload).toBe(
+		"older time, higher id",
+	);
+});
+
+test("only the newest row counts: when it carries feedback, an older eligible row is left alone and a new row is written", async () => {
+	const w = await autosaveWorld();
+	await persistedResponseFactory.create({
+		course: w.course.id,
+		exam: w.exam.slug,
+		author: w.student.username,
+	});
+	const now = Date.now();
+	const eligible = await w.legacy("eligible but older", {
+		createdAt: new Date(now - 2 * HOUR_MS),
+	});
+	const graded = await w.legacy("graded and newer", {
+		createdAt: new Date(now - HOUR_MS),
+	});
+	await prisma.feedback.create({
+		data: {
+			ref: "p1",
+			submissionId: graded.id,
+			score: "1",
+			graderId: w.instructor.username,
+		},
+	});
+
+	await w.save("fresh");
+
+	const rows = await w.rows();
+	expect(rows).toHaveLength(3);
+	expect(rows.find((r) => r.id === eligible.id)?.payload).toBe(
+		"eligible but older",
+	);
+	expect(rows.find((r) => r.id === graded.id)?.payload).toBe(
+		"graded and newer",
+	);
+	expect(rows.some((r) => r.payload === "fresh")).toBe(true);
+});
+
+test("a manual grade row is never reused: the save goes to the student's own row", async () => {
+	const w = await autosaveWorld();
+	await w.save("a");
+	const [own] = await w.rows();
+	if (!own) throw new Error("no row");
+	await prisma.submission.update({
+		where: { id: own.id },
+		data: { createdAt: new Date(Date.now() - 2 * HOUR_MS) },
+	});
+	const manual = await w.legacy("manual", {
+		createdAt: new Date(Date.now() - HOUR_MS),
+		createdById: w.instructor.username,
+	});
+
+	await w.save("b");
+
+	const rows = await w.rows();
+	expect(rows).toHaveLength(2);
+	expect(rows.find((r) => r.id === manual.id)).toMatchObject({
+		payload: "manual",
+		publicId: manual.publicId,
+	});
+	expect(rows.find((r) => r.id === own.id)?.payload).toBe("b");
+});
+
+test("submission.create always writes a row, however many exist", async () => {
+	const w = await autosaveWorld();
+	const response = await persistedResponseFactory.create({
+		course: w.course.id,
+		exam: w.exam.slug,
+		author: w.student.username,
+	});
+
+	for (const payload of ["x", "y"]) {
+		await persistedSubmissionFactory.create({
+			response: { publicId: response.publicId },
+			question: w.question.slug,
+			payload,
+		});
+	}
+
+	expect((await w.rows()).map((r) => r.payload)).toEqual(["x", "y"]);
+});
+
+test("each save is one line of <autosaveRoot>/<examId>.jsonl, with the publicId the row had when it was saved", async () => {
+	const w = await autosaveWorld();
+
+	const answered = await w.save("a");
+	const firstPublicId = (await w.rows())[0]?.publicId;
+	await w.save("b");
+	const [row] = await w.rows();
+	await autosaveLog.flush();
+
+	const lines = loggedLines(w.exam.id);
+	expect(lines).toHaveLength(2);
+	expect(lines.map((l) => Object.keys(l).sort())).toEqual([
+		["at", "author", "kind", "payload", "question", "response", "submission"],
+		["at", "author", "kind", "payload", "question", "response", "submission"],
+	]);
+	expect(lines.map((l) => l.payload)).toEqual(["a", "b"]);
+	for (const line of lines) {
+		expect(line).toMatchObject({
+			response: answered.response,
+			author: w.student.username,
+			question: w.question.slug,
+			kind: "AUTOSAVE",
+		});
+		expect(line.at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+	}
+	expect(lines[0]?.submission).toBe(firstPublicId);
+	expect(lines[1]?.submission).toBe(row?.publicId);
+	expect(lines[0]?.submission).not.toBe(lines[1]?.submission);
+});
+
+test("a transaction that rolls back leaves its line in the log and no row in the database", async () => {
+	const w = await autosaveWorld();
+
+	await expect(
+		prisma.$transaction(async (tx) => {
+			await db.response.answer(
+				{
+					course: w.course.id,
+					exam: w.exam.slug,
+					question: w.question.slug,
+					payload: "never stored",
+				},
+				{ actor: w.student, tx },
+			);
+			throw new Error("rollback");
+		}),
+	).rejects.toThrow("rollback");
+	await autosaveLog.flush();
+
+	expect(await w.rows()).toHaveLength(0);
+	expect(loggedLines(w.exam.id).map((l) => l.payload)).toEqual([
+		"never stored",
+	]);
+});
+
+test("a log file that cannot be written does not reach the student: the save resolves and the row is stored", async () => {
+	const w = await autosaveWorld();
+	mkdirSync(autosaveLogPath(AUTOSAVE_ROOT, w.exam.id), { recursive: true });
+
+	await expect(w.save("a")).resolves.toBeDefined();
+	await autosaveLog.flush();
+
+	expect((await w.rows()).map((r) => r.payload)).toEqual(["a"]);
 });

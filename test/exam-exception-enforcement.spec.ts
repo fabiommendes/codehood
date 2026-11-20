@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
+import { AUTOSAVE_ROOT } from "@/core/constants";
 import { InvalidData } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { db, type schema } from "@/db";
@@ -8,6 +10,7 @@ import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
+import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 
 // Random suffix, not an incrementing counter: slugs would otherwise collide
 // with the ones sibling spec files draw from the shared test database.
@@ -174,7 +177,8 @@ test("a student with extra time answers after the general deadline and before th
 	).resolves.toMatchObject({ responseId: response.id });
 	const answered = await submitAnswer(ctx, exam, ctx.student);
 	expect(answered.acceptingSubmissions).toBe(true);
-	expect(await countSubmissions(exam.id)).toBe(2);
+	// Both saves are autosaves of one question: the second rewrites the first.
+	expect(await countSubmissions(exam.id)).toBe(1);
 });
 
 test("a student with extra time is refused after their own deadline", async () => {
@@ -333,10 +337,16 @@ test("reopening a closed attempt inside the student's personal window lets them 
 
 	expect(again.id).toBe(answered.id);
 	expect(again.acceptingSubmissions).toBe(true);
-	expect(again.submissions).toHaveLength(2);
-	expect(again.submissions.map((s) => s.publicId)).toContain(
-		answered.submissions[0]?.publicId,
-	);
+	// The new save rewrites the ungraded autosave; the autosave log keeps the
+	// one sent before the attempt closed.
+	expect(again.submissions).toHaveLength(1);
+	await autosaveLog.flush();
+	const logged = readFileSync(autosaveLogPath(AUTOSAVE_ROOT, exam.id), "utf8")
+		.trim()
+		.split("\n")
+		.map((line) => JSON.parse(line).submission);
+	expect(logged).toContain(answered.submissions[0]?.publicId);
+	expect(logged).toContain(again.submissions[0]?.publicId);
 });
 
 test("reopening an attempt whose personal window has closed is refused, with or without an exception", async () => {

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Changed
+
+- O autosave de uma prova reescreve a linha da questão em `Submission` em vez
+  de acrescentar uma nova, enquanto ela não tem nota, feedback nem pedido de
+  revisão. Cada save recebido vai para o registro de autosaves da prova, um
+  arquivo JSONL em `AUTOSAVE_ROOT` (diretório privado). Quem corrige baixa o
+  registro pela página de correção ou por
+  `GET /api/course/{discipline}/{course}/exam/{exam}/autosaves`.
+- `manage export-autosaves` copia os autosaves antigos para o registro e
+  apaga do banco os que não são o mais novo de cada questão. Na cópia de
+  produção, o banco caiu de 285 MB para 40 MB em 13 s, com notas e fila de
+  correção iguais antes e depois.
+- O backup diário copia também `resources`, `repositories` e `autosaves`
+  (repositório `deploy/`). Rode `setup.yml` antes do deploy para criar
+  `AUTOSAVE_ROOT`.
+
 ### Fixed
 
 - A página de notas da turma levava 13 a 17 s em produção (turma com 800

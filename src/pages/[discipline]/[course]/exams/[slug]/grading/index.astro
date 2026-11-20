@@ -1,4 +1,5 @@
 ---
+import { hasPerm } from "@/auth/permissions";
 import CourseHeader from "@/components/CourseHeader.astro";
 import QuestionNumber from "@/components/exam/QuestionNumber.astro";
 import { pointsByPosition } from "@/components/exam/question-points";
@@ -7,6 +8,7 @@ import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
 import { gradingQueue } from "@/services/grading";
+import { examAutosavesUrl } from "@/urls";
 import { breadcrumbs } from "@/utils/breadcrumbs";
 import { wantsNames } from "@/utils/grading-urls";
 import { gradingExamNav, loadGrading } from "@/utils/load-grading";
@@ -22,6 +24,11 @@ const names = wantsNames(Astro.url);
 
 // biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
 const actor = Astro.locals.actor!;
+
+const canReadLog = hasPerm(actor, "response.read-edits", {
+	author: actor,
+	course: { ...course, enrollments: [] },
+});
 
 const stored = await db.question.findMany(
 	{ course: course.id, public: false },
@@ -101,6 +108,20 @@ const nothingLeft =
   <h2 class="mt-6 page-subheader">{m.grades_queue_heading()}</h2>
 
   {nothingLeft && <p class="mt-4 text-base-content/70">{m.grades_queue_done()}</p>}
+
+  {
+    canReadLog && (
+      <p class="mt-4 text-sm">
+        <Link
+          class="link link-hover text-muted"
+          href={examAutosavesUrl(`${discipline}/${courseSegment}`, exam.slug)}
+          download
+        >
+          {m.grades_queue_autosaves()}
+        </Link>
+      </p>
+    )
+  }
 
   <ul aria-label={m.grades_queue_questions()} class="mt-6 flex flex-col gap-3">
     {

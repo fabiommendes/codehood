@@ -3,8 +3,10 @@
  * opened without enrollment, answered on any exam status, timed by the exam's
  * duration alone and restarted from scratch.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS, SYSTEM } from "@/auth/actor";
+import { AUTOSAVE_ROOT } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { scoreValue } from "@/core/score";
 import { db } from "@/db";
@@ -13,6 +15,7 @@ import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
 import { capitalChoice, idempotenceEssay, sumCode } from "@/mdq/fixtures";
+import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 import { DEFAULT_CODE_ATTEMPTS } from "@/services/code-grading";
 import {
 	attemptOf,
@@ -577,4 +580,26 @@ test("the simulation of a draft exam is found by its author and not by a student
 
 	expect(own?.preview).toBe(true);
 	expect(other).toBeNull();
+});
+
+test("a simulation's saves stay out of the autosave log, while a student's on the same exam are logged", async () => {
+	const world = await makeWorld({ status: "ONGOING" });
+	const simulation = await world.open();
+	await world.answer(SLUGS.essay, "simulated");
+	await world.answer(SLUGS.essay, "simulated again");
+	const attempt = await db.response.answer(
+		{ ...world.ref, question: SLUGS.essay, payload: "real" },
+		{ actor: world.student },
+	);
+	await autosaveLog.flush();
+
+	const file = autosaveLogPath(AUTOSAVE_ROOT, world.exam.id);
+	expect(existsSync(file)).toBe(true);
+	const lines = readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line));
+	expect(lines.map((l) => l.response)).toEqual([attempt.response]);
+	expect(lines.map((l) => l.payload)).toEqual(["real"]);
+	expect(lines.some((l) => l.response === simulation.publicId)).toBe(false);
 });

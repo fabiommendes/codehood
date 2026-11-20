@@ -724,9 +724,10 @@ test("response.answer() appends a submission and names the attempt it went to", 
 	);
 
 	expect(saved.response).toBe(attempt.publicId);
+	// The autosave the attempt already held is rewritten, not followed by another.
 	expect(
 		await prisma.submission.count({ where: { responseId: attempt.id } }),
-	).toBe(2);
+	).toBe(1);
 });
 
 test("response.answer() opens the attempt of a student who has none", async () => {

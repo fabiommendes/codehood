@@ -353,6 +353,20 @@ the deadline they mark will-not-grade, which is distinct from a zero and from
 still being pending.
 
 
+### Download the autosave log of an exam
+
+    status: implemented
+    url: /<discipline>/<course>/exams/<exam>/grading
+
+Instructor wants to know what a student really typed, not only the last text
+that was kept. The grading page of the exam offers "Download autosave log", and
+only the instructor of the course sees it. It saves one line for every save the
+students' attempts made, in the order they arrived: who, which question, when
+and what the answer said at that moment. A student who opens the same page sees
+no such link and is refused when asking for the file. Attempts the instructor
+deleted are left out.
+
+
 ### Grade a question answered with files
 
     status: todo

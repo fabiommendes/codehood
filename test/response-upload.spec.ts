@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Actor, FULL_ACCESS } from "@/auth/actor";
-import { BLOB_QUOTA_BY_ROLE } from "@/core/constants";
+import { AUTOSAVE_ROOT, BLOB_QUOTA_BY_ROLE } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { MAX_UPLOAD_BYTES } from "@/core/schemas/blob";
@@ -18,6 +18,7 @@ import { persistedResponseFactory } from "@/fixtures/response.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
 import { uploadFactory } from "@/mdq/factory";
 import { essay } from "@/mdq/fixtures";
+import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 
 function tag(prefix: string): string {
 	return `${prefix}${Math.random().toString(36).slice(2, 10)}`;
@@ -784,4 +785,90 @@ test("G7: two simultaneous first uploads of a student with no attempt either suc
 		where: { authorId: fresher.username, examId: w.exam.id },
 	});
 	expect(attempts).toBe(1);
+});
+
+//
+// Autosave rows of an upload question are never reused
+//
+
+/// Saves the files the question already holds as the student's answer, as the exam page does.
+async function saveFiles(w: World, question: { slug: string }) {
+	await db.response.answer(
+		{
+			course: w.course.id,
+			exam: w.exam.slug,
+			question: question.slug,
+			payload: (await newestPayload(w, question)) as never,
+		},
+		{ actor: w.student },
+	);
+}
+
+test("autosaves of an upload question write a row each and each one is logged", async () => {
+	const w = await makeWorld();
+	await put(w, w.u, "a.pdf", fresh(10));
+	const before = await submissionCount(w);
+
+	await saveFiles(w, w.u);
+	const firstSave = await prisma.submission.findFirstOrThrow({
+		where: { responseId: w.attempt.id, question: { slug: w.u.slug } },
+		orderBy: { id: "desc" },
+	});
+	await saveFiles(w, w.u);
+	await autosaveLog.flush();
+
+	expect(await submissionCount(w)).toBe(before + 2);
+	const kept = await prisma.submission.findUniqueOrThrow({
+		where: { id: firstSave.id },
+	});
+	expect(kept).toMatchObject({
+		publicId: firstSave.publicId,
+		payload: firstSave.payload,
+	});
+	const file = autosaveLogPath(AUTOSAVE_ROOT, w.exam.id);
+	const lines = readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((l) => JSON.parse(l));
+	const newest = await prisma.submission.findFirstOrThrow({
+		where: { responseId: w.attempt.id, question: { slug: w.u.slug } },
+		orderBy: { id: "desc" },
+	});
+	// The save that stores the file itself may be logged or not; the two answers are.
+	expect(lines.slice(-2).map((l) => l.submission)).toEqual([
+		firstSave.publicId,
+		newest.publicId,
+	]);
+	expect(lines.every((l) => l.question === w.u.slug)).toBe(true);
+});
+
+test("the files an upload answer holds come from the row newest by createdAt, not by id", async () => {
+	const w = await makeWorld();
+	await put(w, w.u, "a.pdf", fresh(10));
+	const files = await newestPayload(w, w.u);
+	const questionRow = await prisma.questionRef.findFirstOrThrow({
+		where: { courseId: w.course.id, slug: w.u.slug },
+	});
+	// A row of an earlier version: the higher id, the older time, an empty list.
+	await prisma.submission.create({
+		data: {
+			publicId: tag("legacy-"),
+			responseId: w.attempt.id,
+			questionId: questionRow.id,
+			payload: [],
+			createdAt: new Date(Date.now() - 24 * 3_600_000),
+		},
+	});
+
+	await expect(
+		db.response.answer(
+			{
+				course: w.course.id,
+				exam: w.exam.slug,
+				question: w.u.slug,
+				payload: files as never,
+			},
+			{ actor: w.student },
+		),
+	).resolves.toBeDefined();
 });

@@ -81,6 +81,13 @@ Type: domain
 
 One student's presence in a [Roll call](#roll-call). Absence is the lack of one.
 
+## Autosave log
+
+Type: domain
+
+pt-BR "registro de autosaves". A JSONL file per exam, outside the database,
+with every save received. Only whoever grades the exam reads it.
+
 ## Blob
 
 Also: file, bytes
@@ -647,8 +654,10 @@ have an active [Enrollment](#enrollment) in and answers questions. The
 Type: domain
 
 One attempt at a single question inside a [Response](#response), carrying the
-answer payload plus grade, feedback, and status. Attempts accumulate rather than
-overwrite, so a response keeps its full history.
+answer payload plus grade, feedback, and status. An autosave rewrites the
+student's newest autosave of the question while it has no grade; sends and
+graded rows stay. Every save received also goes to the
+[Autosave log](#autosave-log).
 
 ## Team
 

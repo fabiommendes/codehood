@@ -926,7 +926,10 @@ test("question statistics: the instructor reads each question's numbers, a stude
 	const anaTwo = await answer(course, exam.slug, ana, "q-two", "A2", 2);
 	// Bia: answered one twice, only the half-right second answer counts;
 	// two waits for a grade; three will not be graded.
+	// The old answer is graded before the new one, so the new save does not
+	// rewrite it.
 	const biaOld = await answer(course, exam.slug, bia, "q-one", "B1", 3);
+	await grade(biaOld, "1");
 	const biaNew = await answer(course, exam.slug, bia, "q-one", "B1b", 4);
 	await answer(course, exam.slug, bia, "q-two", "B2", 5);
 	const biaThree = await answer(course, exam.slug, bia, "q-three", "B3", 6);
@@ -938,7 +941,6 @@ test("question statistics: the instructor reads each question's numbers, a stude
 	await complete(exam.id);
 	await grade(anaOne, "1");
 	await grade(anaTwo, "1/4");
-	await grade(biaOld, "1");
 	await grade(biaNew, "1/2");
 	await db.submission.update(
 		{ publicId: biaThree },

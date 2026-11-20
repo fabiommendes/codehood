@@ -8,6 +8,7 @@
  * after a rebuild.
  */
 
+import path from "node:path";
 import { runnerPlugins } from "@codehood/runner/plugins";
 import { z } from "zod";
 import { defaultRunners } from "../runner/plugins";
@@ -76,6 +77,8 @@ export const codehoodConfig = z.object({
 				.prefault({}),
 			/// Where the bare git repositories of teams are kept.
 			repositoryRoot: z.string().min(1).default("./storage/repos"),
+			/// Where the autosave log of each exam is kept, one file per exam.
+			autosaveRoot: z.string().min(1).default("./storage/autosaves"),
 			/// Limits of a team repository, as byte sizes. An assignment may
 			/// lower them, never raise them.
 			assignment: z
@@ -84,6 +87,25 @@ export const codehoodConfig = z.object({
 					maxFileBytes: z.string().default("10mb"),
 				})
 				.prefault({}),
+		})
+		.superRefine((storage, ctx) => {
+			const relative = path.relative(
+				path.resolve(storage.resourceRoot),
+				path.resolve(storage.autosaveRoot),
+			);
+			if (
+				relative === "" ||
+				(relative !== ".." &&
+					!relative.startsWith(`..${path.sep}`) &&
+					!path.isAbsolute(relative))
+			) {
+				ctx.addIssue({
+					code: "custom",
+					path: ["autosaveRoot"],
+					message:
+						"must not be inside storage.resourceRoot, which the proxy serves",
+				});
+			}
 		})
 		.prefault({}),
 	runner: z

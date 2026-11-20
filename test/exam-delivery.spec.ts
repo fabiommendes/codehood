@@ -1,10 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
 import { FULL_ACCESS } from "@/auth/actor";
 import { draftKey } from "@/components/exam/code-draft";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
+import { autosaveLogPath } from "@/services/autosave-log";
 import { courseHref } from "@/urls";
+import { TEST_AUTOSAVE_ROOT } from "./env";
 import { expect, type Page, type Route, test } from "./fixtures";
 import { logInAs, resetDatabase, seedUser } from "./stories/helpers";
 
@@ -451,22 +454,22 @@ test("opening a submitted attempt keeps a draft that differs from the saved answ
 	);
 });
 
-/// Every payload the server holds for `question`, oldest first.
-async function history(s: Prepared, question = "text"): Promise<unknown[]> {
+/// Every payload the server received for `question`, in the order of the autosave log.
+async function logged(s: Prepared, question = "text"): Promise<unknown[]> {
 	const [attempt] = await db.response.findMany(
-		{
-			course: s.course.id,
-			exam: s.exam.slug,
-			author: s.student.username,
-			history: true,
-		},
+		{ course: s.course.id, exam: s.exam.slug, author: s.student.username },
 		FULL_ACCESS,
 	);
-	return (
-		attempt?.submissions
-			.filter((it) => it.question === question)
-			.map((it) => it.payload) ?? []
-	);
+	const file = autosaveLogPath(TEST_AUTOSAVE_ROOT, s.exam.id);
+	if (!attempt || !existsSync(file)) return [];
+	return readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line))
+		.filter(
+			(it) => it.response === attempt.publicId && it.question === question,
+		)
+		.map((it) => it.payload);
 }
 
 test("an old request that lands late does not replace the newer answer", async ({
@@ -494,7 +497,9 @@ test("an old request that lands late does not replace the newer answer", async (
 	await held?.continue();
 
 	// The old request is accepted after the new one, and the page notices.
-	await expect.poll(() => history(s)).toContain("old");
+	await expect.poll(() => logged(s)).toContain("old");
+	const order = await logged(s);
+	expect(order.indexOf("old")).toBeGreaterThan(order.indexOf("new"));
 	await expect.poll(() => saved(s), { timeout: 10 * SECOND }).toBe("new");
 });
 

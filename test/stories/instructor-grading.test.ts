@@ -9,6 +9,7 @@ import {
 	multipleChoice,
 	trueFalse,
 } from "@/mdq/fixtures";
+import { autosaveLog } from "@/services/autosave-log";
 import { courseHref } from "@/urls";
 import { expect, test } from "../fixtures";
 import { addExam, adjustableExam, HANA_SCHOOL_ID } from "./adjustment-support";
@@ -2110,5 +2111,85 @@ test("instructor: grade a question answered with files", async ({ page }) => {
 			graded.getByRole("button", { name: "Save grade" }),
 		).toHaveCount(0);
 		await expect(graded.getByRole("link", { name: "stack.png" })).toBeVisible();
+	});
+});
+
+test("instructor: download the autosave log of an exam", async ({ page }) => {
+	const teacher = await seedUser({
+		role: "INSTRUCTOR",
+		username: "log-teacher",
+	});
+	const student = await seedUser({ role: "STUDENT", username: "log-student" });
+	const course = await persistedCourseFactory.create({
+		instructor: teacher.username,
+	});
+	await db.enrollment.create(
+		{ course: course.id, username: student.username },
+		FULL_ACCESS,
+	);
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	});
+	await db.question.create(
+		{
+			course: course.id,
+			slug: "q-log",
+			status: "PUBLISHED",
+			version: "1",
+			question: { ...capitalShortAnswerManual, id: "q-log", title: "Logged" },
+		},
+		FULL_ACCESS,
+	);
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		slug: "logged-exam",
+		title: "Logged exam",
+		type: "EXAM",
+		status: "ONGOING",
+		questions: [{ slug: "q-log" }],
+	});
+	for (const payload of ["Bras", "Brasilia"]) {
+		await db.response.answer(
+			{ course: course.id, exam: exam.slug, question: "q-log", payload },
+			{ actor: student },
+		);
+	}
+	await autosaveLog.flush();
+	const grading = `${href}/exams/${exam.slug}/grading`;
+	const log = `/api/course${href}/exam/${exam.slug}/autosaves`;
+
+	await test.step("the instructor sees the link on the grading page and it leads to the log of the exam", async () => {
+		await logInAs(page, teacher);
+		await page.goto(grading);
+
+		const link = page.getByRole("link", { name: /autosave/i });
+		await expect(link).toBeVisible();
+		await expect(link).toHaveAttribute("href", log);
+	});
+
+	await test.step("the file holds the student's saves, oldest first", async () => {
+		const res = await page.request.get(log);
+
+		expect(res.status()).toBe(200);
+		expect(res.headers()["content-type"]).toContain("application/x-ndjson");
+		const lines = (await res.text())
+			.split("\n")
+			.filter(Boolean)
+			.map((line) => JSON.parse(line));
+		expect(lines.map((l) => l.payload)).toEqual(["Bras", "Brasilia"]);
+		expect(lines.every((l) => l.author === student.username)).toBe(true);
+		expect(lines.every((l) => l.question === "q-log")).toBe(true);
+	});
+
+	await test.step("the student gets no link and is refused the file", async () => {
+		await page.context().clearCookies();
+		await logInAs(page, student);
+		await page.goto(grading);
+
+		await expect(page.getByRole("link", { name: /autosave/i })).toHaveCount(0);
+		const res = await page.request.get(log);
+		expect(res.status()).toBe(403);
 	});
 });
