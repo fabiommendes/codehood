@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- A página de notas da turma levava 13 a 17 s em produção (turma com 800
+  tentativas e 7 mil passes de correção), com o servidor travado nesse tempo.
+  Cada tentativa varria todos os passes da turma, e cada passe listado
+  trazia uma cópia da prova com as matrículas. Agora as tentativas leem só os
+  próprios passes e a listagem carrega a prova uma vez. No banco de produção,
+  `loadGrades` caiu de 3,3 s para 0,6 s localmente; os resultados de uma
+  prova e a tela de correção também ganham.
+
 ## 0.7.1 (2026-11-20)
 
 ### Fixed

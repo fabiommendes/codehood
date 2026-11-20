@@ -193,12 +193,7 @@ export function countingAnswers(
 	policy: ResultPolicy = {},
 ): CountingAnswer[] {
 	const schedule = examSchedule(exam, exceptions);
-	const passesBySubmission = new Map<string, GradingFeedback[]>();
-	for (const pass of feedback) {
-		const list = passesBySubmission.get(pass.submission);
-		if (list) list.push(pass);
-		else passesBySubmission.set(pass.submission, [pass]);
-	}
+	const passesBySubmission = groupBySubmission(feedback);
 
 	const answers: { answer: CountingAnswer; id: number }[] = [];
 	for (const attempt of attempts) {
@@ -525,6 +520,7 @@ export function attemptRows(
 	const studentsByUsername = new Map(
 		students.map((student) => [student.username, student]),
 	);
+	const passesBySubmission = groupBySubmission(feedback);
 	const rows = attempts.map((attempt): AttemptRow => {
 		const closed = isFinished(
 			attemptOf(schedule, attempt.author, attempt, now),
@@ -536,12 +532,15 @@ export function attemptRows(
 				.filter((slug) => slugs.includes(slug)),
 		).size;
 		const active = adjustments.get(attempt.publicId) ?? [];
+		const passes = attempt.submissions.flatMap(
+			(submission) => passesBySubmission.get(submission.publicId) ?? [],
+		);
 		const result = closed
-			? examResult(questions, attempt.submissions, feedback, active, policy)
+			? examResult(questions, attempt.submissions, passes, active, policy)
 			: null;
 		const unadjusted =
 			closed && active.length > 0
-				? examResult(questions, attempt.submissions, feedback, [], policy).total
+				? examResult(questions, attempt.submissions, passes, [], policy).total
 				: undefined;
 		return {
 			author: attempt.author,
@@ -579,10 +578,14 @@ export function compareStudents(
 	b: { name: string; username: string },
 ): number {
 	return (
-		a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
-		a.username.localeCompare(b.username)
+		NAME_ORDER.compare(a.name, b.name) ||
+		USERNAME_ORDER.compare(a.username, b.username)
 	);
 }
+
+/// `localeCompare` with options builds a collator on every call; sorting a roster reuses these.
+const NAME_ORDER = new Intl.Collator(undefined, { sensitivity: "base" });
+const USERNAME_ORDER = new Intl.Collator();
 
 /// How a student stands on the attempt page's roster.
 export type RosterStatus =
@@ -660,4 +663,17 @@ export function questionMark(
 	const score = outcome.score ?? 0;
 	if (score >= 1) return "correct";
 	return score > 0 ? "partial" : "wrong";
+}
+
+/// The grading passes of each submission, by the submission's `publicId`, so that an attempt reads its own without scanning the whole list.
+function groupBySubmission(
+	feedback: readonly GradingFeedback[],
+): Map<string, GradingFeedback[]> {
+	const bySubmission = new Map<string, GradingFeedback[]>();
+	for (const pass of feedback) {
+		const list = bySubmission.get(pass.submission);
+		if (list) list.push(pass);
+		else bySubmission.set(pass.submission, [pass]);
+	}
+	return bySubmission;
 }

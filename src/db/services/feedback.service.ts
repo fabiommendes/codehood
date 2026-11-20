@@ -116,6 +116,27 @@ type DbFeedback = Prisma.FeedbackGetPayload<{
 	include: ReturnType<typeof feedbackInclude>;
 }>;
 
+/// What a listing loads per feedback row: the pass, and only the keys of its submission and response; the exam comes once per exam.
+function listedFeedbackInclude() {
+	return {
+		submission: {
+			select: {
+				publicId: true,
+				response: { select: { authorId: true, examId: true } },
+			},
+		},
+		rubricItems: { include: { item: true } },
+	} satisfies Prisma.FeedbackInclude;
+}
+
+/// The part of a feedback row that `present` and the `feedback.read` check read.
+type ReadableFeedback = FeedbackFromDbRow & {
+	submission: {
+		publicId: string;
+		response: { authorId: string; exam: ExamRelease };
+	};
+};
+
 /// Passes read per query in a listing, so that the relations loaded with them stay under the limit of SQL parameters.
 const FEEDBACK_CHUNK = 500;
 
@@ -297,7 +318,9 @@ export const makeFeedbackService = defineService<FeedbackT>()(() => {
 				author: restrictTo ?? filter.author,
 				preview: filter.preview ?? false,
 			});
-			const rows: DbFeedback[] = [];
+			const rows: Prisma.FeedbackGetPayload<{
+				include: ReturnType<typeof listedFeedbackInclude>;
+			}>[] = [];
 			for (let start = 0; start < ids.length; start += FEEDBACK_CHUNK) {
 				const chunk = await tx.feedback.findMany({
 					where: {
@@ -322,7 +345,7 @@ export const makeFeedbackService = defineService<FeedbackT>()(() => {
 								: { graderId: { not: null } }
 							: {}),
 					},
-					include: feedbackInclude(),
+					include: listedFeedbackInclude(),
 					orderBy: [
 						{ submissionId: "asc" },
 						{ createdAt: "asc" },
@@ -332,10 +355,45 @@ export const makeFeedbackService = defineService<FeedbackT>()(() => {
 				rows.push(...chunk);
 			}
 
+			// One release record per exam, shared by its rows, instead of a copy per row.
+			const exams = new Map(
+				(
+					await tx.exam.findMany({
+						where: {
+							id: {
+								in: [
+									...new Set(rows.map((row) => row.submission.response.examId)),
+								],
+							},
+						},
+						select: { id: true, ...examReleaseSelect() },
+					})
+				).map((exam) => [exam.id, exam]),
+			);
 			const now = new Date();
+			const releasedByExam = new Map<number, boolean>();
 			return rows
-				.filter((row) => canReadFeedback(opts.actor, row, now))
-				.map((row) => present(opts.actor, row));
+				.map((row) => {
+					const { examId } = row.submission.response;
+					const exam = valueOrNotFound("exam", exams.get(examId));
+					let released = releasedByExam.get(examId);
+					if (released === undefined) {
+						released = releasedToStudents(exam, now);
+						releasedByExam.set(examId, released);
+					}
+					const listed = {
+						...row,
+						submission: {
+							...row.submission,
+							response: { ...row.submission.response, exam },
+						},
+					};
+					return { listed, released };
+				})
+				.filter(({ listed, released }) =>
+					canReadFeedback(opts.actor, listed, now, released),
+				)
+				.map(({ listed }) => present(opts.actor, listed));
 		},
 	});
 
@@ -596,17 +654,22 @@ function responseTargetFrom(response: {
 }
 
 /// The full `feedback.read` target for one loaded feedback row, as of `now`.
-function feedbackTarget(row: DbFeedback, now: Date): FeedbackTarget {
-	const response = row.submission.response;
-	return {
-		...responseTargetFrom(response),
-		released: releasedToStudents(response.exam, now),
-	};
+function feedbackTarget(
+	row: ReadableFeedback,
+	now: Date,
+	released = releasedToStudents(row.submission.response.exam, now),
+): FeedbackTarget {
+	return { ...responseTargetFrom(row.submission.response), released };
 }
 
-/// Whether `actor` may read `row` as of `now`.
-function canReadFeedback(actor: Actor, row: DbFeedback, now: Date): boolean {
-	return hasPerm(actor, "feedback.read", feedbackTarget(row, now));
+/// Whether `actor` may read `row` as of `now`; a listing passes `released` when it already knows it for the row's exam.
+function canReadFeedback(
+	actor: Actor,
+	row: ReadableFeedback,
+	now: Date,
+	released?: boolean,
+): boolean {
+	return hasPerm(actor, "feedback.read", feedbackTarget(row, now, released));
 }
 
 /// Whether `actor` may read a submission whose response resolved to `response`.
@@ -940,7 +1003,7 @@ type FeedbackFromDbRow = Prisma.FeedbackGetPayload<{
 
 /// The entity `actor` may see: whoever can grade the submission reads it whole;
 /// anybody else loses `notes`, the rubric keys, `review` and the private comment of each item.
-function present(actor: Actor, row: DbFeedback): Feedback {
+function present(actor: Actor, row: ReadableFeedback): Feedback {
 	const feedback = fromDb(row);
 	const canGrade = hasPerm(
 		actor,
