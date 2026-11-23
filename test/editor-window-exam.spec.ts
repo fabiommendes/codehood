@@ -712,8 +712,11 @@ test.describe("no save, no history from the window states (R21, A9)", () => {
 				requests.push(route.request().url());
 				return route.continue();
 			});
+			// Sends that carry only attempt events (the visibility change of the
+			// flush) are expected; one that carries an edit batch is not.
 			await page.route("**/_actions/answerHistory.**", (route) => {
-				requests.push(route.request().url());
+				const body = route.request().postData() ?? "";
+				if (body.includes('"batch"')) requests.push(route.request().url());
 				return route.continue();
 			});
 

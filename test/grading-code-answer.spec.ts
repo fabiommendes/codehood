@@ -132,6 +132,11 @@ test("the attempt page shows the code answer highlighted and runnable", async ({
 	const widget = page.locator("[data-code-runner][data-mode=review]");
 	await expect(widget).toHaveCount(1);
 	await expect(widget.locator(".shiki")).toContainText('console.log("hello");');
+	// The runner hydrates only once visible, and it may start below the fold.
+	await widget.scrollIntoViewIfNeeded();
+	await expect(
+		page.locator("astro-island", { has: widget }).last(),
+	).not.toHaveAttribute("ssr");
 	await widget.locator("[data-action=run]").click();
 	// The terminal sits below the fold of this page; running brings it into view.
 	await expect(widget.locator("[data-terminal]")).toBeInViewport({ ratio: 1 });
