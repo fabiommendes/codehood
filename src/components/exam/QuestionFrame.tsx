@@ -24,6 +24,8 @@ export interface QuestionFrameProps {
 	/// Handlers on the card body, which every control of the question bubbles to.
 	onFocusOut?: () => void;
 	onBeforeInput?: (event: InputEvent) => void;
+	/// Hears every copy and paste of the question before its own controls do, and may cancel it.
+	onClipboard?: (kind: "copy" | "paste", event: ClipboardEvent) => void;
 	children: JSX.Element;
 }
 
@@ -32,6 +34,16 @@ export interface QuestionFrameProps {
  * title on a file-folder tab, and the answer inside a card.
  */
 export function QuestionFrame(props: QuestionFrameProps): JSX.Element {
+	/// Listens while capturing, so a paste is cancelled before the editor inside reads it.
+	const listenClipboard = (body: HTMLElement) => {
+		for (const kind of ["copy", "paste"] as const) {
+			body.addEventListener(
+				kind,
+				(event) => props.onClipboard?.(kind, event as ClipboardEvent),
+				true,
+			);
+		}
+	};
 	return (
 		<section
 			id={`question-${props.number}`}
@@ -97,6 +109,7 @@ export function QuestionFrame(props: QuestionFrameProps): JSX.Element {
 			<div class="card card-border min-w-0 overflow-hidden rounded-tl-none! bg-base-200/25 shadow-sm sm:col-start-2">
 				{/* focusout bubbles, so leaving any control of the question reaches the handler. */}
 				<div
+					ref={listenClipboard}
 					class="card-body"
 					onFocusOut={() => props.onFocusOut?.()}
 					onBeforeInput={(event) => props.onBeforeInput?.(event)}

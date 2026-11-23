@@ -717,6 +717,117 @@ test("instructor: Give a student extra time or a makeup exam", async ({
 	});
 });
 
+test("instructor: let one student paste on an exam that blocks pasting", async ({
+	page,
+}) => {
+	const course = await persistedCourseFactory.create();
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	});
+	const pia = await seedUser({
+		role: "STUDENT",
+		username: "paste-pia",
+		name: "Pia Pasting",
+	});
+	const raul = await seedUser({
+		role: "STUDENT",
+		username: "paste-raul",
+		name: "Raul Regular",
+	});
+	for (const student of [pia, raul]) {
+		await db.enrollment.create(
+			{ course: course.id, username: student.username },
+			FULL_ACCESS,
+		);
+	}
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		slug: "locked-midterm",
+		title: "Locked midterm",
+		type: "EXAM",
+		status: "SCHEDULED",
+		scheduledAt: new Date(Date.now() + 3 * 24 * 60 * MINUTE),
+		duration: { hours: 1 },
+		blockCopy: true,
+		blockPaste: true,
+	});
+	const examUrl = `${href}/exams/${exam.slug}`;
+	const main = page.locator("main");
+	const dialog = page.getByRole("dialog");
+	const row = main.getByRole("row").filter({ hasText: "Pia Pasting" });
+	const exceptionOf = () =>
+		db.examException.findOne(
+			{ course: course.id, exam: exam.slug, username: pia.username },
+			FULL_ACCESS,
+		);
+
+	await logInAs(page, course.instructor);
+
+	await test.step("the exam page says that copying and pasting are blocked", async () => {
+		await page.goto(examUrl);
+
+		await expect(page.getByText("Copy blocked", { exact: true })).toBeVisible();
+		await expect(
+			page.getByText("Paste blocked", { exact: true }),
+		).toBeVisible();
+	});
+
+	await test.step("an exception that changes nothing is refused and stores nothing", async () => {
+		await page.goto(`${examUrl}/exceptions`);
+		await main.getByRole("button", { name: "Add exception" }).click();
+		await dialog
+			.getByRole("group", { name: "Student", exact: true })
+			.getByRole("combobox")
+			.selectOption(pia.username);
+		await expect(
+			dialog.getByRole("checkbox", { name: "Allow pasting" }),
+		).not.toBeChecked();
+		await expect(
+			dialog.getByRole("checkbox", { name: "Allow copying" }),
+		).not.toBeChecked();
+		await dialog.getByRole("button", { name: "Save" }).click();
+
+		await expect(dialog.getByRole("alert")).toBeVisible();
+		expect(await exceptionOf()).toBeNull();
+	});
+
+	await test.step("releasing the paste alone is saved and the list says so", async () => {
+		await dialog.getByRole("checkbox", { name: "Allow pasting" }).check();
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await expect(dialog).toBeHidden();
+
+		await expect(row).toContainText("paste allowed");
+		await expect(row).not.toContainText("copy allowed");
+		expect(await exceptionOf()).toMatchObject({
+			allowPaste: true,
+			allowCopy: false,
+		});
+		await expect(
+			main.getByRole("row").filter({ hasText: "Raul Regular" }),
+		).toHaveCount(0);
+	});
+
+	await test.step("editing the exception shows the box checked, and clearing it blocks the student again", async () => {
+		await row.getByRole("button", { name: "Edit" }).click();
+		const paste = dialog.getByRole("checkbox", { name: "Allow pasting" });
+		await expect(paste).toBeChecked();
+		await expect(
+			dialog.getByRole("checkbox", { name: "Allow copying" }),
+		).not.toBeChecked();
+
+		await paste.uncheck();
+		await fillField(page, "Extra time (minutes)", "10");
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await expect(dialog).toBeHidden();
+
+		await expect(row).toContainText("+10 min");
+		await expect(row).not.toContainText("paste allowed");
+		expect(await exceptionOf()).toMatchObject({ allowPaste: false });
+	});
+});
+
 test("instructor: Close an exam with no deadline", async ({ page }) => {
 	const course = await persistedCourseFactory.create();
 	const href = courseHref({

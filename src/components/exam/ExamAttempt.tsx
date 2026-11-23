@@ -24,6 +24,11 @@ import {
 	kindOfUserEvent,
 } from "@/services/answer-edits/input-kind";
 import {
+	type ClipboardPolicy,
+	copyWarnings,
+	injectedCopyText,
+} from "@/services/clipboard";
+import {
 	type ExamResult,
 	formatScore,
 	type QuestionOutcome,
@@ -49,6 +54,7 @@ import {
 	type CodeAnswerContext,
 	codeLanguageOf,
 } from "./AnswerField";
+import type { AnswerEditSession } from "./answer-edit-session";
 import {
 	type AnswerPayload,
 	isAnswered,
@@ -128,7 +134,17 @@ export interface ExamAttemptProps {
 	preview?: boolean;
 	/// The longest a typed answer waits to be saved while the student keeps typing, in milliseconds.
 	saveIntervalMs?: number;
+	/// What the student may not copy or paste in this exam; nothing is blocked without it.
+	clipboard?: ClipboardPolicy;
+	/// The marker a copied statement carries, by question slug; a question without one is copied as it is.
+	copyMarkers?: Record<string, string>;
 }
+
+/// How long the toast of a refused copy or paste stays.
+const CLIPBOARD_TOAST_MS = 4000;
+
+/// Selector of the controls the student types an answer in.
+const ANSWER_CONTROLS = "textarea, input, [contenteditable], .cm-editor";
 
 /// The box every state sentence of an attempt sits in.
 const NOTICE = "rounded-box border border-info bg-info/5 p-4 text-sm";
@@ -611,7 +627,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 	}
 
 	/// The edit history of typed answers, set once its code has loaded; null while the switch is off, loading or failed.
-	let history: AnswerEditAdapter | null = null;
+	let history: AnswerEditSession | null = null;
 	let historyStopped = false;
 
 	/// The questions whose typed answer the history follows: essays, which include code essays, and code questions.
@@ -673,6 +689,85 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 			),
 		);
 	}
+
+	const [clipboardToast, setClipboardToast] = createSignal<string>();
+	let clipboardToastTimer: ReturnType<typeof setTimeout> | undefined;
+	onCleanup(() => clearTimeout(clipboardToastTimer));
+
+	/// Shows `text` in a toast for a few seconds.
+	function showClipboardToast(text: string): void {
+		setClipboardToast(text);
+		clearTimeout(clipboardToastTimer);
+		clipboardToastTimer = setTimeout(
+			() => setClipboardToast(undefined),
+			CLIPBOARD_TOAST_MS,
+		);
+	}
+
+	/// Applies the exam's copy and paste rules to an event of the question `slug` and records it for the telemetry; never throws.
+	function onClipboard(
+		slug: string,
+		kind: "copy" | "paste",
+		event: ClipboardEvent,
+	): void {
+		if (event.defaultPrevented) return;
+		try {
+			const target = event.target instanceof Element ? event.target : null;
+			const inAnswer = target?.closest(ANSWER_CONTROLS) != null;
+			const blockCopy = props.clipboard?.blockCopy ?? false;
+			const blockPaste = props.clipboard?.blockPaste ?? false;
+			let blocked = false;
+			let length = 0;
+			if (kind === "paste") {
+				if (!inAnswer) return;
+				length = event.clipboardData?.getData("text/plain").length ?? 0;
+				blocked = blockPaste;
+				if (blocked) {
+					event.preventDefault();
+					event.stopPropagation();
+					showClipboardToast(m.exams_attempt_paste_disabled());
+				}
+			} else if (inAnswer) {
+				length = window.getSelection()?.toString().length ?? 0;
+			} else {
+				const selected = window.getSelection()?.toString() ?? "";
+				length = selected.length;
+				const marker = props.copyMarkers?.[slug];
+				if (blockCopy) {
+					blocked = true;
+					event.clipboardData?.setData(
+						"text/plain",
+						copyWarnings(marker ?? "").start,
+					);
+					event.preventDefault();
+					showClipboardToast(m.exams_attempt_copy_disabled());
+				} else if (marker !== undefined && event.clipboardData) {
+					event.clipboardData.setData(
+						"text/plain",
+						injectedCopyText(selected, marker),
+					);
+					event.preventDefault();
+				}
+			}
+			history?.recordClipboard(kind, {
+				question: slug,
+				source: inAnswer ? "answer" : "statement",
+				length,
+				blocked,
+			});
+		} catch {
+			// The rules and the record must never hold up an answer.
+		}
+	}
+
+	/// The notice about what is blocked for this student, or undefined when nothing is.
+	const clipboardNotice = () => {
+		const { blockCopy, blockPaste } = props.clipboard ?? {};
+		if (blockCopy && blockPaste) return m.exams_attempt_blocked_both();
+		if (blockCopy) return m.exams_attempt_blocked_copy();
+		if (blockPaste) return m.exams_attempt_blocked_paste();
+		return undefined;
+	};
 
 	/// Loads the history monitor in the background when the exam's switch is on; every failure leaves the page as it is without it.
 	function startHistory(): void {
@@ -1251,6 +1346,13 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 							</Show>
 						}
 					>
+						<Show when={clipboardNotice()}>
+							{(text) => (
+								<p role="status" class={NOTICE}>
+									{text()}
+								</p>
+							)}
+						</Show>
 						<AttemptBar
 							type={props.type}
 							seconds={(() => {
@@ -1370,6 +1472,9 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 									}
 									onFocusOut={() => saveNow(entry.slug)}
 									onBeforeInput={(event) => announceInput(entry.slug, event)}
+									onClipboard={(kind, event) =>
+										onClipboard(entry.slug, kind, event)
+									}
 								>
 									<AnswerField
 										question={entry.question}
@@ -1523,6 +1628,15 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 					</Show>
 				</Match>
 			</Switch>
+			<Show when={clipboardToast()}>
+				{(text) => (
+					<div class="toast toast-end toast-bottom z-50">
+						<div role="status" class="alert alert-warning">
+							<span>{text()}</span>
+						</div>
+					</div>
+				)}
+			</Show>
 		</div>
 	);
 }

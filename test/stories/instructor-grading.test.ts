@@ -1,4 +1,5 @@
 import { FULL_ACCESS } from "@/auth/actor";
+import type { AttemptEventTuple } from "@/core/schemas/attempt-event";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
@@ -10,9 +11,20 @@ import {
 	trueFalse,
 } from "@/mdq/fixtures";
 import { autosaveLog } from "@/services/autosave-log";
+import { copyWarnings } from "@/services/clipboard";
 import { courseHref } from "@/urls";
 import { expect, test } from "../fixtures";
 import { addExam, adjustableExam, HANA_SCHOOL_ID } from "./adjustment-support";
+import {
+	closeExam,
+	courseOf,
+	enrolled,
+	markerOf,
+	openExam,
+	sit,
+	TEXT,
+	typedQuestion,
+} from "./clipboard-support";
 import { logInAs, resetDatabase, seedUser } from "./helpers";
 import {
 	CHALLENGE_COMMENT,
@@ -2191,5 +2203,304 @@ test("instructor: download the autosave log of an exam", async ({ page }) => {
 		await expect(page.getByRole("link", { name: /autosave/i })).toHaveCount(0);
 		const res = await page.request.get(log);
 		expect(res.status()).toBe(403);
+	});
+});
+
+test("instructor: find answers that came from a copied question", async ({
+	page,
+}) => {
+	const teacher = await seedUser({
+		role: "INSTRUCTOR",
+		username: "cm-teacher",
+	});
+	const { course, href } = await courseOf(teacher.username);
+	const sky = await typedQuestion(
+		course.id,
+		"q-sky",
+		"Sky question",
+		"Why is the sky blue?",
+	);
+	await typedQuestion(
+		course.id,
+		"q-sea",
+		"Sea question",
+		"Why is the sea salty?",
+	);
+	const lia = await enrolled(course.id, "cm-lia", "Lia Marker");
+	const pat = await enrolled(course.id, "cm-pat", "Pat Warning");
+	const hal = await enrolled(course.id, "cm-hal", "Hal Honest");
+	const exam = await openExam(course.id, "copy-exam", "Copy exam", [
+		"q-sky",
+		"q-sea",
+	]);
+	const marker = markerOf(exam, sky, lia.username);
+	const { start, end } = copyWarnings(marker);
+
+	// Lia left her marker in the answer; she also copied, pasted and was refused once.
+	await sit(course.id, exam.slug, {
+		username: lia.username,
+		answers: {
+			"q-sky": `Light scatters.\n// question solution ${marker}`,
+			"q-sea": "Rivers carry salts.",
+		},
+		events: [
+			[
+				"copy",
+				4_000,
+				{ question: "q-sky", source: "statement", length: 21, blocked: false },
+			],
+			[
+				"paste",
+				9_000,
+				{ question: "q-sky", source: "answer", length: 320, blocked: false },
+			],
+			[
+				"paste",
+				12_000,
+				{ question: "q-sky", source: "answer", length: 41, blocked: true },
+			],
+		],
+	});
+	// Pat pasted the copied text with both warnings and no marker of her own.
+	await sit(course.id, exam.slug, {
+		username: pat.username,
+		answers: {
+			"q-sky": `${start}\n\nLight scatters.\n\n${end}`,
+			"q-sea": "Rivers carry salts.",
+		},
+	});
+	await sit(course.id, exam.slug, {
+		username: hal.username,
+		answers: { "q-sky": "Light scatters.", "q-sea": "Rivers carry salts." },
+	});
+	await closeExam(exam);
+
+	// An exam that records no history: the alert depends on the answer alone.
+	const plain = await openExam(course.id, "plain-exam", "Plain exam", [
+		"q-sky",
+	]);
+	await prisma.exam.update({
+		where: { id: plain.id },
+		data: { answerHistory: false },
+	});
+	const plainMarker = markerOf(plain, sky, lia.username);
+	await sit(course.id, plain.slug, {
+		username: lia.username,
+		answers: { "q-sky": `Light scatters. question solution ${plainMarker}` },
+	});
+	await closeExam(plain);
+
+	const attempt = (slug: string, username: string) =>
+		`${href}/exams/${slug}/attempts/${username}`;
+	const question = (title: string) =>
+		page.getByRole("article").filter({ hasText: title });
+	const strong = (value: string) =>
+		page.getByText(TEXT.alertMarker(value), { exact: true });
+	const weak = page.getByText(TEXT.alertWeak, { exact: true });
+
+	await logInAs(page, teacher);
+
+	await test.step("the question whose answer holds the marker says so, with the marker, and the other question does not", async () => {
+		await page.goto(attempt(exam.slug, lia.username));
+
+		await expect(
+			question("Sky question").getByText(TEXT.alertMarker(marker), {
+				exact: true,
+			}),
+		).toBeVisible();
+		await expect(
+			question("Sky question").getByText(TEXT.alertWeak),
+		).toHaveCount(0);
+		await expect(question("Sea question").getByText(/copy marker/)).toHaveCount(
+			0,
+		);
+		await expect(
+			question("Sea question").getByText(TEXT.alertWeak),
+		).toHaveCount(0);
+	});
+
+	await test.step("under the question the copies and pastes of the student are listed with their length and whether they were blocked", async () => {
+		const events = question("Sky question")
+			.getByRole("list", { name: "Copies and pastes" })
+			.getByTestId("clipboard-event");
+
+		await expect(events).toHaveCount(3);
+		await expect(events.nth(0)).toHaveAttribute("data-kind", "copy");
+		await expect(events.nth(0)).toHaveAttribute("data-length", "21");
+		await expect(events.nth(0)).toHaveAttribute("data-blocked", "false");
+		await expect(events.nth(1)).toHaveAttribute("data-kind", "paste");
+		await expect(events.nth(1)).toHaveAttribute("data-length", "320");
+		await expect(events.nth(2)).toHaveAttribute("data-kind", "paste");
+		await expect(events.nth(2)).toHaveAttribute("data-blocked", "true");
+		await expect(
+			question("Sea question").getByRole("list", { name: "Copies and pastes" }),
+		).toHaveCount(0);
+	});
+
+	await test.step("an answer with only the pasted warning gets the weaker alert and no marker", async () => {
+		await page.goto(attempt(exam.slug, pat.username));
+
+		await expect(
+			question("Sky question").getByText(TEXT.alertWeak, { exact: true }),
+		).toBeVisible();
+		await expect(page.getByText(/copy marker/)).toHaveCount(0);
+		await expect(
+			page.getByRole("list", { name: "Copies and pastes" }),
+		).toHaveCount(0);
+	});
+
+	await test.step("an honest answer raises no alert", async () => {
+		await page.goto(attempt(exam.slug, hal.username));
+
+		await expect(page.getByRole("article")).toHaveCount(2);
+		await expect(page.getByText(/copy marker/)).toHaveCount(0);
+		await expect(weak).toHaveCount(0);
+	});
+
+	await test.step("the alert shows on an exam that records no history", async () => {
+		await page.goto(attempt(plain.slug, lia.username));
+
+		await expect(strong(plainMarker)).toBeVisible();
+	});
+
+	await test.step("while grading the question, each answer carries the same alert", async () => {
+		await page.goto(
+			`${href}/exams/${exam.slug}/grading/q-sky?view=list&names=1`,
+		);
+		const answer = (name: string) =>
+			page.getByRole("article").filter({ hasText: name });
+
+		await expect(
+			answer("Lia Marker").getByText(TEXT.alertMarker(marker), { exact: true }),
+		).toBeVisible();
+		await expect(
+			answer("Pat Warning").getByText(TEXT.alertWeak, { exact: true }),
+		).toBeVisible();
+		await expect(answer("Hal Honest").getByText(/copy marker/)).toHaveCount(0);
+		await expect(answer("Hal Honest").getByText(TEXT.alertWeak)).toHaveCount(0);
+	});
+});
+
+test("instructor: see what a student did away from the answer fields", async ({
+	page,
+}) => {
+	const teacher = await seedUser({
+		role: "INSTRUCTOR",
+		username: "tel-teacher",
+	});
+	const { course, href } = await courseOf(teacher.username);
+	await typedQuestion(
+		course.id,
+		"q-tel",
+		"Telemetry question",
+		"Why is the sky blue?",
+	);
+	const ana = await enrolled(course.id, "tel-ana", "Ana Away");
+	const bia = await enrolled(course.id, "tel-bia", "Bia Cut");
+	const exam = await openExam(course.id, "tel-exam", "Telemetry exam", [
+		"q-tel",
+	]);
+
+	const away: AttemptEventTuple[] = [
+		["load", 0],
+		["blur", 3_000],
+		["focus", 3_500],
+		["hidden", 10_000],
+		["visible", 25_000],
+		["blur", 30_000],
+		["focus", 31_000],
+		["fullscreen-on", 40_000],
+		["fullscreen-off", 41_000],
+		["resize", 50_000, { width: 1280, height: 720 }],
+		["resize", 60_000, { width: 800, height: 600 }],
+	];
+	await sit(course.id, exam.slug, {
+		username: ana.username,
+		answers: { "q-tel": "Light scatters." },
+		events: away,
+	});
+	await sit(course.id, exam.slug, {
+		username: bia.username,
+		answers: { "q-tel": "Light scatters." },
+		events: away.slice(0, 5),
+	});
+	// A limit of events was reached on Bia's attempt.
+	await prisma.answerEditHistory.updateMany({
+		where: { response: { authorId: bia.username, examId: exam.id } },
+		data: { eventsIncompleteAt: new Date() },
+	});
+	await closeExam(exam);
+
+	// An exam with the history off collects nothing.
+	const off = await openExam(course.id, "tel-off", "Telemetry off", ["q-tel"]);
+	await prisma.exam.update({
+		where: { id: off.id },
+		data: { answerHistory: false },
+	});
+	await sit(course.id, off.slug, {
+		username: ana.username,
+		answers: { "q-tel": "Light scatters." },
+	});
+	await closeExam(off);
+
+	const block = page.getByTestId("attempt-telemetry");
+	await logInAs(page, teacher);
+
+	await test.step("the block counts the time hidden, the focus losses, the fullscreen entries and the resizes", async () => {
+		await page.goto(`${href}/exams/${exam.slug}/attempts/${ana.username}`);
+
+		await expect(
+			block.getByRole("heading", { name: "Telemetry" }),
+		).toBeVisible();
+		await expect(block.getByTestId("telemetry-hidden")).toHaveText("15 s");
+		await expect(block.getByTestId("telemetry-hidden")).toHaveAttribute(
+			"data-ms",
+			"15000",
+		);
+		await expect(block.getByTestId("telemetry-blur")).toHaveAttribute(
+			"data-count",
+			"2",
+		);
+		await expect(block.getByTestId("telemetry-fullscreen")).toHaveAttribute(
+			"data-count",
+			"1",
+		);
+		await expect(block.getByTestId("telemetry-resize")).toHaveAttribute(
+			"data-count",
+			"2",
+		);
+		await expect(block.getByTestId("telemetry-state")).toHaveAttribute(
+			"data-state",
+			"complete",
+		);
+		await expect(block.getByTestId("telemetry-state")).toHaveText("Complete");
+	});
+
+	await test.step("an attempt whose events hit the limit is marked incomplete and keeps what was stored", async () => {
+		await page.goto(`${href}/exams/${exam.slug}/attempts/${bia.username}`);
+
+		await expect(block.getByTestId("telemetry-state")).toHaveAttribute(
+			"data-state",
+			"incomplete",
+		);
+		await expect(block.getByTestId("telemetry-state")).toHaveText("Incomplete");
+		await expect(block.getByTestId("telemetry-hidden")).toHaveAttribute(
+			"data-ms",
+			"15000",
+		);
+		await expect(block.getByTestId("telemetry-blur")).toHaveAttribute(
+			"data-count",
+			"1",
+		);
+	});
+
+	await test.step("an exam that records no history says nothing was collected instead of showing zeros", async () => {
+		await page.goto(`${href}/exams/${off.slug}/attempts/${ana.username}`);
+
+		await expect(
+			page.getByText(TEXT.telemetryOff, { exact: true }),
+		).toBeVisible();
+		await expect(page.getByTestId("telemetry-hidden")).toHaveCount(0);
+		await expect(page.getByTestId("telemetry-blur")).toHaveCount(0);
 	});
 });

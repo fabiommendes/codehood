@@ -553,6 +553,48 @@ student's window is still open, and the student continues where they stopped.
 Removing an exception takes the student back to the exam's own timing.
 
 
+### Let one student paste on an exam that blocks pasting
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>/exceptions
+
+Instructor sees on the exam page that copying and pasting are blocked. A student
+with a note from the school needs to paste on this exam, so they add an
+exception that releases pasting and leave the time alone. The list of exceptions
+shows "paste allowed" on that student's row, copying stays blocked for them, and
+the rest of the class is still refused. Editing the exception later shows the
+box checked, and unchecking it blocks the student again.
+
+
+### Find answers that came from a copied question
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>/attempts/<username>
+
+Instructor suspects that students pasted a question into an AI assistant and
+the answer back. On a student's attempt each question whose answer contains the
+copy marker of that student and question says so, and a question whose answer
+only carries the notice copied from the statement gets a weaker alert, so a
+student who pasted the whole text without reading it is told apart from one who
+left the marker in. Under each question the instructor sees the copies and
+pastes the student made on it, with their length, whether they were blocked and
+when. This works on an exam that records no edit history too. While grading
+the question, the same alert sits beside each answer.
+
+
+### See what a student did away from the answer fields
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>/attempts/<username>
+
+Instructor opens the attempt of a student and sees a summary of what the browser
+recorded outside the answers: how long the page stayed hidden, how many times
+the window lost focus, how many times it went fullscreen and how often it was
+resized, and whether the record is complete or was cut at the limit. The page
+shows counts and a short list, not a timeline. On an exam whose edit history is
+off nothing was collected, and the page says so rather than showing zeros.
+
+
 ### Release an exam's grades
 
     status: implemented

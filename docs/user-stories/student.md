@@ -301,6 +301,34 @@ Each file is stored as soon as it is sent, so after a reload the list is still
 there, and a clear that failed never takes away a file sent afterwards.
 
 
+### Answer an exam that blocks copying and pasting
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>
+
+Student starts an exam whose instructor blocked copying and pasting, and the top
+of the exam says so before they try anything. They select a question's
+statement and copy it: a toast says copying is disabled, and the clipboard holds
+only a notice that the text came from an exam in progress, not the statement. They
+paste into an answer and the paste is refused with another toast, leaving the
+field as it was, while typing by hand works and is saved. A classmate the
+instructor released from the paste block pastes normally, and the top of their
+exam warns only about copying.
+
+
+### Copy a question from an exam
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>
+
+Student answering a quiz, where nothing is blocked, copies a question's
+statement. The clipboard gets the text between a notice to AI assistants and a
+request for a marker that is the same every time for that student and question,
+and different for another question or another student. The page shows no warning
+about copying, because nothing was refused. In a practice exam the copy is left
+alone and the clipboard holds the statement and nothing else.
+
+
 ### Practice questions outside an exam
 
     status: todo

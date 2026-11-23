@@ -10,6 +10,18 @@ import {
 } from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
 import { expect, type Page, test } from "../fixtures";
+import {
+	clipboardText,
+	copyFrom,
+	fillClipboard,
+	injected,
+	markerOf,
+	pasteInto,
+	savedAnswer,
+	startWarning,
+	TEXT,
+	typedQuestion,
+} from "./clipboard-support";
 import { logInAs, resetDatabase, seedUser } from "./helpers";
 import { REGRADE_MESSAGE, releasedExam } from "./regrade-setup";
 import { gradedExam, NOTES } from "./sanction-support";
@@ -1595,5 +1607,188 @@ test("student: answer an exam question with files", async ({ page }) => {
 
 		await expect(photo).toBeVisible();
 		expect((await sent()).map((f) => f.name)).toContain("stack.png");
+	});
+});
+
+test("student: answer an exam that blocks copying and pasting", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const student = await seedUser({ role: "STUDENT", username: "locked-in" });
+	const released = await seedUser({ role: "STUDENT", username: "paste-ok" });
+	const course = await persistedCourseFactory.create();
+	for (const who of [student, released]) {
+		await db.enrollment.create(
+			{ course: course.id, username: who.username },
+			FULL_ACCESS,
+		);
+	}
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	});
+	const stem = "Explain why the sky is blue.";
+	await typedQuestion(course.id, "sky", "Sky", stem);
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		slug: "locked-quiz",
+		title: "Locked quiz",
+		type: "QUIZ",
+		status: "ONGOING",
+		blockCopy: true,
+		blockPaste: true,
+		questions: [{ slug: "sky" }],
+	});
+	// The instructor released the paste for one student; the copy stays blocked for them.
+	await db.examException.create(
+		{
+			course: course.id,
+			exam: exam.slug,
+			username: released.username,
+			allowPaste: true,
+		},
+		FULL_ACCESS,
+	);
+	const answer = page.getByRole("textbox");
+	const statement = page.getByText(stem, { exact: true });
+
+	await logInAs(page, student);
+	await page.goto(`${href}/exams/${exam.slug}`);
+	await page.getByRole("button", { name: /^Start/ }).click();
+
+	await test.step("the top of the exam says that copying and pasting are blocked", async () => {
+		await expect(statement).toBeVisible();
+		await expect(
+			page.getByText(TEXT.noticeBoth, { exact: true }),
+		).toBeVisible();
+	});
+
+	await test.step("copying the statement is refused and the clipboard keeps only the notice", async () => {
+		await fillClipboard(page, "untouched");
+		await copyFrom(page, statement);
+
+		await expect(page.getByText(TEXT.toastCopy, { exact: true })).toBeVisible();
+		await expect.poll(() => clipboardText(page)).toBe(startWarning());
+	});
+
+	await test.step("pasting into the answer is refused and the field stays empty", async () => {
+		await fillClipboard(page, "text from another window");
+		await pasteInto(page, answer);
+
+		await expect(
+			page.getByText(TEXT.toastPaste, { exact: true }),
+		).toBeVisible();
+		await expect(answer).toHaveValue("");
+	});
+
+	await test.step("typing by hand still works and is saved", async () => {
+		await answer.fill("Light scatters in the air.");
+
+		await expect
+			.poll(() => savedAnswer(course.id, exam.slug, student.username, "sky"))
+			.toBe("Light scatters in the air.");
+	});
+
+	await test.step("a classmate released from the paste block pastes, and the notice only warns about copying", async () => {
+		await page.context().clearCookies();
+		await logInAs(page, released);
+		await page.goto(`${href}/exams/${exam.slug}`);
+		await page.getByRole("button", { name: /^Start/ }).click();
+
+		await expect(
+			page.getByText(TEXT.noticeCopy, { exact: true }),
+		).toBeVisible();
+		await expect(page.getByText(TEXT.noticeBoth, { exact: true })).toHaveCount(
+			0,
+		);
+
+		await fillClipboard(page, "text from my notes");
+		await pasteInto(page, answer);
+		await expect(answer).toHaveValue("text from my notes");
+		await expect(page.getByText(TEXT.toastPaste)).toHaveCount(0);
+
+		await fillClipboard(page, "untouched");
+		await copyFrom(page, statement);
+		await expect(page.getByText(TEXT.toastCopy, { exact: true })).toBeVisible();
+		await expect.poll(() => clipboardText(page)).toBe(startWarning());
+	});
+});
+
+test("student: copy a question from an exam", async ({ page, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const student = await seedUser({ role: "STUDENT", username: "copier" });
+	const course = await persistedCourseFactory.create();
+	await db.enrollment.create(
+		{ course: course.id, username: student.username },
+		FULL_ACCESS,
+	);
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	});
+	const skyStem = "Explain why the sky is blue.";
+	const seaStem = "Explain why the sea is salty.";
+	const sky = await typedQuestion(course.id, "sky", "Sky", skyStem);
+	const sea = await typedQuestion(course.id, "sea", "Sea", seaStem);
+	const quiz = await persistedExamFactory.create({
+		course: course.id,
+		slug: "free-quiz",
+		title: "Free quiz",
+		type: "QUIZ",
+		status: "ONGOING",
+		questions: [{ slug: "sky" }, { slug: "sea" }],
+	});
+	const practice = await persistedExamFactory.create({
+		course: course.id,
+		slug: "free-practice",
+		title: "Free practice",
+		type: "PRACTICE",
+		status: "ONGOING",
+		questions: [{ slug: "sky" }],
+	});
+
+	await logInAs(page, student);
+	await page.goto(`${href}/exams/${quiz.slug}`);
+	await page.getByRole("button", { name: /^Start/ }).click();
+
+	await test.step("nothing is blocked, so the page shows no warning about copying", async () => {
+		await expect(page.getByText(skyStem, { exact: true })).toBeVisible();
+		await expect(page.getByText(/blocked on this exam/)).toHaveCount(0);
+	});
+
+	await test.step("a copied statement carries the notice before and the marker request after", async () => {
+		await fillClipboard(page, "untouched");
+		await copyFrom(page, page.getByText(skyStem, { exact: true }));
+
+		await expect
+			.poll(() => clipboardText(page))
+			.toBe(injected(skyStem, markerOf(quiz, sky, student.username)));
+		await expect(page.getByText(/disabled on this exam/)).toHaveCount(0);
+	});
+
+	await test.step("another question of the same exam gets its own marker", async () => {
+		const skyMarker = markerOf(quiz, sky, student.username);
+		const seaMarker = markerOf(quiz, sea, student.username);
+		expect(seaMarker).not.toBe(skyMarker);
+
+		await copyFrom(page, page.getByText(seaStem, { exact: true }));
+
+		await expect
+			.poll(() => clipboardText(page))
+			.toBe(injected(seaStem, seaMarker));
+	});
+
+	await test.step("a practice exam leaves the copy alone", async () => {
+		await page.goto(`${href}/exams/${practice.slug}`);
+		await page.getByRole("button", { name: /^Start/ }).click();
+		await expect(page.getByText(skyStem, { exact: true })).toBeVisible();
+
+		await fillClipboard(page, "untouched");
+		await copyFrom(page, page.getByText(skyStem, { exact: true }));
+
+		await expect.poll(() => clipboardText(page)).toBe(skyStem);
 	});
 });
