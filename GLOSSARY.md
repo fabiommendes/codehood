@@ -659,6 +659,16 @@ student's newest autosave of the question while it has no grade; sends and
 graded rows stay. Every save received also goes to the
 [Autosave log](#autosave-log).
 
+## Suspeita
+
+Also: suspicion
+Type: domain
+
+A record that a [Response](#response), or one of its questions, needs human
+review: a code from the analysis that raised it, a time range, a private
+description and the instructor's decision. Created by the CLI or by hand;
+confirming it does not change the grade.
+
 ## Team
 
 Type: domain
@@ -703,6 +713,15 @@ Type: domain
 
 One [Envio](#envio) in the queue of a [Worker](#worker), a `GradingJob`. Held
 under a lease while a worker grades it.
+
+## Trecho de edição
+
+Also: edit stretch
+Type: domain
+
+Consecutive edits of a [Histórico de edição](#histórico-de-edição) grouped as
+one item of the replay timeline (typing, paste, full delete), or a
+[Lacuna de edição](#lacuna-de-edição).
 
 ## User
 
