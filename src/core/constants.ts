@@ -289,3 +289,12 @@ export const MAX_ANSWER_HISTORY_ATTEMPT_BYTES = 4 * 1024 * 1024;
 
 /// Bytes of items one append call processes before it answers `retry` to the rest.
 export const MAX_ANSWER_HISTORY_REQUEST_BYTES = 2 * 1024 * 1024;
+
+/// Most attempt events the history of one attempt may hold.
+export const MAX_ATTEMPT_EVENTS = 20_000;
+
+/// Most bytes the event batches of one attempt may add up to.
+export const MAX_ATTEMPT_EVENT_BYTES = 1024 * 1024;
+
+/// Most events one event batch may carry.
+export const MAX_ATTEMPT_EVENTS_PER_BATCH = 500;

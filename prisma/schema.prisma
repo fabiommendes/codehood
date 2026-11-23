@@ -1455,6 +1455,12 @@ model Exam {
   /// the exam type: on for EXAM and QUIZ, off for PRACTICE. Server-side state
   /// the course repository must not set (dev/adr/0011-contrato-de-sync-entre-cli-e-servidor.md).
   answerHistory Boolean?
+  /// Whether the browser refuses copying a question statement. Set by the
+  /// course repository (`meta.copy: false`); ExamException.allowCopy lifts it.
+  blockCopy     Boolean   @default(false)
+  /// Whether the browser refuses pasting into an answer field. Set by the
+  /// course repository (`meta.paste: false`); ExamException.allowPaste lifts it.
+  blockPaste    Boolean   @default(false)
   /// Extra time granted on top of durationMs, extending the window for every
   /// student alike (src/services/exam-state.ts). Server-side state the course
   /// repository must not set (dev/adr/0011-contrato-de-sync-entre-cli-e-servidor.md).
@@ -1496,8 +1502,8 @@ model Exam {
   @@unique([courseId, slug])
 }
 
-/// One student's adjustment to an exam's timing: extra time, a makeup start,
-/// or both. At most one per student and exam.
+/// One student's adjustment to an exam: extra time, a makeup start, or the
+/// lifting of its copy and paste blocks. At most one per student and exam.
 model ExamException {
   id Int @id @default(autoincrement())
 
@@ -1513,6 +1519,11 @@ model ExamException {
   /// Replaces the exam's scheduledAt for this student (makeup exam). Null
   /// keeps the exam's own date.
   scheduledAt DateTime?
+
+  /// Lifts Exam.blockCopy for this student (assistive technology, technical trouble).
+  allowCopy  Boolean @default(false)
+  /// Lifts Exam.blockPaste for this student.
+  allowPaste Boolean @default(false)
 
   /// Free text for the instructor, e.g. "atestado". Never shown to students.
   note String?
@@ -1617,10 +1628,17 @@ model AnswerEditHistory {
   /// When a per-attempt limit was reached; no batch is stored after it.
   incompleteAt DateTime?
 
+  /// Totals over every stored event batch, checked against the per-attempt event limits.
+  eventCount         Int       @default(0)
+  eventByteCount     Int       @default(0)
+  /// When a per-attempt event limit was reached; no event batch is stored after it.
+  eventsIncompleteAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  fields AnswerEditField[]
+  fields       AnswerEditField[]
+  eventBatches AttemptEventBatch[]
 }
 
 /// Replay anchor of one field: the text after the last stored batch. Not the answer.
@@ -1693,13 +1711,13 @@ model AnswerEditBatch {
 
 /// Explicit marker that the browser stopped recording a field.
 model AnswerEditGap {
-  id         Int             @id @default(autoincrement())
-  fieldId    Int
-  field      AnswerEditField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
-  reason     String
+  id           Int             @id @default(autoincrement())
+  fieldId      Int
+  field        AnswerEditField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  reason       String
   /// Id the browser gave the marker, so a retried item does not store it twice.
-  clientId   String?
-  receivedAt DateTime        @default(now())
+  clientId     String?
+  receivedAt   DateTime        @default(now())
   /// Id the browser generated once per load of the exam page; null for data from before the time axis.
   pageId       String?
   /// The page clock (`performance.now()`, ms) when the request was sent.
@@ -1709,4 +1727,32 @@ model AnswerEditGap {
 
   @@unique([fieldId, clientId])
   @@index([fieldId])
+}
+
+/// One immutable batch of attempt events (focus, visibility, copy, paste), append-only.
+model AttemptEventBatch {
+  id        Int               @id @default(autoincrement())
+  historyId Int
+  history   AnswerEditHistory @relation(fields: [historyId], references: [id], onDelete: Cascade)
+
+  batchId      String
+  /// Id of the page load that sent the batch, shared with the edit batches of that load.
+  pageId       String
+  /// performance.now() of the page when it sent the request.
+  sentPerfMs   Int?
+  /// Date.now() of the student's machine when it sent; for comparison only.
+  clientSentAt DateTime?
+  /// Format version of `events`.
+  version      Int
+  /// AttemptEventTuple[] as validated: [kind, perfMs, data?].
+  events       Json
+  eventCount   Int
+  byteCount    Int
+
+  /// Milliseconds after the attempt closed, when the batch arrived in the late window.
+  lateMs     Int?
+  receivedAt DateTime @default(now())
+
+  @@unique([historyId, batchId])
+  @@index([historyId, receivedAt])
 }
