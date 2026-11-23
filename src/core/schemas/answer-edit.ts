@@ -375,6 +375,8 @@ export const answerEditHistoryResult = z.object({
 			}),
 		),
 	}),
+	/// Slugs of the questions of the attempt whose answer has a history, in the order of the exam.
+	recorded: z.array(z.string()),
 });
 
 export type AnswerEditHistoryResult = z.infer<typeof answerEditHistoryResult>;

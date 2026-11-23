@@ -158,6 +158,15 @@ test.describe("what is read", () => {
 		});
 	});
 
+	test("lists the questions of the attempt that have a history, in exam order", async () => {
+		const world = await makeWorld();
+		expect((await historyOf(world)).recorded).toEqual([]);
+		await seedNormalHistory(world);
+		const result = await historyOf(world, { question: world.slugs.code });
+		expect(result.state).toBe("none");
+		expect(result.recorded).toEqual([world.slugs.text]);
+	});
+
 	test("a reached limit reads as incomplete", async () => {
 		const world = await makeWorld();
 		await seedNormalHistory(world);

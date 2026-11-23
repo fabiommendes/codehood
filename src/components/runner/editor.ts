@@ -23,6 +23,9 @@ export interface RunnerEditor {
 	/** Makes the editor read-only (still focusable and selectable) or writable. */
 	setReadOnly(readOnly: boolean): void;
 
+	/** Shades the range `from`..`to` of the source and scrolls to it; `null` clears it. */
+	setHighlight(range: { from: number; to: number } | null): void;
+
 	/** Underlines each problem at its place, replacing the previous ones; `[]` clears them. */
 	showDiagnostics(diagnostics: readonly EditorDiagnostic[]): void;
 
@@ -100,8 +103,9 @@ export async function createEditor(
 				)
 			: [],
 	]);
-	const { Compartment, EditorState, Prec } = state;
+	const { Compartment, EditorState, Prec, StateEffect, StateField } = state;
 	const {
+		Decoration,
 		EditorView,
 		keymap,
 		crosshairCursor,
@@ -136,6 +140,25 @@ export async function createEditor(
 	/// Marks changes made by `setCode`, which do not reach `onChange`.
 	const external = state.Annotation.define<boolean>();
 	const readOnly = new Compartment();
+	/// The range `setHighlight` shades, kept in place as the source changes.
+	const setMark = StateEffect.define<{ from: number; to: number } | null>();
+	const shade = Decoration.mark({ class: "cm-replay-mark" });
+	const marked = StateField.define({
+		create: () => Decoration.none,
+		update(marks, transaction) {
+			let next = marks.map(transaction.changes);
+			for (const effect of transaction.effects) {
+				if (!effect.is(setMark)) continue;
+				const range = effect.value;
+				next =
+					range && range.to > range.from
+						? Decoration.set([shade.range(range.from, range.to)])
+						: Decoration.none;
+			}
+			return next;
+		},
+		provide: (field) => EditorView.decorations.from(field),
+	});
 	const readOnlyExtensions = (value: boolean) => [
 		EditorState.readOnly.of(value),
 		EditorView.contentAttributes.of({ "aria-readonly": String(value) }),
@@ -186,6 +209,7 @@ export async function createEditor(
 			outline: "1px solid var(--code-muted)",
 		},
 		".cm-selectionMatch": { backgroundColor: "var(--code-active-line)" },
+		".cm-replay-mark": { backgroundColor: "var(--code-selection)" },
 		// Fixed width: the static view reserves the same space (`[data-line-numbers]`).
 		".cm-foldGutter": { width: "16px" },
 		".cm-foldGutter .cm-gutterElement": {
@@ -280,6 +304,7 @@ export async function createEditor(
 				autocomplete.autocompletion(),
 				colors,
 				theme,
+				marked,
 				support,
 				readOnly.of(readOnlyExtensions(options.readOnly)),
 				EditorView.contentAttributes.of({
@@ -315,6 +340,21 @@ export async function createEditor(
 				annotations: external.of(true),
 			});
 			editor.dispatch(lint.setDiagnostics(editor.state, []));
+		},
+		setHighlight(range) {
+			const length = editor.state.doc.length;
+			const clamped = range && {
+				from: Math.min(range.from, length),
+				to: Math.min(range.to, length),
+			};
+			editor.dispatch({
+				effects: [
+					setMark.of(clamped),
+					...(clamped
+						? [EditorView.scrollIntoView(clamped.from, { y: "nearest" })]
+						: []),
+				],
+			});
 		},
 		setReadOnly(value) {
 			editor.dispatch({

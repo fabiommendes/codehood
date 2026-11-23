@@ -12,6 +12,10 @@ import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import type { PrismaClient } from "@/db/client";
 import {
+	segmentAnswerEdits,
+	timeOfClock,
+} from "@/services/answer-edits/segments";
+import {
 	openSeededDatabase,
 	type SeededDatabase,
 	seededCourses,
@@ -125,6 +129,51 @@ test("some attempt has a history that starts from text it did not see", async ()
 		),
 	);
 	expect(found.length).toBeGreaterThan(0);
+});
+
+test("some answer has a full wipe, and some a replay on approximate times", async () => {
+	const histories = await seededHistories();
+	const reads = await Promise.all(
+		histories.flatMap((history) =>
+			history.fields
+				.filter((field) => field.batches.length > 0)
+				.map(async (field) => {
+					const question = await prisma.questionRef.findUniqueOrThrow({
+						where: { id: field.questionId },
+					});
+					const read = await db.answerEdit.history(
+						{
+							course: history.response.exam.course.id,
+							exam: history.response.exam.slug,
+							attempt: history.response.publicId,
+							question: question.slug,
+						},
+						{ ...FULL_ACCESS, tx: prisma },
+					);
+					return segmentAnswerEdits({
+						batches: read.batches,
+						markers: read.markers,
+						blankText: read.blankText,
+						anchorText: read.field?.text ?? null,
+						answerText: read.answerText,
+						incomplete: read.state === "incomplete",
+						timeOf: timeOfClock(read.clock),
+					}).segments;
+				}),
+		),
+	);
+	expect(
+		reads.some((segments) =>
+			segments.some((s) => s.type === "edits" && s.derived === "wipe"),
+		),
+	).toBe(true);
+	expect(
+		reads.some((segments) =>
+			segments.some(
+				(s) => s.type === "edits" && s.start?.precision === "approximate",
+			),
+		),
+	).toBe(true);
 });
 
 test("R36: some attempt has an incomplete history", async () => {

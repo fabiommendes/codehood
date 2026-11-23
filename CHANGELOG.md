@@ -20,6 +20,13 @@
   `sentWallMs`, e o servidor converte os instantes da página para o seu relógio
   (`src/services/answer-edits/clock.ts`). Dados antigos saem aproximados, com
   erro máximo de 65 s.
+- Replay de uma resposta (`exams/<prova>/replay/<tentativa>/<questão>`): quem
+  corrige reconstrói o texto em qualquer ponto do histórico de edição, com
+  player (1x a 16x, pausas longas comprimidas), linha do tempo de trechos e
+  eventos da telemetria, conferência com a resposta salva, precisão dos
+  horários, estatísticas e relógio do aluno. `?t=` abre num instante e
+  `?present=1` liga o modo de apresentação. Link "Ver replay" no bloco de
+  histórico de cada questão da tentativa.
 
 ### Changed
 

@@ -181,6 +181,21 @@ test.describe("grading, attempts, admin and other pages", () => {
 		expect(crumbs.map((c) => c.label)).not.toContain("alice");
 	});
 
+	test("replay page is course, Exams, exam, student name, question", () => {
+		const crumbs = trail(`${exam}/replay/Xa12bc/two-sums`, {
+			course,
+			item: "Midterm",
+			student: "Alice Liddell",
+			author: "alice",
+			question: "Two sums",
+		});
+		expect(crumbs).toEqual([
+			...examCrumbs,
+			{ label: "Alice Liddell", href: `${exam}/attempts/alice` },
+			{ label: "Two sums" },
+		]);
+	});
+
 	test("admin home is a single unlinked crumb", () => {
 		expect(trail("/admin", {})).toEqual([{ label: "Admin" }]);
 	});

@@ -3109,6 +3109,26 @@ async function seedGradingShowcase(
 				kind: "delete",
 			},
 		]);
+		// Select all and delete, then undo: a full wipe that leaves the text as it was.
+		const kept = text.text;
+		await text.type("tab-1", ago(38), [
+			{
+				position: 0,
+				deleteCount: kept.length,
+				insertedText: "",
+				startMs: 200_000,
+				durationMs: 0,
+				kind: "delete",
+			},
+			{
+				position: 0,
+				deleteCount: 0,
+				insertedText: kept,
+				startMs: 203_000,
+				durationMs: 0,
+				kind: "undo",
+			},
+		]);
 		const at = (minutes: number) => minutes * 60_000;
 		await text.events(ago(44), "events-1", [
 			["load", 0],
@@ -3138,9 +3158,11 @@ async function seedGradingShowcase(
 			"tab-1",
 			ago(30),
 			[
-				...typingEdits(200_000, line, unseen.length),
+				// Typed a minute before the batch left, on the page clock that the
+				// suspension held back by six minutes.
+				...typingEdits(at(13), line, unseen.length),
 				...typingEdits(
-					215_000,
+					at(13) + 15_000,
 					"\nconsole.log(n * 2);",
 					unseen.length + line.length,
 				),
@@ -3155,7 +3177,7 @@ async function seedGradingShowcase(
 				position: program.text.length,
 				deleteCount: 0,
 				insertedText: `\n// resolução da questão ${marker}`,
-				startMs: 260_000,
+				startMs: at(15) + 50,
 				durationMs: 90,
 				kind: "paste",
 			},
@@ -3244,7 +3266,12 @@ async function seedGradingShowcase(
 		await text.type(
 			"tab-2",
 			ago(36),
-			typingEdits(500, ", mas assim a lista vazia nunca casa.", rebased.length),
+			// Nineteen minutes into the page, when the batch left.
+			typingEdits(
+				19 * 60_000 - 30_000,
+				", mas assim a lista vazia nunca casa.",
+				rebased.length,
+			),
 			{ reason: "rebase", text: rebased },
 		);
 		// The page tried to paste where the exam blocks it and the statement's

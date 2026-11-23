@@ -5,8 +5,10 @@
  * Every time shown is when the server received a batch, never a time of
  * the student's clock.
  */
+import Link from "@/components/Link.astro";
 import type { AnswerEditSummary } from "@/core/schemas/answer-edit";
 import { m } from "@/i18n";
+import type { Href } from "@/urls";
 import { durationLabel as duration } from "@/utils/duration-label";
 import { formatDateTime } from "@/utils/schedule-time";
 
@@ -14,9 +16,11 @@ interface Props {
 	summary: AnswerEditSummary;
 	/// The exam's effective switch: whether browsers still record.
 	enabled: boolean;
+	/// The replay of this answer, linked when something was recorded.
+	replay?: Href;
 }
 
-const { summary, enabled } = Astro.props;
+const { summary, enabled, replay } = Astro.props;
 
 const kindLabels = {
 	typing: m.exams_edits_kind_typing(),
@@ -51,6 +55,7 @@ const kinds = Object.entries(summary.kinds).filter(([, count]) => count > 0);
   <div class="collapse-content flex flex-col gap-3 text-sm">
     {!enabled && <p class="font-medium" data-testid="answer-edit-history-off">{m.exams_edits_off()}</p>}
     {!onlyOff && <p class="text-base-content/70" data-testid="answer-edit-history-disclaimer">{m.exams_edits_disclaimer()}</p>}
+    {replay && !empty && <p><Link href={replay} class="btn btn-sm" data-testid="answer-edit-history-replay">{m.exams_replay_open()}</Link></p>}
     {
       !onlyOff && (
         <p>

@@ -33,8 +33,10 @@ export interface CrumbLabels {
 	item?: string;
 	/// Title of the question in `exams/<slug>/grading/<question>`.
 	question?: string;
-	/// Name of the student in `exams/<slug>/attempts/<username>`.
+	/// Name of the student in `exams/<slug>/attempts/<username>` and `exams/<slug>/replay/...`.
 	student?: string;
+	/// Username of the author of the attempt in `exams/<slug>/replay/<attempt>/<question>`.
+	author?: string;
 	/// Title of a page outside courses and admin.
 	page?: string;
 }
@@ -181,6 +183,12 @@ function examSteps(
 	}
 	if (kind === "attempts" && leaf !== undefined) {
 		return [{ label: labels.student, href: exam.attempt(leaf) }];
+	}
+	if (kind === "replay" && labels.author !== undefined) {
+		return [
+			{ label: labels.student, href: exam.attempt(labels.author) },
+			{ label: labels.question },
+		];
 	}
 	return [];
 }

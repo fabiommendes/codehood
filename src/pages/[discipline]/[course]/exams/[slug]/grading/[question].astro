@@ -14,6 +14,7 @@ import CopyAlert from "@/components/grading/CopyAlert.astro";
 import Icon from "@/components/grading/Icon.astro";
 import ObjectiveReview from "@/components/grading/ObjectiveReview.astro";
 import PassHistory from "@/components/grading/PassHistory.astro";
+import QuestionStatement from "@/components/grading/QuestionStatement.astro";
 import RubricGrader from "@/components/grading/RubricGrader";
 import Link from "@/components/Link.astro";
 import { db } from "@/db";
@@ -37,7 +38,6 @@ import {
 	loadGrading,
 	loadStudents,
 } from "@/utils/load-grading";
-import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
 import { isAutoGraded, questionTypeLabels } from "@/utils/question-display";
 
 export const prerender = false;
@@ -87,10 +87,6 @@ const points = pointsByPosition(exam.questions)[position] ?? "0";
 const asked = publicForm(doc);
 // An essay's or upload's model answer is a hint for the grader, not a correct answer.
 const hasKey = doc.type !== "essay" && doc.type !== "upload";
-// The answer key carries the statement, so only a question without one shows it alone.
-const statementHtml = await highlightCodeBlocks(
-	renderMarkdown([asked.stem, asked.epilogue].filter(Boolean).join("\n\n")),
-);
 const [keyBlocks, askedBlocks] = await Promise.all([
 	highlightQuestionCodeBlocks(doc),
 	highlightQuestionCodeBlocks(asked),
@@ -328,11 +324,9 @@ const review = auto
           </div>
         </section>
       ) : (
-        <section
-          aria-label={m.grades_question_statement()}
-          class="prose prose-sm mt-6 max-w-none rounded-box border border-edge bg-base-100 p-6"
-          set:html={statementHtml}
-        />
+        <section aria-label={m.grades_question_statement()} class="mt-6 rounded-box border border-edge bg-base-100 p-6">
+          <QuestionStatement question={doc} />
+        </section>
       )
     ) : (
       <details class:list={["mt-4 rounded-box border border-edge", auto ? "overflow-hidden bg-base-200/25 shadow-sm" : "bg-base-100"]}>
@@ -341,7 +335,7 @@ const review = auto
           {hasKey ? (
             doc.type === "code" ? <CodeAnswerKey question={doc} /> : <AnswerKey client:load question={doc} codeBlocks={keyBlocks} />
           ) : (
-            <div class="prose prose-sm max-w-none" set:html={statementHtml} />
+            <QuestionStatement question={doc} />
           )}
         </div>
       </details>

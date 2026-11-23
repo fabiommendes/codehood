@@ -473,9 +473,8 @@ export const makeAnswerEditService = defineService()(() => {
 				author: { username: attempt.author.username },
 				course: exam.course,
 			});
-			const question = (await followedQuestions(tx, exam.id)).find(
-				(q) => q.slug === input.question,
-			);
+			const followed = await followedQuestions(tx, exam.id);
+			const question = followed.find((q) => q.slug === input.question);
 			if (!question) throw new NotFound("question");
 
 			const [stored, submission] = await Promise.all([
@@ -485,38 +484,8 @@ export const makeAnswerEditService = defineService()(() => {
 						id: true,
 						incompleteAt: true,
 						fields: {
-							where: { questionId: question.id, field: "answer" },
-							select: {
-								text: true,
-								revision: true,
-								incompleteAt: true,
-								batches: {
-									orderBy: { revision: "asc" },
-									select: {
-										batchId: true,
-										revision: true,
-										sessionId: true,
-										timeOriginMs: true,
-										version: true,
-										edits: true,
-										receivedAt: true,
-										baseReason: true,
-										baseText: true,
-										gapBefore: true,
-										byteCount: true,
-										pageId: true,
-									},
-								},
-								gaps: {
-									orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
-									select: {
-										reason: true,
-										receivedAt: true,
-										pageId: true,
-										sentPerfMs: true,
-									},
-								},
-							},
+							where: { field: "answer", batches: { some: {} } },
+							select: { questionId: true },
 						},
 					},
 				}),
@@ -526,7 +495,51 @@ export const makeAnswerEditService = defineService()(() => {
 					select: { payload: true },
 				}),
 			]);
-			const field = stored?.fields[0] ?? null;
+			const field = stored
+				? await tx.answerEditField.findUnique({
+						where: {
+							historyId_questionId_field: {
+								historyId: stored.id,
+								questionId: question.id,
+								field: "answer",
+							},
+						},
+						select: {
+							text: true,
+							revision: true,
+							incompleteAt: true,
+							batches: {
+								orderBy: { revision: "asc" },
+								select: {
+									batchId: true,
+									revision: true,
+									sessionId: true,
+									timeOriginMs: true,
+									version: true,
+									edits: true,
+									receivedAt: true,
+									baseReason: true,
+									baseText: true,
+									gapBefore: true,
+									byteCount: true,
+									pageId: true,
+								},
+							},
+							gaps: {
+								orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
+								select: {
+									reason: true,
+									receivedAt: true,
+									pageId: true,
+									sentPerfMs: true,
+								},
+							},
+						},
+					})
+				: null;
+			const recordedIds = new Set<number>(
+				(stored?.fields ?? []).map((row) => row.questionId),
+			);
 			const clock: ServerClock = stored
 				? await serverClockOf(tx, stored.id as AnswerEditHistoryId)
 				: { version: 1, segments: [] };
@@ -569,6 +582,9 @@ export const makeAnswerEditService = defineService()(() => {
 					serverMs: markerServerMs(clock, gap),
 				})),
 				clock: { version: clock.version, segments: [...clock.segments] },
+				recorded: followed
+					.filter((q) => recordedIds.has(q.id))
+					.map((q) => q.slug),
 			};
 		},
 	});

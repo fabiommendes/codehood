@@ -1,0 +1,198 @@
+---
+/**
+ * The replay of one answer of an attempt, for whoever grades the exam.
+ *
+ * The attempt is addressed by its public id, so each attempt of a practice
+ * exam has its own. `?t=` opens at a moment (server ms) and `?present=1`
+ * turns on the mode for showing the screen to the student.
+ */
+import CourseHeader from "@/components/CourseHeader.astro";
+import QuestionStatement from "@/components/grading/QuestionStatement.astro";
+import AnswerReplay from "@/components/grading/replay/AnswerReplay";
+import {
+	encodeReplayPayload,
+	type ReplayEvent,
+} from "@/components/grading/replay/payload";
+import Link from "@/components/Link.astro";
+import { NotAllowed, NotFound } from "@/core/error";
+import { db } from "@/db";
+import { m } from "@/i18n";
+import AppLayout from "@/layouts/AppLayout.astro";
+import { runnerLanguage } from "@/runner/languages";
+import { urls } from "@/urls";
+import { breadcrumbs } from "@/utils/breadcrumbs";
+import {
+	gradingExamNav,
+	loadGrading,
+	loadStudents,
+} from "@/utils/load-grading";
+
+export const prerender = false;
+
+const {
+	discipline,
+	course: courseSegment,
+	slug,
+	attempt: attemptId,
+	question: questionSlug,
+} = Astro.params;
+const result = await loadGrading(Astro, discipline, courseSegment, slug, {
+	practice: true,
+});
+if ("redirect" in result) return result.redirect;
+const { course, links, tabs, exam, questions } = result;
+
+const position = questions.indexOf(questionSlug ?? "");
+if (!attemptId || !questionSlug || position < 0)
+	return Astro.rewrite(urls.notFound());
+
+// biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
+const actor = Astro.locals.actor!;
+const ref = {
+	course: course.id,
+	exam: exam.slug,
+	attempt: attemptId,
+};
+
+/// The history, `null` when the attempt or the question has none to read, or the error that kept it from being read.
+let read: Awaited<ReturnType<typeof db.answerEdit.history>> | null = null;
+let failed = false;
+try {
+	read = await db.answerEdit.history(
+		{ ...ref, question: questionSlug },
+		{ actor },
+	);
+} catch (error) {
+	if (error instanceof NotFound) return Astro.rewrite(urls.notFound());
+	if (error instanceof NotAllowed) throw error;
+	failed = true;
+	console.error(error);
+}
+
+const [students, stored, eventsRead] = await Promise.all([
+	loadStudents(course.id, actor),
+	db.question.findOne(
+		{
+			course: course.id,
+			slug: questionSlug,
+			public: false,
+			version: exam.questions[position]?.version ?? null,
+		},
+		{ actor },
+	),
+	read
+		? db.answerEdit.events(ref, { actor }).catch((error) => {
+				console.error(error);
+				return null;
+			})
+		: null,
+]);
+if (!stored) return Astro.rewrite(urls.notFound());
+
+const doc = stored.question;
+const title = doc.title ?? stored.slug;
+const author = read?.author ?? "";
+const name =
+	students.find((entry) => entry.username === author)?.name ?? author;
+const examLinks = links.exam(exam.slug);
+const present = Astro.url.searchParams.get("present") === "1";
+const tParam = Number(Astro.url.searchParams.get("t") ?? Number.NaN);
+const t = Number.isFinite(tParam) ? tParam : null;
+const number = (slug: string) => questions.indexOf(slug) + 1;
+
+/// The events of the whole attempt, and the copies and pastes of this question only.
+const events: ReplayEvent[] = (eventsRead?.events ?? [])
+	.filter((event) => {
+		if (event.kind !== "copy" && event.kind !== "paste") return true;
+		const data = event.data as { question?: string } | null;
+		return data?.question === questionSlug;
+	})
+	.map((event) => {
+		const data = event.data as { length?: number; blocked?: boolean } | null;
+		return {
+			kind: event.kind,
+			serverMs: event.serverMs,
+			length: typeof data?.length === "number" ? data.length : null,
+			blocked: data?.blocked === true,
+		};
+	});
+const label = `${m.exams_attempt_question_short({ number: position + 1 })} ${title}`;
+/// The language tag of a code answer: a code question's language, or the highlight of an essay of code.
+const codeTag =
+	doc.type === "code"
+		? (doc.language ?? "")
+		: doc.type === "essay" && doc.content === "code"
+			? (doc.highlight ?? "")
+			: null;
+---
+
+<AppLayout title={m.exams_replay_title({ question: label })}
+  trail={breadcrumbs(Astro.url, { course, item: exam.title, student: name, author, question: label })}
+  nav={await gradingExamNav(result, actor)}
+>
+  <CourseHeader course={course} tabs={tabs} active="exams" />
+
+  {author && <Link href={examLinks.attempt(author)} class="text-sm text-muted hover:text-primary">← {m.exams_replay_back()}</Link>}
+
+  <div class="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="page-subheader">{m.exams_replay_title({ question: label })}</h2>
+    <Link
+      href={examLinks.replay(attemptId, questionSlug, { ...(t === null ? {} : { t }), present: !present || undefined })}
+      class="btn btn-sm"
+      data-testid="replay-present"
+      data-present={String(present)}
+    >
+      {present ? m.exams_replay_present_leave() : m.exams_replay_present()}
+    </Link>
+  </div>
+  {name && <p class="text-sm text-muted">{name}</p>}
+  {present && <p class="mt-2 text-sm text-muted" data-testid="replay-present-note">{m.exams_replay_present_note()}</p>}
+
+  {
+    read && read.recorded.length > 1 && (
+      <nav aria-label={m.exams_replay_questions()} class="mt-3 flex flex-wrap gap-2">
+        {read.recorded.map((other) => (
+          <Link
+            href={examLinks.replay(attemptId, other, present ? { present } : undefined)}
+            class:list={["badge", other === questionSlug ? "badge-primary" : "badge-outline"]}
+            aria-current={other === questionSlug ? "page" : undefined}
+          >
+            {m.exams_attempt_question_short({ number: number(other) })}
+          </Link>
+        ))}
+      </nav>
+    )
+  }
+
+  <details class="collapse collapse-arrow mt-4 border border-edge bg-base-100" data-testid="replay-statement">
+    <summary class="collapse-title text-sm font-semibold">{m.exams_replay_statement()}</summary>
+    <div class="collapse-content">
+      <QuestionStatement question={doc} />
+    </div>
+  </details>
+
+  <div class="mt-4">
+    {
+      failed ? (
+        <div role="alert" class="alert alert-error" data-testid="replay-failed">
+          <span>{m.exams_replay_failed()}</span>
+          <Link href={examLinks.replay(attemptId, questionSlug, { ...(t === null ? {} : { t }), ...(present ? { present } : {}) })} class="btn btn-sm">
+            {m.exams_replay_retry()}
+          </Link>
+        </div>
+      ) : read && read.state === "none" ? (
+        <div role="status" class="alert" data-testid="replay-none">
+          <span>{m.exams_replay_none()}</span>
+        </div>
+      ) : read ? (
+        <AnswerReplay
+          client:load
+          payload={encodeReplayPayload({ history: read, events })}
+          language={runnerLanguage(codeTag)}
+          code={codeTag !== null}
+          t={t}
+        />
+      ) : null
+    }
+  </div>
+</AppLayout>

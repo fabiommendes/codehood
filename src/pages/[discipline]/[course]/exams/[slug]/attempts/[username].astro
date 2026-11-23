@@ -519,7 +519,7 @@ const totalText = (total: number | null | undefined): string =>
               <CopyAlert payload={counting.payload} examId={exam.id} questionId={questionId} username={author} />
             )}
             <ClipboardEvents events={clipboard} />
-            {editSummary && <AnswerEditSummary summary={editSummary} enabled={edits.enabled} />}
+            {editSummary && <AnswerEditSummary summary={editSummary} enabled={edits.enabled} replay={attempt ? examLinks.replay(attempt.publicId, outcome.question) : undefined} />}
             </div>
           </QuestionFrame>
         </article>

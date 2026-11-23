@@ -250,6 +250,8 @@ export function currentPage(url: URL): Href {
 
 /// The query of the grading pages: the list view of a question and the students' names.
 type GradingQuery = { view?: "list"; names?: boolean };
+/// `t`: the moment shown, in server ms; `present`: the mode for showing the screen to the student.
+type ReplayQuery = { t?: number; present?: boolean };
 
 /** Every route under a course, keyed as `urls.course(ref)` exposes them. */
 export const courseRoutes = {
@@ -293,6 +295,10 @@ export const courseRoutes = {
 		),
 		preview: route("/[discipline]/[course]/exams/[slug]/preview"),
 		regrades: route("/[discipline]/[course]/exams/[slug]/regrades"),
+		replay: route(
+			"/[discipline]/[course]/exams/[slug]/replay/[attempt]/[question]",
+			query<ReplayQuery>(),
+		),
 		results: route("/[discipline]/[course]/exams/[slug]/results"),
 	},
 } as const;
@@ -360,6 +366,9 @@ function courseUrls(ref: CourseRef) {
 					e.gradingQuestion({ ...x, question }, q),
 				preview: () => e.preview(x),
 				regrades: () => e.regrades(x),
+				/// The replay of one answer of the attempt `attempt` (its public id).
+				replay: (attempt: string, question: string, q?: ReplayQuery) =>
+					e.replay({ ...x, attempt, question }, q),
 				results: () => e.results(x),
 			};
 		},
