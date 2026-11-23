@@ -7,6 +7,7 @@
  */
 import type { AnswerEditSummary } from "@/core/schemas/answer-edit";
 import { m } from "@/i18n";
+import { durationLabel as duration } from "@/utils/duration-label";
 import { formatDateTime } from "@/utils/schedule-time";
 
 interface Props {
@@ -41,16 +42,6 @@ const empty =
 const onlyOff = !enabled && empty;
 
 const when = (date: Date) => formatDateTime(date, { year: "numeric" });
-
-function duration(ms: number): string {
-	const total = Math.round(ms / 1000);
-	const hours = Math.floor(total / 3600);
-	const minutes = Math.floor((total % 3600) / 60);
-	const seconds = total % 60;
-	if (hours > 0) return m.exams_edits_hours({ hours, minutes });
-	if (minutes > 0) return m.exams_edits_minutes({ minutes, seconds });
-	return m.exams_edits_seconds({ seconds });
-}
 
 const kinds = Object.entries(summary.kinds).filter(([, count]) => count > 0);
 ---

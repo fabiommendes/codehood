@@ -1,0 +1,37 @@
+---
+import { m } from "@/i18n";
+/**
+ * The copies and pastes a student made while answering one question.
+ *
+ * Renders nothing when there are none. Times are on the server clock.
+ */
+import type { QuestionClipboardEvent } from "@/services/attempt-telemetry";
+import { formatDateTime } from "@/utils/schedule-time";
+
+interface Props {
+	events: readonly QuestionClipboardEvent[];
+}
+
+const { events } = Astro.props;
+const kindLabels = {
+	copy: m.grades_clipboard_copy(),
+	paste: m.grades_clipboard_paste(),
+};
+---
+
+{
+  events.length > 0 && (
+    <ul class="list-disc pl-5 text-sm" aria-label={m.grades_clipboard_title()}>
+      {events.map((event) => (
+        <li data-testid="clipboard-event" data-kind={event.kind} data-length={event.length} data-blocked={String(event.blocked)}>
+          {m.grades_clipboard_item({
+            kind: kindLabels[event.kind],
+            length: event.length,
+            when: formatDateTime(new Date(event.serverMs), { year: "numeric" }),
+          })}
+          {event.blocked && <span class="badge badge-warning badge-sm ml-2">{m.grades_clipboard_blocked()}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}

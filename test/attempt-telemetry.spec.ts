@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+import { attemptTelemetry } from "@/services/attempt-telemetry";
+
+const at = (
+	kind: string,
+	serverMs: number,
+	data: unknown = null,
+): Parameters<typeof attemptTelemetry>[0][number] => ({
+	kind,
+	perfMs: serverMs,
+	pageId: "p",
+	serverMs,
+	precision: "exact",
+	maxErrorMs: 0,
+	data,
+});
+
+test("a hidden followed by a visible adds the time between them", () => {
+	const result = attemptTelemetry(
+		[at("hidden", 1_000), at("visible", 4_000)],
+		null,
+	);
+
+	expect(result.hiddenMs).toBe(3_000);
+});
+
+test("several pairs add up", () => {
+	const result = attemptTelemetry(
+		[
+			at("hidden", 1_000),
+			at("visible", 2_000),
+			at("hidden", 5_000),
+			at("visible", 9_000),
+		],
+		null,
+	);
+
+	expect(result.hiddenMs).toBe(5_000);
+});
+
+test("a hidden without a visible lasts until the end of the attempt", () => {
+	const result = attemptTelemetry([at("hidden", 1_000)], 11_000);
+
+	expect(result.hiddenMs).toBe(10_000);
+});
+
+test("a hidden without a visible and without an end counts as nothing", () => {
+	expect(attemptTelemetry([at("hidden", 1_000)], null).hiddenMs).toBe(0);
+});
+
+test("a second hidden before a visible does not restart the count", () => {
+	const result = attemptTelemetry(
+		[at("hidden", 1_000), at("hidden", 3_000), at("visible", 4_000)],
+		null,
+	);
+
+	expect(result.hiddenMs).toBe(3_000);
+});
+
+test("events out of order are placed by their server time", () => {
+	const result = attemptTelemetry(
+		[at("visible", 4_000), at("hidden", 1_000)],
+		null,
+	);
+
+	expect(result.hiddenMs).toBe(3_000);
+});
+
+test("blurs, full screen entries and resizes are counted", () => {
+	const result = attemptTelemetry(
+		[
+			at("blur", 1),
+			at("focus", 2),
+			at("blur", 3),
+			at("fullscreen-on", 4),
+			at("fullscreen-off", 5),
+			at("resize", 6, { width: 1, height: 1 }),
+			at("resize", 7, { width: 2, height: 2 }),
+			at("resize", 8, { width: 3, height: 3 }),
+		],
+		null,
+	);
+
+	expect(result).toMatchObject({
+		blurs: 2,
+		fullscreenEntries: 1,
+		resizes: 3,
+	});
+});
+
+test("copies and pastes are grouped by question in time order", () => {
+	const clip = (question: string, length: number, blocked: boolean) => ({
+		question,
+		source: "answer",
+		length,
+		blocked,
+	});
+	const result = attemptTelemetry(
+		[
+			at("paste", 30, clip("b", 5, true)),
+			at("copy", 10, clip("a", 21, false)),
+			at("paste", 20, clip("a", 320, false)),
+			at("copy", 40, { source: "other", length: 3, blocked: false }),
+		],
+		null,
+	);
+
+	expect(result.clipboard.get("a")).toEqual([
+		{ kind: "copy", length: 21, blocked: false, serverMs: 10 },
+		{ kind: "paste", length: 320, blocked: false, serverMs: 20 },
+	]);
+	expect(result.clipboard.get("b")).toEqual([
+		{ kind: "paste", length: 5, blocked: true, serverMs: 30 },
+	]);
+	expect(result.clipboard.size).toBe(2);
+});
+
+test("no events give a zeroed result", () => {
+	expect(attemptTelemetry([], null)).toEqual({
+		hiddenMs: 0,
+		blurs: 0,
+		fullscreenEntries: 0,
+		resizes: 0,
+		clipboard: new Map(),
+	});
+});

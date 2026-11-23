@@ -509,5 +509,20 @@
 	"grades_adjustment_previous_student": "Aluno anterior",
 	"grades_adjustment_next_student": "Próximo aluno",
 	"grades_adjustment_no_attempt": "Este aluno não tem tentativa nesta prova.",
-	"grades_adjustment_form_error": "Preencha um valor válido."
+	"grades_adjustment_form_error": "Preencha um valor válido.",
+	"grades_copy_alert_marker": "A resposta contém o marcador de cópia ({marker})",
+	"grades_copy_alert_warning": "A resposta contém o aviso copiado do enunciado",
+	"grades_clipboard_title": "Cópias e colagens",
+	"grades_clipboard_copy": "Cópia",
+	"grades_clipboard_paste": "Colagem",
+	"grades_clipboard_item": "{kind} de {length} caracteres às {when}",
+	"grades_clipboard_blocked": "bloqueada",
+	"grades_telemetry_title": "Telemetria",
+	"grades_telemetry_off": "Telemetria não coletada",
+	"grades_telemetry_hidden": "Tempo com a página oculta",
+	"grades_telemetry_blur": "Perdas de foco",
+	"grades_telemetry_fullscreen": "Entradas em tela cheia",
+	"grades_telemetry_resize": "Redimensionamentos da janela",
+	"grades_telemetry_complete": "Completa",
+	"grades_telemetry_incomplete": "Incompleta"
 }

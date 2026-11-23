@@ -1,0 +1,30 @@
+---
+/**
+ * The alert of an answer that carries the copy marker, or only the warning pasted from the statement.
+ *
+ * Renders nothing for an answer that is not text or holds neither.
+ */
+import { m } from "@/i18n";
+import { markerFinding } from "@/services/clipboard";
+import { copyMarker } from "@/services/copy-marker";
+
+interface Props {
+	payload: unknown;
+	examId: number;
+	questionId: number;
+	username: string;
+}
+
+const { payload, examId, questionId, username } = Astro.props;
+const marker = copyMarker({ examId, questionId, username });
+const finding =
+	typeof payload === "string" ? markerFinding(payload, marker) : null;
+---
+
+{
+  finding && (
+    <div role="alert" class="alert alert-warning alert-soft text-sm" data-testid="copy-alert" data-finding={finding}>
+      <span>{finding === "marker" ? m.grades_copy_alert_marker({ marker }) : m.grades_copy_alert_warning()}</span>
+    </div>
+  )
+}

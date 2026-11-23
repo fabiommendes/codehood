@@ -1,0 +1,54 @@
+---
+/**
+ * The block on top of an attempt with what the student's page reported away from the answer fields.
+ *
+ * Only totals: the timeline belongs to the replay.
+ */
+import { m } from "@/i18n";
+import type { AttemptTelemetry } from "@/services/attempt-telemetry";
+import { durationLabel } from "@/utils/duration-label";
+
+interface Props {
+	/// `null` when the attempt's events were not collected.
+	telemetry: AttemptTelemetry | null;
+	/// Whether the events stopped being stored for reaching a limit.
+	incomplete: boolean;
+}
+
+const { telemetry, incomplete } = Astro.props;
+---
+
+<section class="mt-4 rounded-box border border-edge bg-base-100 p-4 text-sm" data-testid="attempt-telemetry" aria-label={m.grades_telemetry_title()}>
+  <h3 class="font-semibold">{m.grades_telemetry_title()}</h3>
+  {
+    telemetry ? (
+      <dl class="mt-2 grid grid-cols-2 gap-x-8 gap-y-2 sm:grid-cols-4">
+        <div>
+          <dt class="text-muted">{m.grades_telemetry_hidden()}</dt>
+          <dd class="font-medium" data-testid="telemetry-hidden" data-ms={telemetry.hiddenMs}>{durationLabel(telemetry.hiddenMs)}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">{m.grades_telemetry_blur()}</dt>
+          <dd class="font-medium" data-testid="telemetry-blur" data-count={telemetry.blurs}>{telemetry.blurs}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">{m.grades_telemetry_fullscreen()}</dt>
+          <dd class="font-medium" data-testid="telemetry-fullscreen" data-count={telemetry.fullscreenEntries}>{telemetry.fullscreenEntries}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">{m.grades_telemetry_resize()}</dt>
+          <dd class="font-medium" data-testid="telemetry-resize" data-count={telemetry.resizes}>{telemetry.resizes}</dd>
+        </div>
+        <div class="col-span-full">
+          <span
+            class:list={["badge badge-sm", incomplete ? "badge-warning" : "badge-outline"]}
+            data-testid="telemetry-state"
+            data-state={incomplete ? "incomplete" : "complete"}
+          >{incomplete ? m.grades_telemetry_incomplete() : m.grades_telemetry_complete()}</span>
+        </div>
+      </dl>
+    ) : (
+      <p class="mt-1 text-muted">{m.grades_telemetry_off()}</p>
+    )
+  }
+</section>

@@ -509,5 +509,20 @@
 	"grades_adjustment_previous_student": "Previous student",
 	"grades_adjustment_next_student": "Next student",
 	"grades_adjustment_no_attempt": "This student has no attempt on this exam.",
-	"grades_adjustment_form_error": "Fill in a valid value."
+	"grades_adjustment_form_error": "Fill in a valid value.",
+	"grades_copy_alert_marker": "Answer contains the copy marker ({marker})",
+	"grades_copy_alert_warning": "Answer contains the warning copied from the statement",
+	"grades_clipboard_title": "Copies and pastes",
+	"grades_clipboard_copy": "Copy",
+	"grades_clipboard_paste": "Paste",
+	"grades_clipboard_item": "{kind} of {length} characters at {when}",
+	"grades_clipboard_blocked": "blocked",
+	"grades_telemetry_title": "Telemetry",
+	"grades_telemetry_off": "Telemetry not collected",
+	"grades_telemetry_hidden": "Time with the page hidden",
+	"grades_telemetry_blur": "Focus losses",
+	"grades_telemetry_fullscreen": "Full screen entries",
+	"grades_telemetry_resize": "Window resizes",
+	"grades_telemetry_complete": "Complete",
+	"grades_telemetry_incomplete": "Incomplete"
 }
