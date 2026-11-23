@@ -1,6 +1,6 @@
 ---
 type: spec
-status: to-do
+status: to-review
 tags: [exam, integrity, answer-history, clipboard, telemetry]
 relatedTo: [copiar-e-colar-na-prova, telemetria-da-prova-foco-e-troca-de-janela, replay-de-uma-resposta-e-registro-de-suspeitas, historico-de-edicao-de-respostas-abertas, exportar-historico-de-edicao-e-telemetria-pela-cli]
 ---

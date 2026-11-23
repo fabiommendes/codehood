@@ -2,7 +2,7 @@
 type: rfc
 status: draft
 tags: [exam, answer-history, grading, integrity]
-relatedTo: [historico-de-edicao-de-respostas-abertas, replay-do-historico-de-edicao, exportar-historico-de-edicao-e-telemetria-pela-cli, telemetria-da-prova-foco-e-troca-de-janela, copiar-e-colar-na-prova, respostas-suspeitas-na-correcao, feedback-e-notas-do-professor-na-prova-inteira, historico-de-edicao-em-um-blob-por-campo]
+relatedTo: [historico-de-edicao-de-respostas-abertas, replay-do-historico-de-edicao, exportar-historico-de-edicao-e-telemetria-pela-cli, telemetria-e-copiar-colar, respostas-suspeitas-na-correcao, feedback-e-notas-do-professor-na-prova-inteira, historico-de-edicao-em-um-blob-por-campo]
 created: 2026-11-23
 creator: Fábio Macêdo Mendes
 ---

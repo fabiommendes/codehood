@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Added
+
+- Uma prova pode bloquear copiar o enunciado e colar nos campos de resposta
+  (`Exam.blockCopy`, `Exam.blockPaste`), e uma exceção por aluno libera cada
+  um (`ExamException.allowCopy`, `allowPaste`). A CLI envia os dois a partir de
+  `meta.copy: false` e `meta.paste: false` no frontmatter da prova. Em EXAM e
+  QUIZ sem bloqueio, a cópia do enunciado leva dois avisos para assistentes de
+  IA e um marcador de cópia de 4 dígitos hex por aluno e questão; com a cópia
+  bloqueada, só o primeiro aviso. A correção avisa quando a resposta contém o
+  marcador ou só o aviso colado.
+- Telemetria da tentativa: a página da prova registra foco, visibilidade, tela
+  cheia, redimensionamento, conexão, cópias e colagens (só o tamanho, nunca o
+  texto) e manda junto com o histórico de edição (`AttemptEventBatch`). A tela
+  de correção mostra o resumo por tentativa.
+- Eixo de tempo do histórico: cada envio leva `pageId`, `sentPerfMs` e
+  `sentWallMs`, e o servidor converte os instantes da página para o seu relógio
+  (`src/services/answer-edits/clock.ts`). Dados antigos saem aproximados, com
+  erro máximo de 65 s.
+
 ### Changed
 
 - O autosave de uma prova reescreve a linha da questão em `Submission` em vez

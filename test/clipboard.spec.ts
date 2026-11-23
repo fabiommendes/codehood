@@ -1,5 +1,5 @@
 /**
- * Copy and paste rules of an exam (spec `dev/specs/to-do/telemetria-e-copiar-colar.md`,
+ * Copy and paste rules of an exam (spec `dev/specs/to-review/telemetria-e-copiar-colar.md`,
  * R14 and R15). Pure functions, no database. The warnings are read through
  * `copyWarnings`, so the tests do not depend on the build language.
  */
