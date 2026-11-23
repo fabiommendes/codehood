@@ -1,0 +1,114 @@
+---
+import ExamAttempt from "@/components/exam/ExamAttempt";
+import AttachmentList from "@/components/question/AttachmentList";
+import ReleasedScore from "@/components/ReleasedScore.astro";
+import {
+	EXAM_ANSWER_GRACE_MS,
+	EXAM_AUTOSAVE_INTERVAL_MS,
+	RUNNER_ORIGIN,
+} from "@/core/constants";
+import type { Exam } from "@/db";
+import { m } from "@/i18n";
+import { effectiveAnswerHistory } from "@/services/answer-history";
+import { type CourseRef, examAttachmentUrl } from "@/urls";
+import type { StudentExam } from "@/utils/load-student-exam";
+
+/// The exam as a student sees it: title, instructions, attachments, released score and the attempt itself.
+interface Props {
+	exam: Exam;
+	student: StudentExam;
+	discipline: string;
+	course: string;
+	courseRef: CourseRef;
+	username: string;
+	/// The instructor's simulation: `ExamAttempt` shows its banner and restart instead of the student's controls.
+	preview?: boolean;
+}
+
+const { exam, student, discipline, course, courseRef, username, preview } =
+	Astro.props;
+const { view, state, attempt, badge, meta, codeRun } = student;
+---
+
+<div class="mt-6 flex items-start justify-between gap-4">
+  <div>
+    <h2 class="page-subheader">{exam.title}</h2>
+    <p class="mt-1 text-sm text-muted">{meta.join(" · ")}</p>
+    {!codeRun.allowed && <p class="mt-1 text-sm text-muted" data-testid="code-run-setting">{m.exams_detail_code_run_off()}</p>}
+  </div>
+  <span class:list={["badge badge-sm mt-1.5 shrink-0", badge.className]}>{badge.label}</span>
+</div>
+
+{
+  exam.description && (
+    <div class="mt-4 text-sm text-base-content/70">
+      {student.descriptionHtml ? <Fragment set:html={student.descriptionHtml} /> : <p>{exam.description}</p>}
+    </div>
+  )
+}
+
+{
+  exam.preamble && (
+    <section id="instructions" class="mt-6 scroll-mt-20">
+      <h3 class="page-subsubheader">{m.exams_detail_instructions()}</h3>
+      <div class="mt-3 rounded-box border border-edge bg-base-100 p-6">
+        {student.preambleHtml ? (
+          <div class="prose prose-sm max-w-none" set:html={student.preambleHtml} />
+        ) : (
+          <p class="whitespace-pre-wrap text-sm">{exam.preamble}</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<div class="mt-4">
+  <AttachmentList
+    attachments={exam.attachments}
+    codeBlocks={student.attachmentCodeBlocks}
+    url={(name) => examAttachmentUrl(`${discipline}/${course}`, exam.slug, name)}
+  />
+</div>
+
+{
+  view.result?.total != null && (
+    <section class="mt-8">
+      <ReleasedScore score={view.result.total} releasedAt={exam.gradesReleasedAt} />
+    </section>
+  )
+}
+
+<section id="questions" class="mt-8 scroll-mt-20">
+  <ExamAttempt
+    client:load
+    preview={preview}
+    discipline={discipline}
+    course={course}
+    courseRef={courseRef}
+    exam={exam.slug}
+    type={exam.type}
+    state={state}
+    now={student.now}
+    questions={view.questions}
+    answers={view.answers}
+    result={view.result}
+    empty={view.empty}
+    reviews={view.reviews}
+    regrades={view.regrades}
+    codeRun={codeRun.allowed}
+    runnerOrigin={RUNNER_ORIGIN}
+    pretests={view.pretests}
+    exampleHtml={view.exampleHtml}
+    codeBlocks={view.codeBlocks}
+    codeSends={view.codeSends}
+    username={username}
+    answeredAt={view.answeredAt}
+    submissions={view.submissions}
+    graceMs={EXAM_ANSWER_GRACE_MS}
+    saveIntervalMs={EXAM_AUTOSAVE_INTERVAL_MS}
+    attempt={attempt?.publicId}
+    answerHistory={effectiveAnswerHistory(exam)}
+    clipboard={student.clipboard}
+    copyMarkers={student.copyMarkers}
+  />
+</section>

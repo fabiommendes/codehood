@@ -3,26 +3,17 @@ import { hasPerm } from "@/auth/permissions";
 import CourseHeader from "@/components/CourseHeader.astro";
 import AnswerHistorySwitch from "@/components/exam/AnswerHistorySwitch";
 import CloseExam from "@/components/exam/CloseExam";
-import ExamAttempt from "@/components/exam/ExamAttempt";
 import ExamQuestionsTable from "@/components/exam/ExamQuestionsTable.astro";
+import ExamStudentView from "@/components/exam/ExamStudentView.astro";
 import ReleaseGrades from "@/components/exam/ReleaseGrades";
 import Link from "@/components/Link.astro";
 import AttachmentList from "@/components/question/AttachmentList";
-import ReleasedScore from "@/components/ReleasedScore.astro";
-import {
-	EXAM_ANSWER_GRACE_MS,
-	EXAM_AUTOSAVE_INTERVAL_MS,
-	RUNNER_ORIGIN,
-} from "@/core/constants";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
 import { effectiveAnswerHistory } from "@/services/answer-history";
-import { clipboardPolicy } from "@/services/clipboard";
 import { effectiveCodeRun } from "@/services/code-run";
-import { copyMarkersOf } from "@/services/copy-marker";
 import {
-	attemptOf,
 	examPhase,
 	examPhaseLabels,
 	examSchedule,
@@ -33,25 +24,17 @@ import {
 import type { QuestionStats } from "@/services/question-stats";
 import { examAttachmentUrl, urls } from "@/urls";
 import { breadcrumbs } from "@/utils/breadcrumbs";
-import {
-	examBadge,
-	examTypeLabels,
-	formatDuration,
-} from "@/utils/exam-display";
+import { examBadge } from "@/utils/exam-display";
 import { examNav } from "@/utils/exam-nav";
 import { highlightQuestionCodeBlocks } from "@/utils/highlight-code-blocks";
-import { loadAttemptView } from "@/utils/load-attempt-view";
 import { loadCourse } from "@/utils/load-course";
 import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
 import { loadExamQuestions } from "@/utils/load-exam-questions";
 import { type ExamStaffData, loadExamStaffData } from "@/utils/load-exam-staff";
+import { examMeta, loadStudentExam } from "@/utils/load-student-exam";
 import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
 import { automationLabel, questionTypeLabels } from "@/utils/question-display";
-import {
-	durationToMinutes,
-	formatDateTime,
-	toDuration,
-} from "@/utils/schedule-time";
+import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;
 
@@ -75,61 +58,31 @@ const now = new Date();
 const exceptions =
 	(await loadCourseExceptions(course.id)).get(slug) ?? new Map();
 const schedule = examSchedule(exam, exceptions);
-const viewer = canManage ? null : actor.username;
-const ownException = viewer ? (exceptions.get(viewer) ?? null) : null;
-// What the student may not copy or paste, and the marker of each question they copy from; PRACTICE exams inject nothing.
-const clipboard = clipboardPolicy(exam, ownException);
-const copyMarkers = copyMarkersOf(exam, actor.username);
-// What the viewer sees of the schedule: the student's own window, the exam's for the instructor.
-const shown = timingFor(schedule, viewer);
-const phase = examPhase(shown, now);
+// The instructor sees the exam's own schedule; a student's phase comes with their part of the page.
+const phase = examPhase(timingFor(schedule, null), now);
+const student = canManage
+	? null
+	: await loadStudentExam({
+			course: course.id,
+			exam,
+			actor,
+			exceptions,
+			now,
+			preview: false,
+		});
 
 // Rendered like a resource note: PLAINTEXT/HTML text is shown as-is rather
 // than interpreted, since neither is safe to trust with raw markup.
 const descriptionHtml =
-	exam.description && exam.format === "MARKDOWN"
+	canManage && exam.description && exam.format === "MARKDOWN"
 		? await highlightCodeBlocks(renderMarkdown(exam.description))
 		: null;
 const preambleHtml =
-	exam.preamble && exam.format === "MARKDOWN"
+	canManage && exam.preamble && exam.format === "MARKDOWN"
 		? await highlightCodeBlocks(renderMarkdown(exam.preamble))
 		: null;
-
-// A student sees the exam through their own attempt: what they may do now,
-// and, once they are in it, the questions with their latest saved answers.
-// Practice exams open a new attempt per session, so the newest one counts.
-/// The student's newest attempt at the exam, or `null`.
-const readAttempt = async () =>
-	(
-		await db.response.findMany(
-			{
-				course: course.id,
-				exam: slug,
-				author: actor.username,
-				practice: exam.type === "PRACTICE" ? undefined : false,
-			},
-			{ actor },
-		)
-	).at(-1) ?? null;
-let attempt = canManage ? null : await readAttempt();
-let state = attemptOf(schedule, viewer, attempt, now);
-// An attempt that ran out of time was never closed by anyone: grade its objective answers before the student reads the result.
-if (
-	attempt &&
-	exam.type !== "PRACTICE" &&
-	(state.kind === "submitted" || state.kind === "results")
-) {
-	const settled = await db.response.settleExpired(
-		{ course: course.id, exam: slug, author: actor.username },
-		{ actor },
-	);
-	if (settled > 0) {
-		attempt = await readAttempt();
-		state = attemptOf(schedule, viewer, attempt, now);
-	}
-}
 // The instructor has no attempt of their own, so the phase is all they see.
-const badge = examBadge(phase, canManage ? undefined : state);
+const badge = examBadge(phase);
 
 // What the instructor's card and release status draw on.
 const staff: ExamStaffData | null = canManage
@@ -183,65 +136,14 @@ const blockedReason =
 // An open exam is closed by hand, and one with no end date only closes that way.
 const canClose = canManage && exam.type !== "PRACTICE" && phase === "open";
 const openRegrades = staff?.openRegrades ?? 0;
-// The student's own extra time, which the exam's line shows next to its duration.
-const personalExtra = ownException?.extraTime ?? null;
-
 const codeRun = effectiveCodeRun(exam);
-
 // One line under the title: what the exam is, when, and how long.
-const meta = [
-	examTypeLabels[exam.type],
-	ownException?.scheduledAt
-		? m.exams_detail_new_date({
-				date: formatDateTime(ownException.scheduledAt),
-			})
-		: shown.scheduledAt
-			? formatDateTime(shown.scheduledAt)
-			: canManage
-				? m.exams_not_scheduled()
-				: null,
-	personalExtra
-		? m.exams_detail_duration_personal({
-				// The class's own extra time is part of the duration the student's extra comes on top of.
-				duration: formatDuration(
-					exam.duration && exam.extraTime
-						? toDuration(
-								durationToMinutes(exam.duration) +
-									durationToMinutes(exam.extraTime),
-							)
-						: exam.duration,
-					shown.scheduledAt,
-				),
-				extra: formatDuration(personalExtra),
-			})
-		: exam.extraTime
-			? m.exams_detail_duration_extra({
-					duration: formatDuration(exam.duration, shown.scheduledAt),
-					extra: formatDuration(exam.extraTime),
-				})
-			: formatDuration(exam.duration, shown.scheduledAt),
-	exam.tags.length > 0 ? exam.tags.join(", ") : null,
-].filter((part): part is string => part !== null);
-
-// Each question at the version the exam pins, in its public form, once the
-// student's attempt grants it.
-const granted = canManage
-	? null
-	: await db.examQuestion.forAttempt(
-			{ course: course.id, exam: slug },
-			{ actor },
-		);
-const view = await loadAttemptView({
-	course: course.id,
+const meta = examMeta({
 	exam,
-	actor,
-	schedule,
-	attempt,
-	state,
-	granted,
-	now,
+	shown: timingFor(schedule, null),
+	ownException: null,
+	unscheduled: true,
 });
-const examOutcome = view.result;
 ---
 
 <AppLayout title={m.exams_detail_page_title({ title: exam.title })}
@@ -254,14 +156,23 @@ const examOutcome = view.result;
     pending: canManage ? pendingAnswers : undefined,
     regrades: canManage ? openRegrades : undefined,
     adjustments: canManage ? (staff?.adjustments ?? 0) : undefined,
-    sections: canManage ? [] : [
-      ...(exam.preamble ? [{ id: "instructions", label: m.exams_detail_instructions() }] : []),
-      { id: "questions", label: m.exams_detail_questions_heading() },
-    ],
+    sections: student?.sections,
   })}
 >
   <CourseHeader course={course} tabs={tabs} active="exams" />
 
+  {
+    student ? (
+      <ExamStudentView
+        exam={exam}
+        student={student}
+        discipline={discipline!}
+        course={courseSegment!}
+        courseRef={ref}
+        username={actor.username}
+      />
+    ) : (
+      <>
   <div class="mt-6 flex items-start justify-between gap-4">
     <div>
       <h2 class="page-subheader">{exam.title}</h2>
@@ -308,6 +219,10 @@ const examOutcome = view.result;
       url={(name) => examAttachmentUrl(`${discipline}/${courseSegment}`, slug, name)}
     />
   </div>
+
+      </>
+    )
+  }
 
   {
     canManage && pendingAnswers > 0 && (
@@ -400,52 +315,6 @@ const examOutcome = view.result;
             enabled={effectiveAnswerHistory(exam)}
           />
         </div>
-      </section>
-    )
-  }
-
-  {
-    !canManage && examOutcome?.total != null && (
-      <section class="mt-8">
-        <ReleasedScore score={examOutcome.total} releasedAt={exam.gradesReleasedAt} />
-      </section>
-    )
-  }
-
-  {
-    !canManage && (
-      <section id="questions" class="mt-8 scroll-mt-20">
-        <ExamAttempt
-          client:load
-          discipline={discipline!}
-          course={courseSegment!}
-          courseRef={ref}
-          exam={slug}
-          type={exam.type}
-          state={state}
-          now={now}
-          questions={view.questions}
-          answers={view.answers}
-          result={view.result}
-          empty={view.empty}
-          reviews={view.reviews}
-          regrades={view.regrades}
-          codeRun={codeRun.allowed}
-          runnerOrigin={RUNNER_ORIGIN}
-          pretests={view.pretests}
-          exampleHtml={view.exampleHtml}
-          codeBlocks={view.codeBlocks}
-          codeSends={view.codeSends}
-          username={actor.username}
-          answeredAt={view.answeredAt}
-          submissions={view.submissions}
-          graceMs={EXAM_ANSWER_GRACE_MS}
-          saveIntervalMs={EXAM_AUTOSAVE_INTERVAL_MS}
-          attempt={attempt?.publicId}
-          answerHistory={effectiveAnswerHistory(exam)}
-          clipboard={clipboard}
-          copyMarkers={copyMarkers}
-        />
       </section>
     )
   }
