@@ -263,6 +263,12 @@ const examOutcome = view.result;
       <p class="mt-1 text-sm text-muted">{meta.join(" · ")}</p>
       {canManage && exam.questionsFrozenAt && <p class="mt-1 text-sm text-muted" data-testid="questions-frozen">{m.exams_detail_questions_frozen({ date: formatDateTime(exam.questionsFrozenAt) })}</p>}
       {!codeRun.allowed && <p class="mt-1 text-sm text-muted" data-testid="code-run-setting">{m.exams_detail_code_run_off()}</p>}
+      {canManage && (exam.blockCopy || exam.blockPaste) && (
+        <div class="mt-2 flex flex-wrap gap-2">
+          {exam.blockCopy && <span class="badge badge-sm badge-outline" data-testid="block-copy">{m.exams_detail_copy_blocked()}</span>}
+          {exam.blockPaste && <span class="badge badge-sm badge-outline" data-testid="block-paste">{m.exams_detail_paste_blocked()}</span>}
+        </div>
+      )}
     </div>
     <span class:list={["badge badge-sm mt-1.5 shrink-0", badge.className]}>{badge.label}</span>
   </div>

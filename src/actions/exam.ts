@@ -186,6 +186,8 @@ export const exam = {
 							? parseLocalDateTime(input.scheduledAt)
 							: null,
 						note: input.note || null,
+						allowCopy: input.allowCopy ?? false,
+						allowPaste: input.allowPaste ?? false,
 					},
 					{ actor },
 				);

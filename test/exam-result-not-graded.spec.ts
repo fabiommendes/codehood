@@ -278,6 +278,8 @@ function closedExam(overrides: Partial<Exam> = {}): Exam {
 		extraTime: null,
 		allowCodeRun: null,
 		answerHistory: null,
+		blockCopy: false,
+		blockPaste: false,
 		gradesReleasedAt: null,
 		questionsFrozenAt: null,
 		author: "instructor",

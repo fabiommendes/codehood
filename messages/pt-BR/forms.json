@@ -68,6 +68,8 @@
 	"forms_label_exception_extra_minutes": "Tempo extra (minutos)",
 	"forms_label_exception_scheduled_at": "Nova data e hora",
 	"forms_label_exception_note": "Observação",
+	"forms_label_exception_allow_copy": "Liberar cópia",
+	"forms_label_exception_allow_paste": "Liberar colagem",
 	"forms_schema_regrade_message_min": "A justificativa deve ter pelo menos {min} caracteres.",
 	"forms_schema_regrade_message_max": "A justificativa deve ter no máximo {max} caracteres.",
 	"forms_schema_report_message_min": "O relato deve ter pelo menos {min} caracteres.",

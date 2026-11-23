@@ -37,6 +37,10 @@ export const examExceptionSchema = z.object({
 	scheduledAt: z.date().nullable(),
 	note: z.string().nullable(),
 
+	/// Lets the student copy from the exam page, or paste into an answer, despite the exam's blocks.
+	allowCopy: z.boolean(),
+	allowPaste: z.boolean(),
+
 	createdAt: z.date(),
 	updatedAt: z.date(),
 });
@@ -61,6 +65,8 @@ export const examExceptionCreate = examExceptionSchema
 		extraTime: exceptionExtraTime.nullish(),
 		scheduledAt: instant.nullish(),
 		note: z.string().nullish(),
+		allowCopy: z.boolean().optional(),
+		allowPaste: z.boolean().optional(),
 	});
 
 // The exam and the student are the natural key: moving an exception to
@@ -106,6 +112,14 @@ export const examExceptionSave = examParams.extend({
 		.max(500)
 		.optional()
 		.meta({ form: { label: m.forms_label_exception_note() } }),
+	allowCopy: z
+		.boolean()
+		.optional()
+		.meta({ form: { label: m.forms_label_exception_allow_copy() } }),
+	allowPaste: z
+		.boolean()
+		.optional()
+		.meta({ form: { label: m.forms_label_exception_allow_paste() } }),
 });
 
 /// Removes one student's exception, addressed by URL segments.

@@ -680,6 +680,8 @@ class Exam(Model):
     duration: Duration | None
     extra_time: Duration | None = Field(alias="extraTime")
     allow_code_run: bool | None = Field(alias="allowCodeRun")
+    block_copy: bool = Field(alias="blockCopy")
+    block_paste: bool = Field(alias="blockPaste")
     answer_history: bool | None = Field(alias="answerHistory")
     grades_released_at: str | None = Field(alias="gradesReleasedAt")
     questions_frozen_at: str | None = Field(alias="questionsFrozenAt")
@@ -708,6 +710,8 @@ class ExamCreate(Model):
     scheduled_at: str | None = Field(default=None, alias="scheduledAt")
     duration: Duration | None = None
     allow_code_run: bool | None = Field(default=None, alias="allowCodeRun")
+    block_copy: bool | None = Field(default=None, alias="blockCopy")
+    block_paste: bool | None = Field(default=None, alias="blockPaste")
     rev: str | None = None
     tags: list[str] | None = None
     questions: list[ExamCreateQuestionsItem] | None = None
@@ -1361,6 +1365,8 @@ class UpdateExamRequest(Model):
     scheduled_at: str | None = Field(default=None, alias="scheduledAt")
     duration: Duration | None = None
     allow_code_run: bool | None = Field(default=None, alias="allowCodeRun")
+    block_copy: bool | None = Field(default=None, alias="blockCopy")
+    block_paste: bool | None = Field(default=None, alias="blockPaste")
     rev: str | None = None
     tags: list[str] | None = None
     questions: list[ExamCreateQuestionsItem] | None = None

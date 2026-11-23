@@ -134,6 +134,40 @@ test("PUT creates an exception, GET reads it back, PATCH changes it and DELETE r
 	expect((await request.get(item, { headers })).status()).toBe(404);
 });
 
+test("PUT an exception granting only paste is accepted, and the student reads the grant without a note", async ({
+	request,
+}) => {
+	const { instructor, student, url } = await setup();
+	const headers = await tokenFor(request, instructor.username);
+	const item = `${url}/${student.username}`;
+
+	const put = await request.put(url, {
+		headers,
+		data: { username: student.username, allowPaste: true, note: "laudo" },
+	});
+	expect(put.status()).toBe(200);
+
+	const own = await (await request.get(item, { headers })).json();
+	expect(own).toMatchObject({
+		allowCopy: false,
+		allowPaste: true,
+		note: "laudo",
+	});
+
+	const studentHeaders = await tokenFor(request, student.username);
+	const seen = await request.get(item, { headers: studentHeaders });
+	expect(seen.status()).toBe(200);
+	const body = await seen.json();
+	expect(body).toMatchObject({ allowCopy: false, allowPaste: true });
+	expect(body).not.toHaveProperty("note");
+
+	const taken = await request.patch(item, {
+		headers,
+		data: { allowPaste: false },
+	});
+	expect(taken.status()).toBe(400);
+});
+
 test("a second PUT for the same student updates the exception instead of adding another", async ({
 	request,
 }) => {

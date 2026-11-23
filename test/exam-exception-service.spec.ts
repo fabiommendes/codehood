@@ -191,13 +191,41 @@ test("create: extra time alone is accepted on an exam without duration", async (
 	expect(created.extraTime && durationToMinutes(created.extraTime)).toBe(15);
 });
 
-test("create: an exception on a PRACTICE exam is refused", async () => {
+test("create: an exception granting time on a PRACTICE exam is refused", async () => {
 	const ctx = await setup();
 	const exam = await makeExam(ctx, { type: "PRACTICE" });
 	const error = await refusal(
 		createException(ctx, exam, { extraTime: { minutes: 30 } }),
 	);
 	expect(error.errors).toHaveProperty("exam");
+	await refusal(
+		createException(ctx, exam, { allowCopy: true, extraTime: { minutes: 30 } }),
+	);
+	await refusal(
+		createException(ctx, exam, {
+			allowPaste: true,
+			scheduledAt: fromNow(60 * 48),
+		}),
+	);
+});
+
+test("create: an exception granting only copy or paste is accepted on a PRACTICE exam", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, { type: "PRACTICE" });
+	const created = await createException(ctx, exam, { allowCopy: true });
+	expect(created).toMatchObject({
+		allowCopy: true,
+		allowPaste: false,
+		scheduledAt: null,
+		extraTime: null,
+	});
+	expect(
+		await db.examException.update(
+			pkOf(ctx, exam),
+			{ allowPaste: true },
+			FULL_ACCESS,
+		),
+	).toMatchObject({ allowCopy: true, allowPaste: true });
 });
 
 test("create: up to 24 hours of extra time is accepted", async () => {
@@ -624,4 +652,149 @@ test("writes: an instructor of another course is refused", async () => {
 	await expect(
 		db.examException.delete(pkOf(ctx, exam), opts),
 	).rejects.toBeInstanceOf(NotAllowed);
+});
+
+// ---------------------------------------------------------------------------
+// Copy and paste grants (R4, R21)
+// ---------------------------------------------------------------------------
+
+test("create: the grants default to false", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	const created = await createException(ctx, exam, {
+		extraTime: { minutes: 30 },
+	});
+	expect(created).toMatchObject({ allowCopy: false, allowPaste: false });
+});
+
+test("create: an exception granting only paste is accepted and read back", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	const created = await createException(ctx, exam, { allowPaste: true });
+	expect(created).toMatchObject({
+		allowCopy: false,
+		allowPaste: true,
+		extraTime: null,
+		scheduledAt: null,
+	});
+	const found = await db.examException.findOne(pkOf(ctx, exam), FULL_ACCESS);
+	expect(found).toMatchObject({ allowCopy: false, allowPaste: true });
+});
+
+test("create: an exception granting only copy is accepted", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	const created = await createException(ctx, exam, { allowCopy: true });
+	expect(created).toMatchObject({ allowCopy: true, allowPaste: false });
+});
+
+test("create: both grants false and nothing else is still refused", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await refusal(
+		createException(ctx, exam, { allowCopy: false, allowPaste: false }),
+	);
+});
+
+test("update: taking back the last grant of an exception is refused and the row is kept", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await createException(ctx, exam, { allowPaste: true });
+	const error = await refusal(
+		db.examException.update(
+			pkOf(ctx, exam),
+			{ allowPaste: false },
+			FULL_ACCESS,
+		),
+	);
+	expect(error.errors).toHaveProperty("extraTime");
+	const kept = await db.examException.findOne(pkOf(ctx, exam), FULL_ACCESS);
+	expect(kept?.allowPaste).toBe(true);
+});
+
+test("update: dropping a grant is accepted while another concession remains", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await createException(ctx, exam, {
+		allowCopy: true,
+		allowPaste: true,
+	});
+	const updated = await db.examException.update(
+		pkOf(ctx, exam),
+		{ allowPaste: false },
+		FULL_ACCESS,
+	);
+	expect(updated).toMatchObject({ allowCopy: true, allowPaste: false });
+});
+
+test("update: an update without the grants keeps them", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await createException(ctx, exam, { allowCopy: true, allowPaste: true });
+	const updated = await db.examException.update(
+		pkOf(ctx, exam),
+		{ extraTime: { minutes: 20 } },
+		FULL_ACCESS,
+	);
+	expect(updated).toMatchObject({ allowCopy: true, allowPaste: true });
+});
+
+test("update: extra time can be cleared while a grant remains", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await createException(ctx, exam, {
+		extraTime: { minutes: 30 },
+		allowCopy: true,
+	});
+	const updated = await db.examException.update(
+		pkOf(ctx, exam),
+		{ extraTime: null },
+		FULL_ACCESS,
+	);
+	expect(updated.extraTime).toBeNull();
+	expect(updated.allowCopy).toBe(true);
+});
+
+test("upsert: grants are stored, kept when absent and refused when they leave nothing", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	const created = await db.examException.upsert(
+		{ ...pkOf(ctx, exam), allowPaste: true },
+		FULL_ACCESS,
+	);
+	expect(created.allowPaste).toBe(true);
+	const again = await db.examException.upsert(
+		{ ...pkOf(ctx, exam), note: "x" },
+		FULL_ACCESS,
+	);
+	expect(again).toMatchObject({ allowPaste: true, note: "x" });
+	await refusal(
+		db.examException.upsert(
+			{ ...pkOf(ctx, exam), allowPaste: false },
+			FULL_ACCESS,
+		),
+	);
+});
+
+test("reads: the student sees the grants of their own exception, without a note", async () => {
+	const ctx = await setup();
+	const exam = await makeExam(ctx, {});
+	await createException(ctx, exam, {
+		allowCopy: true,
+		allowPaste: true,
+		note: "laudo",
+	});
+	const one = await db.examException.findOne(pkOf(ctx, exam), {
+		actor: ctx.student,
+	});
+	expect(one).toMatchObject({ allowCopy: true, allowPaste: true });
+	expect(Object.keys(one ?? {})).not.toContain("note");
+
+	const many = await db.examException.findMany(
+		{ course: ctx.course.id },
+		{ actor: ctx.student },
+	);
+	expect(many).toHaveLength(1);
+	expect(many[0]).toMatchObject({ allowCopy: true, allowPaste: true });
+	expect(Object.keys(many[0] ?? {})).not.toContain("note");
 });

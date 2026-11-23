@@ -722,6 +722,12 @@
             "type": "boolean",
             "nullable": true
           },
+          "blockCopy": {
+            "type": "boolean"
+          },
+          "blockPaste": {
+            "type": "boolean"
+          },
           "answerHistory": {
             "type": "boolean",
             "nullable": true
@@ -838,6 +844,8 @@
           "duration",
           "extraTime",
           "allowCodeRun",
+          "blockCopy",
+          "blockPaste",
           "answerHistory",
           "gradesReleasedAt",
           "questionsFrozenAt",
@@ -917,6 +925,12 @@
           "allowCodeRun": {
             "type": "boolean",
             "nullable": true
+          },
+          "blockCopy": {
+            "type": "boolean"
+          },
+          "blockPaste": {
+            "type": "boolean"
           },
           "rev": {
             "type": "string",
@@ -1115,6 +1129,12 @@
             "nullable": true,
             "format": "date-time"
           },
+          "allowCopy": {
+            "type": "boolean"
+          },
+          "allowPaste": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1133,6 +1153,8 @@
           "username",
           "extraTime",
           "scheduledAt",
+          "allowCopy",
+          "allowPaste",
           "createdAt",
           "updatedAt"
         ]
@@ -1152,6 +1174,12 @@
           "note": {
             "type": "string",
             "nullable": true
+          },
+          "allowCopy": {
+            "type": "boolean"
+          },
+          "allowPaste": {
+            "type": "boolean"
           },
           "extraTime": {
             "type": "object",
@@ -13020,6 +13048,12 @@
                             "type": "boolean",
                             "nullable": true
                           },
+                          "blockCopy": {
+                            "type": "boolean"
+                          },
+                          "blockPaste": {
+                            "type": "boolean"
+                          },
                           "answerHistory": {
                             "type": "boolean",
                             "nullable": true
@@ -13136,6 +13170,8 @@
                           "duration",
                           "extraTime",
                           "allowCodeRun",
+                          "blockCopy",
+                          "blockPaste",
                           "answerHistory",
                           "gradesReleasedAt",
                           "questionsFrozenAt",
@@ -13286,6 +13322,12 @@
                   "allowCodeRun": {
                     "type": "boolean",
                     "nullable": true
+                  },
+                  "blockCopy": {
+                    "type": "boolean"
+                  },
+                  "blockPaste": {
+                    "type": "boolean"
                   },
                   "rev": {
                     "type": "string",
@@ -13493,6 +13535,12 @@
                       "type": "boolean",
                       "nullable": true
                     },
+                    "blockCopy": {
+                      "type": "boolean"
+                    },
+                    "blockPaste": {
+                      "type": "boolean"
+                    },
                     "answerHistory": {
                       "type": "boolean",
                       "nullable": true
@@ -13609,6 +13657,8 @@
                     "duration",
                     "extraTime",
                     "allowCodeRun",
+                    "blockCopy",
+                    "blockPaste",
                     "answerHistory",
                     "gradesReleasedAt",
                     "questionsFrozenAt",
@@ -13768,6 +13818,12 @@
                       "type": "boolean",
                       "nullable": true
                     },
+                    "blockCopy": {
+                      "type": "boolean"
+                    },
+                    "blockPaste": {
+                      "type": "boolean"
+                    },
                     "answerHistory": {
                       "type": "boolean",
                       "nullable": true
@@ -13884,6 +13940,8 @@
                     "duration",
                     "extraTime",
                     "allowCodeRun",
+                    "blockCopy",
+                    "blockPaste",
                     "answerHistory",
                     "gradesReleasedAt",
                     "questionsFrozenAt",
@@ -14007,6 +14065,12 @@
                   "allowCodeRun": {
                     "type": "boolean",
                     "nullable": true
+                  },
+                  "blockCopy": {
+                    "type": "boolean"
+                  },
+                  "blockPaste": {
+                    "type": "boolean"
                   },
                   "rev": {
                     "type": "string",
@@ -14224,6 +14288,12 @@
                       "type": "boolean",
                       "nullable": true
                     },
+                    "blockCopy": {
+                      "type": "boolean"
+                    },
+                    "blockPaste": {
+                      "type": "boolean"
+                    },
                     "answerHistory": {
                       "type": "boolean",
                       "nullable": true
@@ -14340,6 +14410,8 @@
                     "duration",
                     "extraTime",
                     "allowCodeRun",
+                    "blockCopy",
+                    "blockPaste",
                     "answerHistory",
                     "gradesReleasedAt",
                     "questionsFrozenAt",
@@ -14555,6 +14627,12 @@
                       "type": "boolean",
                       "nullable": true
                     },
+                    "blockCopy": {
+                      "type": "boolean"
+                    },
+                    "blockPaste": {
+                      "type": "boolean"
+                    },
                     "answerHistory": {
                       "type": "boolean",
                       "nullable": true
@@ -14671,6 +14749,8 @@
                     "duration",
                     "extraTime",
                     "allowCodeRun",
+                    "blockCopy",
+                    "blockPaste",
                     "answerHistory",
                     "gradesReleasedAt",
                     "questionsFrozenAt",
@@ -16220,6 +16300,12 @@
                             "nullable": true,
                             "format": "date-time"
                           },
+                          "allowCopy": {
+                            "type": "boolean"
+                          },
+                          "allowPaste": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -16238,6 +16324,8 @@
                           "username",
                           "extraTime",
                           "scheduledAt",
+                          "allowCopy",
+                          "allowPaste",
                           "createdAt",
                           "updatedAt"
                         ]
@@ -16337,6 +16425,12 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "allowCopy": {
+                    "type": "boolean"
+                  },
+                  "allowPaste": {
+                    "type": "boolean"
+                  },
                   "extraTime": {
                     "type": "object",
                     "nullable": true,
@@ -16407,6 +16501,12 @@
                       "nullable": true,
                       "format": "date-time"
                     },
+                    "allowCopy": {
+                      "type": "boolean"
+                    },
+                    "allowPaste": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -16425,6 +16525,8 @@
                     "username",
                     "extraTime",
                     "scheduledAt",
+                    "allowCopy",
+                    "allowPaste",
                     "createdAt",
                     "updatedAt"
                   ]
@@ -16534,6 +16636,12 @@
                       "nullable": true,
                       "format": "date-time"
                     },
+                    "allowCopy": {
+                      "type": "boolean"
+                    },
+                    "allowPaste": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -16552,6 +16660,8 @@
                     "username",
                     "extraTime",
                     "scheduledAt",
+                    "allowCopy",
+                    "allowPaste",
                     "createdAt",
                     "updatedAt"
                   ]
@@ -16625,6 +16735,12 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "allowCopy": {
+                    "type": "boolean"
+                  },
+                  "allowPaste": {
+                    "type": "boolean"
+                  },
                   "extraTime": {
                     "type": "object",
                     "nullable": true,
@@ -16692,6 +16808,12 @@
                       "nullable": true,
                       "format": "date-time"
                     },
+                    "allowCopy": {
+                      "type": "boolean"
+                    },
+                    "allowPaste": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -16710,6 +16832,8 @@
                     "username",
                     "extraTime",
                     "scheduledAt",
+                    "allowCopy",
+                    "allowPaste",
                     "createdAt",
                     "updatedAt"
                   ]

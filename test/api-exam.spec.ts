@@ -319,6 +319,50 @@ test("PATCH changes allowCodeRun, null resets it and an absent field keeps it", 
 	expect(await patch({ allowCodeRun: null })).toBeNull();
 });
 
+test("blockCopy and blockPaste are false on POST without them, and PUT and PATCH read back through GET", async ({
+	request,
+}) => {
+	const { url, headers } = await makeCourse(request);
+
+	const bare = await (
+		await request.post(url, { headers, data: { slug: "bare", title: "Bare" } })
+	).json();
+	expect(bare).toMatchObject({ blockCopy: false, blockPaste: false });
+
+	const put = await request.put(url, {
+		headers,
+		data: { slug: "clip", title: "Clip", blockCopy: true, blockPaste: false },
+	});
+	expect(put.ok()).toBe(true);
+	const afterPut = await (await request.get(`${url}/clip`, { headers })).json();
+	expect(afterPut).toMatchObject({ blockCopy: true, blockPaste: false });
+
+	const patched = await request.patch(`${url}/clip`, {
+		headers,
+		data: { blockPaste: true },
+	});
+	expect(patched.ok()).toBe(true);
+	const afterPatch = await (
+		await request.get(`${url}/clip`, { headers })
+	).json();
+	expect(afterPatch).toMatchObject({ blockCopy: true, blockPaste: true });
+
+	await request.patch(`${url}/clip`, { headers, data: { title: "Renamed" } });
+	const kept = await (await request.get(`${url}/clip`, { headers })).json();
+	expect(kept).toMatchObject({ blockCopy: true, blockPaste: true });
+});
+
+test("blockCopy null is a 400 invalid-data", async ({ request }) => {
+	const { url, headers } = await makeCourse(request);
+	await request.post(url, { headers, data: { slug: "e", title: "E" } });
+	const res = await request.patch(`${url}/e`, {
+		headers,
+		data: { blockCopy: null },
+	});
+	expect(res.status()).toBe(400);
+	expect((await res.json()).code).toBe("invalid-data");
+});
+
 test("OpenAPI documents allowCodeRun on the exam", async ({ request }) => {
 	const doc = await (await request.get("/openapi.json")).json();
 	expect(JSON.stringify(doc.components.schemas)).toContain("allowCodeRun");

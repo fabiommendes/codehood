@@ -1,6 +1,6 @@
 /**
- * Per-student adjustments to an exam's timing: extra time, a makeup date, or
- * both, at most one per student and exam.
+ * Per-student adjustments to an exam: extra time, a makeup date, or a lifted
+ * copy or paste block, alone or together, at most one per student and exam.
  *
  * Writes need `exam.manage-exceptions` on the exam's course. Reads go to the
  * same holders in full, and to the student an exception belongs to without
@@ -75,6 +75,8 @@ function fromDb(row: DbExamException): ExamException {
 		extraTime: fromMs(row.extraTimeMs),
 		scheduledAt: row.scheduledAt,
 		note: row.note,
+		allowCopy: row.allowCopy,
+		allowPaste: row.allowPaste,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
 	};
@@ -89,20 +91,28 @@ async function checkRules(
 		username: string;
 		extraTime?: Duration | null;
 		scheduledAt?: Date | null;
+		allowCopy?: boolean;
+		allowPaste?: boolean;
 	},
 ): Promise<void> {
-	if (exam.type === "PRACTICE") {
+	const hasExtra = !!input.extraTime && durationToMinutes(input.extraTime) > 0;
+	if (exam.type === "PRACTICE" && (hasExtra || input.scheduledAt)) {
 		throw new InvalidData({
 			exam: [{ code: "invalid", message: m.errors_exam_exception_practice() }],
 		});
 	}
-	if (exam.released) {
+	// A practice exam has no results to release, so nothing freezes its exceptions.
+	if (exam.released && exam.type !== "PRACTICE") {
 		throw new InvalidData({
 			exam: [{ code: "invalid", message: m.errors_exam_exception_released() }],
 		});
 	}
-	const hasExtra = !!input.extraTime && durationToMinutes(input.extraTime) > 0;
-	if (!hasExtra && !input.scheduledAt) {
+	if (
+		!hasExtra &&
+		!input.scheduledAt &&
+		!input.allowCopy &&
+		!input.allowPaste
+	) {
 		throw new InvalidData({
 			extraTime: [
 				{ code: "invalid", message: m.errors_exam_exception_empty() },
@@ -155,8 +165,8 @@ export const makeExamExceptionService = defineService<ExamExceptionT>()(() => {
 	 *
 	 * The exam must be a `QUIZ` or an `EXAM`, a `scheduledAt` needs an exam
 	 * with a duration, the student must hold an enrollment in the course
-	 * (active or dropped), and the exception must grant extra time or a new
-	 * date.
+	 * (active or dropped), and the exception must grant extra time, a new
+	 * date, or copy or paste. A `PRACTICE` exam takes only the last.
 	 *
 	 * @throws {@link NotFound} If the course or the exam does not exist.
 	 * @throws {@link NotAllowed} If `actor` lacks `exam.manage-exceptions` on the course.
@@ -482,11 +492,15 @@ function mergeFields(
 		extraTimeMs: number;
 		scheduledAt: Date | null;
 		note: string | null;
+		allowCopy: boolean;
+		allowPaste: boolean;
 	},
 	fields: {
 		extraTime?: Duration | null;
 		scheduledAt?: Date | null;
 		note?: string | null;
+		allowCopy?: boolean;
+		allowPaste?: boolean;
 	},
 ) {
 	return {
@@ -499,6 +513,8 @@ function mergeFields(
 				? stored.scheduledAt
 				: fields.scheduledAt,
 		note: fields.note === undefined ? stored.note : fields.note,
+		allowCopy: fields.allowCopy ?? stored.allowCopy,
+		allowPaste: fields.allowPaste ?? stored.allowPaste,
 	};
 }
 
@@ -507,11 +523,15 @@ function storedFields(data: {
 	extraTime?: Duration | null;
 	scheduledAt?: Date | null;
 	note?: string | null;
+	allowCopy?: boolean;
+	allowPaste?: boolean;
 }) {
 	return {
 		extraTimeMs: toMs(data.extraTime) ?? 0,
 		scheduledAt: data.scheduledAt ?? null,
 		note: data.note ?? null,
+		allowCopy: data.allowCopy ?? false,
+		allowPaste: data.allowPaste ?? false,
 	};
 }
 

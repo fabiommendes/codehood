@@ -68,6 +68,10 @@ export const examSchema = z.object({
 	/// Whether students may run code in answer mode. Null means on.
 	allowCodeRun: z.boolean().nullable(),
 
+	/// Whether the exam blocks copying from its page, or pasting into its answers.
+	blockCopy: z.boolean(),
+	blockPaste: z.boolean(),
+
 	/// Whether the browser records the edit history of open answers. Null follows
 	/// the exam type. Server-side state: output only, never written through
 	/// `examCreate` or `examUpdate`.
@@ -131,6 +135,8 @@ export const examCreate = examSchema
 		scheduledAt: instant.nullish(),
 		duration: examDuration.nullish(),
 		allowCodeRun: z.boolean().nullish(),
+		blockCopy: z.boolean().optional(),
+		blockPaste: z.boolean().optional(),
 		rev: rev.nullish(),
 
 		tags: z.array(z.string().min(1)).optional(),

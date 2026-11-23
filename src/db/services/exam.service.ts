@@ -207,6 +207,8 @@ const buildExamService = (deps: Deps) =>
 						scheduledAt: input.scheduledAt ?? null,
 						durationMs: toMs(input.duration) ?? null,
 						allowCodeRun: input.allowCodeRun ?? null,
+						blockCopy: input.blockCopy ?? false,
+						blockPaste: input.blockPaste ?? false,
 						rev: input.rev,
 						authorId:
 							opts.actor === SYSTEM
@@ -483,6 +485,8 @@ const buildExamService = (deps: Deps) =>
 						scheduledAt: fields.scheduledAt,
 						durationMs: toMs(fields.duration),
 						allowCodeRun: fields.allowCodeRun,
+						blockCopy: fields.blockCopy,
+						blockPaste: fields.blockPaste,
 						rev: fields.rev,
 						// The column is not nullable: no extra time is stored as zero.
 						extraTimeMs: fields.extraTime === null ? 0 : toMs(fields.extraTime),
@@ -1497,6 +1501,8 @@ function fromDb(
 		scheduledAt: row.scheduledAt,
 		duration: fromMs(row.durationMs),
 		allowCodeRun: row.allowCodeRun,
+		blockCopy: row.blockCopy,
+		blockPaste: row.blockPaste,
 		answerHistory: row.answerHistory,
 		extraTime: fromMs(row.extraTimeMs),
 		author: row.authorId,

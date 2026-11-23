@@ -22,6 +22,8 @@ export interface ExceptionRow {
 	extraMinutes: number | null;
 	/// The new date as a `datetime-local` value, or `null`.
 	scheduledLocal: string | null;
+	allowCopy: boolean;
+	allowPaste: boolean;
 }
 
 export interface ExamExceptionsProps {
@@ -40,7 +42,14 @@ export interface ExamExceptionsProps {
 function changesOf(row: ExceptionRow): string {
 	const date =
 		row.date && (row.window ? m.exams_exceptions_rescheduled() : row.date);
-	return [row.extra, date].filter(Boolean).join(" · ");
+	return [
+		row.extra,
+		date,
+		row.allowCopy && m.exams_exceptions_copy_allowed(),
+		row.allowPaste && m.exams_exceptions_paste_allowed(),
+	]
+		.filter(Boolean)
+		.join(" · ");
 }
 
 /**
@@ -80,7 +89,10 @@ export default function ExamExceptions(
 		formElement.reset();
 		for (const [name, value] of Object.entries(values)) {
 			const control = formElement.elements.namedItem(name);
-			if (control instanceof HTMLInputElement) control.value = value;
+			if (control instanceof HTMLInputElement) {
+				if (control.type === "checkbox") control.checked = value === "true";
+				else control.value = value;
+			}
 			if (control instanceof HTMLSelectElement) control.value = value;
 		}
 		if (studentSelect) studentSelect.value = values.username ?? "";
@@ -104,6 +116,8 @@ export default function ExamExceptions(
 			extraMinutes: row.extraMinutes ? String(row.extraMinutes) : "",
 			scheduledAt: row.scheduledLocal ?? "",
 			note: row.note ?? "",
+			allowCopy: String(row.allowCopy),
+			allowPaste: String(row.allowPaste),
 		});
 		dialog?.showModal();
 	}
@@ -278,6 +292,8 @@ export default function ExamExceptions(
 						<Field {...form.field("extraMinutes")} />
 						<Field {...form.field("scheduledAt")} />
 						<Field {...form.field("note")} />
+						<Field {...form.field("allowCopy")} />
+						<Field {...form.field("allowPaste")} />
 						<div class="modal-action">
 							<button
 								type="button"

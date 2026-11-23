@@ -58,6 +58,8 @@ const exceptionRows: ExceptionRow[] = storedExceptions
 					? formatDateTimeRange(personal.scheduledAt, end)
 					: null,
 			note: "note" in exception ? exception.note : null,
+			allowCopy: exception.allowCopy,
+			allowPaste: exception.allowPaste,
 			extraMinutes: extraMinutes > 0 ? extraMinutes : null,
 			scheduledLocal: exception.scheduledAt
 				? toLocalDateTimeInput(exception.scheduledAt)
