@@ -112,6 +112,8 @@ midnight, a naive datetime is UTC, as `plan._timestamp` does.
 | -- | `format` | `MARKDOWN` |
 | `tags` | `tags` | `[]` when absent |
 | `meta.codeRun` | `allowCodeRun` | `null` when absent; non-boolean is a local error |
+| `meta.copy` | `blockCopy` | `false` is sent as `true`; absent or `true` is sent as `false`; non-boolean is a local error |
+| `meta.paste` | `blockPaste` | same as `meta.copy` |
 
 These are repository-owned (ADR 0012): absence clears the server value.
 

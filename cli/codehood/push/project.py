@@ -165,6 +165,8 @@ def project_exam(exam: generated.Exam) -> Payload:
         "format": exam.format,
         "tags": tags,
         "allowCodeRun": exam.allow_code_run,
+        "blockCopy": exam.block_copy,
+        "blockPaste": exam.block_paste,
         "questions": questions,
         "attachments": attachments,
         "files": dict(sorted((exam.files or {}).items())),

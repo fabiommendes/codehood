@@ -161,6 +161,8 @@ def read_exam(payload: Payload, status: str = "SCHEDULED") -> generated.Exam:
             "duration": duration,
             "extraTime": None,
             "allowCodeRun": payload["allowCodeRun"],
+            "blockCopy": payload["blockCopy"],
+            "blockPaste": payload["blockPaste"],
             "answerHistory": None,
             "gradesReleasedAt": None,
             "questionsFrozenAt": None,
@@ -192,6 +194,8 @@ def exam_files(draw) -> ExamFile:
         preamble=draw(st.none() | text),
         tags=tuple(draw(st.lists(slug, max_size=3, unique=True))),
         allow_code_run=draw(st.none() | st.booleans()),
+        block_copy=draw(st.booleans()),
+        block_paste=draw(st.booleans()),
         questions=tuple(draw(st.lists(slug, max_size=4, unique=True))),
         duration=(
             None

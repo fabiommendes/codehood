@@ -117,6 +117,10 @@ class ExamFile:
     tags: tuple[str, ...]
     allow_code_run: bool | None
     questions: tuple[str, ...]
+    #: Copying out of the exam is blocked (`meta.copy: false`).
+    block_copy: bool = False
+    #: Pasting into the exam is blocked (`meta.paste: false`).
+    block_paste: bool = False
     #: `{"hours", "minutes"}` or `None` when the file declares none.
     duration: dict[str, JsonValue] | None = None
     #: The start as the server spells it, or `None` when the file declares none.
@@ -255,8 +259,14 @@ def exam_rev(payload: Mapping[str, JsonValue]) -> str:
     `resource.content_ref` digests a resource.
 
     `attachments` and `files` count only when the exam has an attachment, so
-    the `rev` of an exam without one is the same as before they existed.
+    the `rev` of an exam without one is the same as before they existed. So do
+    `blockCopy` and `blockPaste`, only while they are `true`.
     """
+    payload = {
+        key: value
+        for key, value in payload.items()
+        if key not in ("blockCopy", "blockPaste") or value
+    }
     if not payload.get("attachments"):
         payload = {
             key: value
@@ -510,11 +520,14 @@ def _build(
     Raises:
         LookupError: an include matches no question or one that is not sent.
         ValueError: `includeAll` has a `max`, a query cannot be read, the
-            exam holds a question twice, or `meta.codeRun` is not a boolean.
+            exam holds a question twice, or `meta.codeRun`, `meta.copy` or
+            `meta.paste` is not a boolean.
     """
     code_run = (exam.meta or {}).get("codeRun")
     if code_run is not None and not isinstance(code_run, bool):
         raise ValueError(f"meta.codeRun must be true or false, not {code_run!r}")
+    copy_allowed = _meta_flag(exam.meta, "copy")
+    paste_allowed = _meta_flag(exam.meta, "paste")
 
     # Every include and inline slug first: an `includeAll` skips what the
     # exam already holds, wherever in the exam that is.
@@ -567,6 +580,8 @@ def _build(
         preamble=exam.instructions,
         tags=tuple(exam.tags or ()),
         allow_code_run=code_run,
+        block_copy=not copy_allowed,
+        block_paste=not paste_allowed,
         questions=tuple(questions),
         duration=exam_duration(exam.duration) if exam.duration is not None else None,
         scheduled_at=exam_scheduled_at(exam.start) if exam.start is not None else None,
@@ -577,6 +592,19 @@ def _build(
         blobs={item.sha256: item.path for item in linked},
         sources=tuple(item.path for item in linked),
     )
+
+
+def _meta_flag(meta: Mapping[str, object] | None, key: str) -> bool:
+    """
+    The boolean `meta.<key>`, `True` when absent.
+
+    Raises:
+        ValueError: the value is not a boolean.
+    """
+    value = (meta or {}).get(key, True)
+    if not isinstance(value, bool):
+        raise ValueError(f"meta.{key} must be true or false, not {value!r}")  # noqa: TRY004
+    return value
 
 
 def _include_all(entry: IncludeAll, index: _QuestionIndex, held: set[str]) -> list[str]:

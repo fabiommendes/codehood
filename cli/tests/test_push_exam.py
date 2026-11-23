@@ -237,6 +237,8 @@ def test_an_exam_maps_its_fields(tmp_path):
     assert exam.duration == {"hours": 2, "minutes": 0}
     assert exam.scheduled_at == "2026-03-15T14:00:00.000Z"
     assert exam.allow_code_run is None
+    assert exam.block_copy is False
+    assert exam.block_paste is False
     assert exam.questions == ("midterm-one",)
     payload = exam_payload(exam)
     assert payload["format"] == "MARKDOWN"
@@ -280,6 +282,48 @@ def test_meta_code_run_is_a_boolean_or_an_error(tmp_path):
     assert isinstance(found["ok"], ExamFile) and found["ok"].allow_code_run is True
     assert isinstance(found["bad"], InvalidExam)
     assert "codeRun" in found["bad"].reason
+
+
+def test_meta_copy_and_paste_block_only_when_false(tmp_path):
+    write(tmp_path, "exams/open.md", "# [open] Open\n")
+    write(
+        tmp_path,
+        "exams/yes.md",
+        "---\nmeta:\n  copy: true\n  paste: true\n---\n\n# [yes] Y\n",
+    )
+    write(
+        tmp_path,
+        "exams/shut.md",
+        "---\nmeta:\n  copy: false\n  paste: false\n---\n\n# [shut] S\n",
+    )
+    write(tmp_path, "exams/half.md", "---\nmeta:\n  paste: false\n---\n\n# [half] H\n")
+
+    found = {e.slug: e for e in scan(tmp_path)}
+
+    flags = {
+        slug: (e.block_copy, e.block_paste)
+        for slug, e in found.items()
+        if isinstance(e, ExamFile)
+    }
+    assert flags == {
+        "open": (False, False),
+        "yes": (False, False),
+        "shut": (True, True),
+        "half": (False, True),
+    }
+    payload = exam_payload(found["shut"])  # type: ignore[arg-type]
+    assert payload["blockCopy"] is True and payload["blockPaste"] is True
+    assert exam_payload(found["open"])["blockCopy"] is False  # type: ignore[arg-type]
+
+
+def test_meta_copy_and_paste_must_be_booleans(tmp_path):
+    write(tmp_path, "exams/a.md", "---\nmeta:\n  copy: nope\n---\n\n# [a] A\n")
+    write(tmp_path, "exams/b.md", "---\nmeta:\n  paste: 0\n---\n\n# [b] B\n")
+
+    found = {e.slug: e for e in scan(tmp_path)}
+
+    assert isinstance(found["a"], InvalidExam) and "meta.copy" in found["a"].reason
+    assert isinstance(found["b"], InvalidExam) and "meta.paste" in found["b"].reason
 
 
 def test_fields_the_server_cannot_hold_are_listed_as_ignored(tmp_path):

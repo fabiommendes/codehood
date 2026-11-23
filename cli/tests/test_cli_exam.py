@@ -45,6 +45,8 @@ EXAM = {
     "duration": None,
     "extraTime": None,
     "allowCodeRun": None,
+    "blockCopy": False,
+    "blockPaste": False,
     "answerHistory": None,
     "gradesReleasedAt": RELEASED_AT,
     "questionsFrozenAt": None,

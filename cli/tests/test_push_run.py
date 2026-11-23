@@ -1373,6 +1373,8 @@ def _exam_json(slug: str, status: str = "SCHEDULED", **overrides) -> dict:
         "duration": None,
         "extraTime": None,
         "allowCodeRun": None,
+        "blockCopy": False,
+        "blockPaste": False,
         "answerHistory": None,
         "gradesReleasedAt": None,
         "questionsFrozenAt": None,
@@ -1450,6 +1452,8 @@ def test_run_plan_upsert_exam_leaves_out_what_the_file_does_not_declare():
         "format": "MARKDOWN",
         "tags": ["a"],
         "allowCodeRun": None,
+        "blockCopy": False,
+        "blockPaste": False,
         "questions": [{"slug": "q1", "version": None}],
     }
     op = UpsertExam("mid", payload, "DRAFT", "v1:new", Path("exams/mid.md"))

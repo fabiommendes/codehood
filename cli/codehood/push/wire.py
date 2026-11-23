@@ -158,6 +158,8 @@ def exam_payload(file: ExamFile) -> Payload:
         "format": "MARKDOWN",
         "tags": tags,
         "allowCodeRun": file.allow_code_run,
+        "blockCopy": file.block_copy,
+        "blockPaste": file.block_paste,
         "questions": questions,
         "attachments": [
             attachment.model_dump(mode="json", by_alias=True, exclude_none=True)

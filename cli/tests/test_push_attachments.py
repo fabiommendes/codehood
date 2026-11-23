@@ -601,6 +601,8 @@ def stored_exam(body: dict) -> dict:
         "duration": None,
         "extraTime": None,
         "allowCodeRun": None,
+        "blockCopy": False,
+        "blockPaste": False,
         "answerHistory": None,
         "gradesReleasedAt": None,
         "questionsFrozenAt": None,
