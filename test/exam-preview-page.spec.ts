@@ -6,6 +6,14 @@ import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { capitalChoice, idempotenceEssay } from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
 import { expect, test } from "./fixtures";
+import {
+	clipboardText,
+	copyFrom,
+	fillClipboard,
+	pasteInto,
+	startWarning,
+	TEXT,
+} from "./stories/clipboard-support";
 import { logInAs, resetDatabase, seedUser } from "./stories/helpers";
 
 // The instructor's preview of an exam is the student's attempt page over their simulation.
@@ -123,4 +131,35 @@ test("the old questions page of the exam no longer exists", async ({
 	await logInAs(page, course.instructor);
 
 	expect((await page.goto(`${href}/questions`))?.status()).toBe(404);
+});
+
+test("the simulation of an exam that blocks copying and pasting blocks both for the instructor", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const { course, exam, href } = await setup();
+	await prisma.exam.update({
+		where: { id: exam.id },
+		data: { blockCopy: true, blockPaste: true },
+	});
+	await logInAs(page, course.instructor);
+	await page.goto(`${href}/preview`);
+	await page.getByRole("button", { name: "Start exam" }).click();
+
+	await expect(page.getByText(TEXT.noticeBoth, { exact: true })).toBeVisible();
+	const essay = page.getByRole("region", { name: "Question 2" });
+
+	await fillClipboard(page, "untouched");
+	await copyFrom(
+		page,
+		essay.getByText("In one sentence, define idempotence.", { exact: true }),
+	);
+	await expect(page.getByText(TEXT.toastCopy, { exact: true })).toBeVisible();
+	await expect.poll(() => clipboardText(page)).toBe(startWarning());
+
+	await fillClipboard(page, "pasted text");
+	await pasteInto(page, essay.getByRole("textbox"));
+	await expect(page.getByText(TEXT.toastPaste, { exact: true })).toBeVisible();
+	await expect(essay.getByRole("textbox")).toHaveValue("");
 });

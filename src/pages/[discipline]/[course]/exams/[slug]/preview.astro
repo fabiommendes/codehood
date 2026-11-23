@@ -11,7 +11,9 @@ import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
 import { effectiveAnswerHistory } from "@/services/answer-history";
+import { clipboardPolicy } from "@/services/clipboard";
 import { effectiveCodeRun } from "@/services/code-run";
+import { copyMarkersOf } from "@/services/copy-marker";
 import { examSchedule, previewAttemptState } from "@/services/exam-state";
 import { examAttachmentUrl } from "@/urls";
 import { breadcrumbs } from "@/utils/breadcrumbs";
@@ -38,6 +40,9 @@ const [attempt = null] = await db.response.findMany(
 	{ course: course.id, exam: exam.slug, author: actor.username, preview: true },
 	{ actor },
 );
+// The simulation follows the exam's copy and paste rules, without any student's exception.
+const clipboard = clipboardPolicy(exam);
+const copyMarkers = copyMarkersOf(exam, actor.username);
 const now = new Date();
 const schedule = examSchedule(exam, new Map());
 const state = previewAttemptState(schedule.base, attempt, now);
@@ -127,6 +132,8 @@ const codeRun = effectiveCodeRun(exam);
           saveIntervalMs={EXAM_AUTOSAVE_INTERVAL_MS}
       attempt={attempt?.publicId}
       answerHistory={effectiveAnswerHistory(exam)}
+      clipboard={clipboard}
+      copyMarkers={copyMarkers}
     />
   </section>
 </AppLayout>
