@@ -1,19 +1,18 @@
 import { expect, test } from "@playwright/test";
-import type {
-	AttemptTransport,
-	FieldResult,
-} from "@/services/answer-edits/coordinator";
+import type { FieldResult } from "@/services/answer-edits/coordinator";
 import {
 	AnswerEditMonitor,
 	type PendingEditBatch,
 } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	deferred,
 	drain,
 	EPOCH,
 	FIELD,
 	ManualScheduler,
 	rig,
+	type SendResult,
 } from "./helpers/answer-edit-coordinator";
 
 // RFC `historico-de-edicao-de-respostas-abertas`: gap markers.
@@ -56,7 +55,7 @@ function items(h: Rig): Sent[] {
 
 /// Answers every item of every request as accepted; a gap-only item has no receipt.
 function acceptAll(h: Rig) {
-	h.transport.send = async (request) => {
+	h.transport.send = answered(async (request) => {
 		h.transport.requests.push(structuredClone(request));
 		return (request.fields as unknown as Sent[]).map(
 			({ questionId, field, batch }): FieldResult =>
@@ -73,7 +72,7 @@ function acceptAll(h: Rig) {
 						}
 					: ({ questionId, field, kind: "accepted" } as FieldResult),
 		);
-	};
+	});
 }
 
 async function registered() {
@@ -147,7 +146,7 @@ test.describe("a reported gap travels with the next delivery", () => {
 	test("a marker reported while its field is in flight is not cleared by that answer", async () => {
 		const h = await registered();
 		h.append("typed");
-		const gate = deferred<readonly FieldResult[]>();
+		const gate = deferred<SendResult>();
 		h.transport.sendGate = gate;
 		report(h, FIELD, "before");
 		const delivering = h.coordinator.flush();
@@ -158,20 +157,22 @@ test.describe("a reported gap travels with the next delivery", () => {
 		h.transport.sendGate = null;
 		acceptAll(h);
 		const [first] = items(h);
-		gate.resolve([
-			{
-				...FIELD,
-				kind: "accepted",
-				receipt: {
-					batchId: first?.batch?.batchId ?? "",
-					revision: 1,
-					lastSeq:
-						(first?.batch?.firstSeq ?? 0) +
-						(first?.batch?.edits.length ?? 1) -
-						1,
+		gate.resolve({
+			fields: [
+				{
+					...FIELD,
+					kind: "accepted",
+					receipt: {
+						batchId: first?.batch?.batchId ?? "",
+						revision: 1,
+						lastSeq:
+							(first?.batch?.firstSeq ?? 0) +
+							(first?.batch?.edits.length ?? 1) -
+							1,
+					},
 				},
-			},
-		]);
+			],
+		});
 		await delivering;
 		await h.coordinator.flush();
 		await h.scheduler.advance(CADENCE_MS);
@@ -184,7 +185,7 @@ test.describe("a reported gap travels with the next delivery", () => {
 });
 
 test.describe("a marker survives a delivery that did not land", () => {
-	const failures: [string, AttemptTransport["send"]][] = [
+	const failures: [string, Parameters<typeof answered>[0]][] = [
 		[
 			"the request fails",
 			async () => {
@@ -204,10 +205,10 @@ test.describe("a marker survives a delivery that did not land", () => {
 	for (const [label, failing] of failures) {
 		test(`when ${label}, the same markers go out again`, async () => {
 			const h = await registered();
-			h.transport.send = async (request) => {
+			h.transport.send = answered(async (request) => {
 				h.transport.requests.push(structuredClone(request));
 				return failing(request);
-			};
+			});
 			report(h, FIELD, "storage lost");
 			await h.coordinator.flush();
 			expect(h.transport.requests).toHaveLength(1);

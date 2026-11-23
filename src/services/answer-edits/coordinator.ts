@@ -1,3 +1,4 @@
+import type { EventBatchResult, PendingEventBatch } from "./attempt-events";
 import { parseCheckpoint } from "./checkpoint";
 import {
 	AnswerEditMonitor,
@@ -48,6 +49,16 @@ export type FieldResult = AttemptField &
 				readonly message?: string;
 		  }
 	);
+/// What the server answered: one result per field and, when events were sent, one for them.
+export interface AttemptSendResult {
+	readonly fields: readonly FieldResult[];
+	readonly events?: EventBatchResult;
+}
+/// The part of the attempt event collector the coordinator uses.
+export interface EventSource {
+	collect(): PendingEventBatch | null;
+	settle(result: EventBatchResult): void;
+}
 export interface AttemptTransport {
 	inspect(ref: FieldRef): Promise<ServerFieldState>;
 	send(request: {
@@ -57,7 +68,9 @@ export interface AttemptTransport {
 		readonly pageId?: string;
 		readonly sentPerfMs?: number;
 		readonly sentWallMs?: number;
-	}): Promise<readonly FieldResult[]>;
+		/// The attempt events batch that rides along; the fields may be empty.
+		readonly events?: PendingEventBatch;
+	}): Promise<AttemptSendResult>;
 }
 export interface CoordinatorScheduler {
 	schedule(delayMs: number, callback: () => void): () => void;
@@ -78,6 +91,8 @@ export interface CoordinatorOptions {
 	readonly attemptId: string;
 	/// Identifies this load of the exam page in every request; callers from before the time axis omit it.
 	readonly pageId?: string;
+	/// Source of attempt events sent beside the fields; its failures never reach the history.
+	readonly events?: EventSource;
 	/// The injected stores must be bound exclusively to ownerId.
 	readonly store: EditStore;
 	readonly transport: AttemptTransport;
@@ -135,6 +150,8 @@ export class AnswerEditCoordinator {
 	private deliveryFailed = false;
 	/// Batches acknowledged so far; `flushDelivery` stops when a round adds none.
 	private acknowledged = 0;
+	/// Events were recorded since the last time the collector was asked for a batch.
+	private eventsPending = false;
 	private readonly options: CoordinatorOptions;
 	private cancelPersist: (() => void) | null = null;
 	private cancelDelivery: (() => void) | null = null;
@@ -277,6 +294,19 @@ export class AnswerEditCoordinator {
 			}
 		});
 		return this.disposal;
+	}
+
+	/**
+	 * Tell that the event source recorded something, so the next periodic delivery carries it; never throws.
+	 */
+	eventsRecorded(): void {
+		try {
+			if (this.stopped || this.revoked || !this.options.events) return;
+			this.eventsPending = true;
+			this.scheduleDelivery();
+		} catch {
+			/// Telemetry is best effort.
+		}
 	}
 
 	/**
@@ -695,19 +725,21 @@ export class AnswerEditCoordinator {
 		const sendable = pending.filter(
 			({ entry }) => entry.canWrite && entry.reconciled,
 		);
-		if (sendable.length === 0) return;
+		const events = this.collectEvents();
+		if (sendable.length === 0 && !events) return;
 		for (const { entry } of sendable) {
 			entry.status = { ...entry.status, delivery: "sending" };
 			this.publish(entry);
 		}
 		try {
-			const results = await this.options.transport.send({
+			const answer = await this.options.transport.send({
 				attemptId: this.options.attemptId,
 				...(this.options.pageId === undefined
 					? {}
 					: { pageId: this.options.pageId }),
 				sentPerfMs: Math.round(this.options.monotonicNow()),
 				sentWallMs: this.options.now(),
+				...(events ? { events } : {}),
 				fields: sendable.map(({ entry, batch, gaps }) => ({
 					...entry.field,
 					...(batch ? { batch } : {}),
@@ -715,6 +747,8 @@ export class AnswerEditCoordinator {
 				})),
 			});
 			if (this.stopped || this.revoked) return;
+			const results = answer.fields;
+			if (answer.events) this.settleEvents(answer.events);
 			for (const { entry, batch, gaps } of sendable) {
 				const matches = results.filter(
 					(result) => fieldKey(result) === fieldKey(entry.field),
@@ -790,6 +824,26 @@ export class AnswerEditCoordinator {
 		}
 	}
 
+	/// The batch of events to send now; a failing collector means no events, never no fields.
+	private collectEvents(): PendingEventBatch | undefined {
+		if (!this.options.events) return undefined;
+		try {
+			const batch = this.options.events.collect();
+			if (!batch) this.eventsPending = false;
+			return batch ?? undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	private settleEvents(result: EventBatchResult): void {
+		try {
+			this.options.events?.settle(result);
+		} catch {
+			/// The receipt of the fields does not depend on the telemetry.
+		}
+	}
+
 	private updateRetry(failed = this.deliveryFailed): void {
 		this.retryBaseMs = failed
 			? this.retryBaseMs === 0
@@ -815,6 +869,7 @@ export class AnswerEditCoordinator {
 		if (this.stopped || this.revoked || this.cancelDelivery || this.delivery)
 			return;
 		if (
+			!this.eventsPending &&
 			![...this.fields.values()].some(
 				(entry) =>
 					(!entry.reconciled && !entry.reconciling) ||

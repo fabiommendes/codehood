@@ -10,6 +10,7 @@ import {
 	type PendingEditBatch,
 } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	deferred,
 	drain,
 	EPOCH,
@@ -40,11 +41,14 @@ function accepted(request: Request): FieldResult[] {
 	}));
 }
 
-function respond(h: Rig, send: AttemptTransport["send"]) {
-	h.transport.send = async (request) => {
+function respond(
+	h: Rig,
+	send: (request: Request) => Promise<readonly FieldResult[]>,
+) {
+	h.transport.send = answered(async (request) => {
 		h.transport.requests.push(structuredClone(request));
 		return send(request);
-	};
+	});
 }
 
 async function registered(random = 0.5) {

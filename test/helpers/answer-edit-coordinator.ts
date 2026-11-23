@@ -1,3 +1,4 @@
+import type { EventBatchResult } from "@/services/answer-edits/attempt-events";
 import {
 	AnswerEditCoordinator,
 	type AttemptTransport,
@@ -134,6 +135,20 @@ export class MemoryEditStore implements EditStore {
 	}
 }
 
+/// What `AttemptTransport.send` resolves to.
+export interface SendResult {
+	readonly fields: readonly FieldResult[];
+	readonly events?: EventBatchResult;
+}
+export type SendRequest = Parameters<AttemptTransport["send"]>[0];
+
+/// A `send` that answers only for the fields; the answer for the events stays absent.
+export function answered(
+	send: (request: SendRequest) => Promise<readonly FieldResult[]>,
+): AttemptTransport["send"] {
+	return async (request) => ({ fields: await send(request) });
+}
+
 export class LocalTransport implements AttemptTransport {
 	readonly inspections: FieldRef[] = [];
 	readonly requests: Parameters<AttemptTransport["send"]>[0][] = [];
@@ -145,7 +160,7 @@ export class LocalTransport implements AttemptTransport {
 		receipts: [],
 	};
 	inspectionGate: ReturnType<typeof deferred<ServerFieldState>> | null = null;
-	sendGate: ReturnType<typeof deferred<readonly FieldResult[]>> | null = null;
+	sendGate: ReturnType<typeof deferred<SendResult>> | null = null;
 	async inspect(ref: FieldRef) {
 		this.inspections.push(structuredClone(ref));
 		return this.inspectionGate
@@ -156,11 +171,13 @@ export class LocalTransport implements AttemptTransport {
 		this.requests.push(structuredClone(request));
 		return this.sendGate
 			? this.sendGate.promise
-			: request.fields.map(({ questionId, field }) => ({
-					questionId,
-					field,
-					kind: "retry" as const,
-				}));
+			: {
+					fields: request.fields.map(({ questionId, field }) => ({
+						questionId,
+						field,
+						kind: "retry" as const,
+					})),
+				};
 	}
 }
 

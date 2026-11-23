@@ -9,6 +9,7 @@ import {
 	REF,
 	restoreRecord,
 	rig,
+	type SendResult,
 } from "./helpers/answer-edit-coordinator";
 
 type Rig = ReturnType<typeof rig>;
@@ -312,10 +313,7 @@ test.describe("answer edit coordinator local: ownership", () => {
 	test("ignores a transport receipt returned after logout instead of recreating local state", async () => {
 		const h = await registered();
 		h.append("sent");
-		const response =
-			deferred<
-				readonly import("@/services/answer-edits/coordinator").FieldResult[]
-			>();
+		const response = deferred<SendResult>();
 		h.transport.sendGate = response;
 		const flush = h.coordinator.flush();
 		await drain();
@@ -327,17 +325,19 @@ test.describe("answer edit coordinator local: ownership", () => {
 		expect(h.store.revoked).toBe(true);
 		const statuses = h.statuses.length;
 		const commits = h.store.commits.length;
-		response.resolve([
-			{
-				...FIELD,
-				kind: "accepted",
-				receipt: {
-					batchId: batch.batchId,
-					revision: batch.baseRevision + 1,
-					lastSeq: batch.firstSeq + batch.edits.length - 1,
+		response.resolve({
+			fields: [
+				{
+					...FIELD,
+					kind: "accepted",
+					receipt: {
+						batchId: batch.batchId,
+						revision: batch.baseRevision + 1,
+						lastSeq: batch.firstSeq + batch.edits.length - 1,
+					},
 				},
-			},
-		]);
+			],
+		});
 		await Promise.all([flush, logout]);
 		await h.scheduler.advance(120_000);
 		expect(h.store.commits).toHaveLength(commits);

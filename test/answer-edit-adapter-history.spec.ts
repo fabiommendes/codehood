@@ -6,6 +6,7 @@ import {
 import type { FieldResult } from "@/services/answer-edits/coordinator";
 import { AnswerEditMonitor } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	deferred,
 	drain,
 	EPOCH,
@@ -241,7 +242,7 @@ test.describe("discard", () => {
 async function withRealCoordinator() {
 	const scheduler = new ManualScheduler();
 	const h = rig({ scheduler, now: () => EPOCH + scheduler.elapsedMs });
-	h.transport.send = async (request) => {
+	h.transport.send = answered(async (request) => {
 		h.transport.requests.push(structuredClone(request));
 		return request.fields.map(
 			({ questionId, field, batch }): FieldResult => ({
@@ -255,7 +256,7 @@ async function withRealCoordinator() {
 				},
 			}),
 		);
-	};
+	});
 	let clock = 100;
 	const adapter = new AnswerEditAdapter({
 		coordinator: h.coordinator,

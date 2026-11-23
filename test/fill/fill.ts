@@ -229,6 +229,8 @@ export async function fillDatabase(
 	const scale = options.scale ?? 1;
 	if (!(scale > 0)) throw new Error(`scale must be positive, got ${scale}.`);
 	const rng = new Random(options.seed ?? 1);
+	/// Draws of the attempt events, apart so they leave the sequence of the other rows as it was.
+	const eventRng = new Random((options.seed ?? 1) + 7919);
 	const now = (options.now ?? new Date()).getTime();
 	const db = openSqlite(databasePath(options.url));
 	const counts: Record<string, number> = {};
@@ -866,6 +868,22 @@ export async function fillDatabase(
 			"clientId",
 			"receivedAt",
 		]);
+		const insertEventBatch = insert("AttemptEventBatch", [
+			"historyId",
+			"batchId",
+			"pageId",
+			"sentPerfMs",
+			"clientSentAt",
+			"version",
+			"events",
+			"eventCount",
+			"byteCount",
+			"lateMs",
+			"receivedAt",
+		]);
+		const setEventTotals = db.prepare(
+			`UPDATE "AnswerEditHistory" SET "eventCount" = ?, "eventByteCount" = ? WHERE id = ?`,
+		);
 		const insertReport = insert("Report", [
 			"id",
 			"publicId",
@@ -2352,6 +2370,32 @@ export async function fillDatabase(
 					);
 			}
 			setHistoryTotals.run(editTotal, byteTotal, historyId);
+
+			/// Focus and visibility of the page during the attempt, one batch per page load.
+			const pageId = `page-${eventRng.token(8)}`;
+			const span = Math.max(1, history.to - history.from);
+			const events: [string, number][] = [["load", 400]];
+			for (let away = eventRng.range(0, 6); away > 0; away--) {
+				const at = eventRng.int(span);
+				events.push(["blur", at], ["focus", at + eventRng.range(500, 60_000)]);
+			}
+			events.sort((a, b) => a[1] - b[1]);
+			const stored = json(events);
+			const bytes = Buffer.byteLength(stored);
+			insertEventBatch(
+				historyId,
+				`${pageId}-1`,
+				pageId,
+				span,
+				iso(history.to),
+				1,
+				stored,
+				events.length,
+				bytes,
+				null,
+				iso(history.to),
+			);
+			setEventTotals.run(events.length, bytes, historyId);
 		}
 	}
 }

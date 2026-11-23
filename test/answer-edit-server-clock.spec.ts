@@ -8,10 +8,13 @@ import { serverClockOf } from "@/db/services/answer-edit.service";
 import { toServerTime } from "@/services/answer-edits/clock";
 import {
 	appendBatch,
+	eventBatch,
 	historyOf,
 	makeWorld,
+	sendEvents,
 	sendFrom,
 	stampBatch,
+	stampEvents,
 	stampGap,
 	type World,
 } from "./answer-edit-service-support";
@@ -160,5 +163,55 @@ test.describe("R8: serverClockOf", () => {
 		const clock = await clockOf(world);
 
 		expect(clock.segments.map((s) => s.key)).toEqual(["s-old"]);
+	});
+});
+
+test.describe("R8: event batches feed the clock", () => {
+	test("a page that sent only event batches gets a segment of its own", async () => {
+		const world = await makeWorld();
+		await sendEvents(world, eventBatch([["blur", 500]], { batchId: "ev-1" }), {
+			envelope: envelope("page-E", 1000),
+		});
+		await stampEvents(world, "ev-1", new Date(BASE + 1000 + 400));
+
+		const clock = await clockOf(world);
+
+		const segments = clock.segments.filter((s) => s.key === "page-E");
+		expect(segments).toHaveLength(1);
+		expect(segments[0]).toMatchObject({
+			offsetMs: BASE + 400,
+			precision: "exact",
+			maxErrorMs: 0,
+			fromPerfMs: 1000,
+			toPerfMs: 1000,
+		});
+		expect(toServerTime(clock, "page-E", 600)?.serverMs).toBe(BASE + 1000);
+	});
+
+	test("an event batch that arrived faster than the edit batches of its page sets the offset", async () => {
+		const world = await makeWorld();
+		await sendFrom(world, envelope("page-A", 1000), [
+			{
+				question: world.slugs.text,
+				field: "answer",
+				batch: appendBatch("", "ab", { batchId: "new-1" }),
+			},
+		]);
+		await sendEvents(world, eventBatch([["blur", 4000]], { batchId: "ev-1" }), {
+			envelope: envelope("page-A", 5000),
+		});
+		// The edit batch took 400 ms to arrive, the event batch 30 ms.
+		await stampBatch(world, "new-1", new Date(BASE + 1000 + 400));
+		await stampEvents(world, "ev-1", new Date(BASE + 5000 + 30));
+
+		const clock = await clockOf(world);
+
+		const segments = clock.segments.filter((s) => s.key === "page-A");
+		expect(segments).toHaveLength(1);
+		expect(segments[0]).toMatchObject({
+			offsetMs: BASE + 30,
+			fromPerfMs: 1000,
+			toPerfMs: 5000,
+		});
 	});
 });

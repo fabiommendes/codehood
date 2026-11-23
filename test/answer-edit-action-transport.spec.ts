@@ -72,8 +72,12 @@ function inspected(fields: unknown[], enabled = true): Outcome {
 	return { data: { enabled, fields } };
 }
 
-function sent(results: unknown[], enabled = true): Outcome {
-	return { data: { enabled, results } };
+function sent(
+	results: unknown[],
+	enabled = true,
+	events?: Record<string, unknown>,
+): Outcome {
+	return { data: { enabled, results, ...(events ? { events } : {}) } };
 }
 
 /// A real first batch of a field that starts empty, as the monitor collects it.
@@ -223,7 +227,7 @@ test.describe("send", () => {
 		});
 		const batch = firstBatch("x");
 
-		const results = await transport.send({
+		const { fields: results } = await transport.send({
 			attemptId: ATTEMPT,
 			fields: ["essay-1", "essay-2", "essay-3", "essay-4"].map((id) => ({
 				questionId: id,
@@ -247,7 +251,7 @@ test.describe("send", () => {
 			],
 		});
 
-		const results = await transport.send({
+		const { fields: results } = await transport.send({
 			attemptId: ATTEMPT,
 			fields: [
 				{ questionId: "essay-1", field: "answer", gaps: [{ reason: "x" }] },
@@ -257,6 +261,97 @@ test.describe("send", () => {
 		expect(results).toMatchObject([
 			{ questionId: "essay-1", field: "answer", kind: "accepted" },
 		]);
+	});
+});
+
+test.describe("send: attempt events", () => {
+	const EVENTS = {
+		version: 1 as const,
+		batchId: "events-1",
+		events: [
+			["load", 12],
+			["blur", 340],
+		] as const,
+	};
+
+	test("the event batch reaches the action input under `events`, beside the fields", async () => {
+		const batch = firstBatch("hello");
+		const { transport, sends } = make();
+
+		await transport.send({
+			attemptId: ATTEMPT,
+			fields: [{ questionId: "essay-1", field: "answer", batch }],
+			events: EVENTS,
+		});
+
+		expect(sends).toEqual([
+			{
+				...EXAM,
+				attempt: ATTEMPT,
+				fields: [{ question: "essay-1", field: "answer", batch }],
+				events: EVENTS,
+			},
+		]);
+	});
+
+	test("a request with only events sends an empty list of fields", async () => {
+		const { transport, sends } = make({ send: [sent([])] });
+
+		await transport.send({
+			attemptId: ATTEMPT,
+			fields: [],
+			events: EVENTS,
+		});
+
+		expect(sends).toEqual([
+			{ ...EXAM, attempt: ATTEMPT, fields: [], events: EVENTS },
+		]);
+	});
+
+	test("a request without events has no `events` key in the input", async () => {
+		const { transport, sends } = make();
+
+		await transport.send({
+			attemptId: ATTEMPT,
+			fields: [
+				{ questionId: "essay-1", field: "answer", batch: firstBatch("x") },
+			],
+		});
+
+		expect(sends[0]).not.toHaveProperty("events");
+	});
+
+	const outcomes = [
+		{ batchId: "events-1", kind: "accepted" },
+		{ batchId: "events-1", kind: "conflict", reason: "reused-id" },
+		{ batchId: "events-1", kind: "closed", reason: "deadline" },
+		{ batchId: "events-1", kind: "retry" },
+	];
+	for (const outcome of outcomes) {
+		test(`the ${outcome.kind} answer for the events comes back as result.events`, async () => {
+			const { transport } = make({ send: [sent([], true, outcome)] });
+
+			const result = await transport.send({
+				attemptId: ATTEMPT,
+				fields: [],
+				events: EVENTS,
+			});
+
+			expect(result.events).toEqual(outcome);
+			expect(result.fields).toEqual([]);
+		});
+	}
+
+	test("an answer without `events` leaves result.events undefined", async () => {
+		const { transport } = make({ send: [sent([])] });
+
+		const result = await transport.send({
+			attemptId: ATTEMPT,
+			fields: [],
+			events: EVENTS,
+		});
+
+		expect(result.events).toBeUndefined();
 	});
 });
 
@@ -479,7 +574,7 @@ test.describe("the switch turned off on the server", () => {
 			],
 		});
 
-		const results = await transport.send({
+		const { fields: results } = await transport.send({
 			attemptId: ATTEMPT,
 			fields: [
 				{ questionId: "essay-1", field: "answer", batch: firstBatch("x") },
@@ -533,6 +628,6 @@ test.describe("the switch turned off on the server", () => {
 					{ questionId: "essay-1", field: "answer", batch: firstBatch("x") },
 				],
 			}),
-		).resolves.toMatchObject([{ kind: "closed" }]);
+		).resolves.toMatchObject({ fields: [{ kind: "closed" }] });
 	});
 });

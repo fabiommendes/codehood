@@ -52,6 +52,7 @@ export const answerHistory = {
 			pageId: answerEditAppendRequest.shape.pageId,
 			sentPerfMs: answerEditAppendRequest.shape.sentPerfMs,
 			sentWallMs: answerEditAppendRequest.shape.sentWallMs,
+			events: answerEditAppendRequest.shape.events,
 		}),
 		handler: withActionErrors(async (input, context) => {
 			const actor = requireUser(context);
@@ -63,6 +64,7 @@ export const answerHistory = {
 					pageId: input.pageId,
 					sentPerfMs: input.sentPerfMs,
 					sentWallMs: input.sentWallMs,
+					events: input.events,
 				},
 				{ actor },
 			);

@@ -18,6 +18,9 @@ import {
 	MAX_ANSWER_HISTORY_BATCH_EDITS,
 	MAX_ANSWER_HISTORY_REQUEST_BYTES,
 	MAX_ANSWER_HISTORY_TEXT_BYTES,
+	MAX_ATTEMPT_EVENT_BYTES,
+	MAX_ATTEMPT_EVENTS,
+	MAX_ATTEMPT_EVENTS_PER_BATCH,
 } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import {
@@ -27,6 +30,9 @@ import {
 	type AnswerEditBatchInput,
 	type AnswerEditClosedReason,
 	type AnswerEditConflictReason,
+	type AnswerEditEventsOutcome,
+	type AnswerEditEventsRef,
+	type AnswerEditEventsResult,
 	type AnswerEditFieldResult,
 	type AnswerEditHistoryRef,
 	type AnswerEditHistoryResult,
@@ -39,6 +45,8 @@ import {
 	answerEditAppendResult,
 	answerEditAttemptArgs,
 	answerEditBatchInput,
+	answerEditEventsArgs,
+	answerEditEventsResult,
 	answerEditGapInput,
 	answerEditHistoryArgs,
 	answerEditHistoryResult,
@@ -49,6 +57,10 @@ import {
 	INT32_MAX,
 	MAX_ANSWER_EDIT_GAP_REASON,
 } from "@/core/schemas/answer-edit";
+import {
+	type AttemptEventTuple,
+	attemptEventBatchInput,
+} from "@/core/schemas/attempt-event";
 import type {
 	AnswerEditFieldId,
 	AnswerEditHistoryId,
@@ -63,7 +75,6 @@ import { defineService, op } from "@/db/define-service";
 import { blankAnswerOf } from "@/services/answer-edits/blank";
 import {
 	buildServerClock,
-	type ClockEventRow,
 	clockSamplesOf,
 	type ServerClock,
 	toServerTime,
@@ -120,6 +131,9 @@ const MAX_GAPS_PER_FIELD = 50;
 
 /// Reason of the gap left when a batch is refused for its size.
 const BATCH_TOO_LARGE = "batch-too-large";
+
+/// Error (ms) of an event whose page has no clock reading: placed by the arrival of its batch, within the longest collection interval.
+const UNPLACED_EVENT_ERROR_MS = 65_000;
 
 /** The answer-edit history service. */
 export const makeAnswerEditService = defineService()(() => {
@@ -197,6 +211,8 @@ export const makeAnswerEditService = defineService()(() => {
 	 * Only the author of the attempt may send. A malformed or refused item is
 	 * answered on its own and never stops the others; the only throws are for an
 	 * attempt that is not the actor's and a request that is not an envelope.
+	 * The event batch, when there is one, is checked and answered on its own,
+	 * after the fields and within the same budget.
 	 *
 	 * @throws {@link NotFound} If the attempt is not the actor's, or does not belong to that exam and course.
 	 * @throws {@link InvalidData} If the request is not an envelope or carries more than 128 items.
@@ -228,7 +244,12 @@ export const makeAnswerEditService = defineService()(() => {
 				processed += sized.bytes;
 				results.push(await appendItem(tx, ctx, raw, sized));
 			}
-			return { enabled: ctx.enabled, results };
+			if (input.events === undefined) return { enabled: ctx.enabled, results };
+			const events =
+				processed > MAX_ANSWER_HISTORY_REQUEST_BYTES
+					? ({ batchId: batchIdOf(input.events), kind: "retry" } as const)
+					: await appendEvents(tx, ctx, input.events);
+			return { enabled: ctx.enabled, results, events };
 		},
 	});
 
@@ -552,7 +573,113 @@ export const makeAnswerEditService = defineService()(() => {
 		},
 	});
 
-	return { inspect, append, summary, stats, history };
+	/**
+	 * Reads the events of one attempt in server time, for whoever grades it.
+	 *
+	 * The attempt is the one named by its public id. Writes nothing and logs the
+	 * read. The events are kept when the exam's switch goes off, so they are
+	 * read whatever the switch says.
+	 *
+	 * @throws {@link NotFound} If the exam, or the attempt at it, does not exist.
+	 * @throws {@link NotAllowed} If the actor does not grade the course.
+	 */
+	const events = op({
+		transaction: false,
+		args: [answerEditEventsArgs],
+		returns: answerEditEventsResult,
+		run: async (
+			tx: PrismaTx,
+			input: AnswerEditEventsRef,
+			opts: ServiceOptsWithoutTx,
+		): Promise<AnswerEditEventsResult> => {
+			const started = performance.now();
+			const exam = await tx.exam.findFirst({
+				where: { slug: input.exam, course: courseRefMatch(input.course) },
+				select: {
+					id: true,
+					type: true,
+					answerHistory: true,
+					course: {
+						select: {
+							instructor: { select: { username: true } },
+							enrollments: enrollmentsOf(opts.actor),
+						},
+					},
+				},
+			});
+			if (!exam) throw new NotFound("exam");
+			const attempt = await tx.response.findFirst({
+				where: { examId: exam.id, publicId: input.attempt },
+				select: { id: true, author: { select: { username: true } } },
+			});
+			if (!attempt) throw new NotFound("attempt");
+			ensurePerm(opts.actor, "response.read-edits", {
+				author: { username: attempt.author.username },
+				course: exam.course,
+			});
+
+			const stored = await tx.answerEditHistory.findUnique({
+				where: { responseId: attempt.id },
+				select: {
+					id: true,
+					eventCount: true,
+					eventsIncompleteAt: true,
+					eventBatches: {
+						orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
+						select: {
+							pageId: true,
+							events: true,
+							receivedAt: true,
+							byteCount: true,
+						},
+					},
+				},
+			});
+			const clock: ServerClock = stored
+				? await serverClockOf(tx, stored.id as AnswerEditHistoryId)
+				: { version: 1, segments: [] };
+
+			const list: AnswerEditEventsResult["events"] = [];
+			for (const batch of stored?.eventBatches ?? []) {
+				for (const tuple of batch.events as unknown as AttemptEventTuple[]) {
+					const [kind, perfMs, data] = tuple;
+					const placed = toServerTime(clock, batch.pageId, perfMs);
+					list.push({
+						kind,
+						perfMs,
+						pageId: batch.pageId,
+						serverMs: placed?.serverMs ?? batch.receivedAt.getTime(),
+						precision: placed?.precision ?? "approximate",
+						maxErrorMs: placed?.maxErrorMs ?? UNPLACED_EVENT_ERROR_MS,
+						data: data ?? null,
+					});
+				}
+			}
+			list.sort((a, b) => a.serverMs - b.serverMs);
+
+			logEvent("attempt-events.read", {
+				actor: opts.actor === SYSTEM ? "system" : opts.actor.username,
+				attempt: input.attempt,
+				batches: stored?.eventBatches.length ?? 0,
+				events: list.length,
+				bytes: (stored?.eventBatches ?? []).reduce(
+					(sum, batch) => sum + batch.byteCount,
+					0,
+				),
+				ms: Math.round(performance.now() - started),
+			});
+
+			return {
+				collected:
+					effectiveAnswerHistory(exam) || (stored?.eventCount ?? 0) > 0,
+				eventsIncompleteAt: stored?.eventsIncompleteAt ?? null,
+				clockVersion: 1,
+				events: list,
+			};
+		},
+	});
+
+	return { inspect, append, summary, stats, history, events };
 });
 
 // Measuring the history ---------------------------------------------------
@@ -1538,15 +1665,13 @@ function markerServerMs(
 /**
  * The clock of an attempt: how the page clocks of its history map to the server's.
  *
- * Reads every batch and gap of the history and builds the clock from their
- * arrival times; `events` are the rows of the telemetry batches, when the caller
- * has them. Batches from before the time axis are read with their edits, the
+ * Reads every batch, gap and event batch of the history and builds the clock
+ * from their arrival times. Batches from before the time axis are read with their edits, the
  * others without, since only the old ones need them.
  */
 export async function serverClockOf(
 	tx: PrismaTx,
 	historyId: AnswerEditHistoryId,
-	events: readonly ClockEventRow[] = [],
 ): Promise<ServerClock> {
 	const where = { field: { historyId } };
 	const axis = {
@@ -1555,7 +1680,7 @@ export async function serverClockOf(
 		clientSentAt: true,
 		receivedAt: true,
 	} as const;
-	const [stamped, old, gaps] = await Promise.all([
+	const [stamped, old, gaps, events] = await Promise.all([
 		tx.answerEditBatch.findMany({
 			where: { ...where, sentPerfMs: { not: null } },
 			select: { sessionId: true, timeOriginMs: true, ...axis },
@@ -1570,8 +1695,139 @@ export async function serverClockOf(
 			},
 		}),
 		tx.answerEditGap.findMany({ where, select: axis }),
+		tx.attemptEventBatch.findMany({ where: { historyId }, select: axis }),
 	]);
 	return buildServerClock(
 		clockSamplesOf({ batches: [...stamped, ...old], gaps, events }),
 	);
+}
+
+//
+// Attempt events
+//
+
+/// The `batchId` of an unchecked event batch, empty when it does not say.
+function batchIdOf(raw: unknown): string {
+	if (typeof raw !== "object" || raw === null) return "";
+	const { batchId } = raw as { batchId?: unknown };
+	return typeof batchId === "string" ? batchId : "";
+}
+
+/// Checks, then stores, the event batch of a request; never throws for a bad batch.
+async function appendEvents(
+	tx: PrismaTx,
+	ctx: Context,
+	raw: unknown,
+): Promise<AnswerEditEventsOutcome> {
+	const batchId = batchIdOf(raw);
+	const parsed = attemptEventBatchInput.safeParse(raw);
+	if (!parsed.success || ctx.axis.pageId === null) {
+		return { batchId, kind: "conflict", reason: "invalid" };
+	}
+	const batch = parsed.data;
+	if (batch.events.length > MAX_ATTEMPT_EVENTS_PER_BATCH) {
+		return { batchId, kind: "conflict", reason: "too-large" };
+	}
+	const content = JSON.stringify(batch.events);
+
+	const history = await tx.answerEditHistory.findUnique({
+		where: { responseId: ctx.responseId },
+		select: { id: true, eventsIncompleteAt: true },
+	});
+	if (history) {
+		const repeated = await sameEventBatch(tx, history.id, batchId, content);
+		if (repeated) return repeated;
+	}
+	if (!ctx.enabled) return { batchId, kind: "closed", reason: "disabled" };
+	if (!ctx.window.open) {
+		return { batchId, kind: "closed", reason: ctx.window.reason };
+	}
+	if (history?.eventsIncompleteAt) {
+		return { batchId, kind: "closed", reason: "limit" };
+	}
+
+	try {
+		return await inWriteTransaction(tx, (wtx) =>
+			writeEvents(wtx, ctx, batch.batchId, batch.events, content),
+		);
+	} catch (error) {
+		if (!isUniqueViolation(error)) throw error;
+		const known = await tx.answerEditHistory.findUnique({
+			where: { responseId: ctx.responseId },
+			select: { id: true },
+		});
+		const repeated =
+			known && (await sameEventBatch(tx, known.id, batchId, content));
+		return repeated || { batchId, kind: "conflict", reason: "reused-id" };
+	}
+}
+
+/// The answer for a batch id the history already holds, or `null` when it is new.
+async function sameEventBatch(
+	tx: PrismaTx,
+	historyId: number,
+	batchId: string,
+	content: string,
+): Promise<AnswerEditEventsOutcome | null> {
+	const stored = await tx.attemptEventBatch.findUnique({
+		where: { historyId_batchId: { historyId, batchId } },
+		select: { events: true },
+	});
+	if (!stored) return null;
+	return JSON.stringify(stored.events) === content
+		? { batchId, kind: "accepted" }
+		: { batchId, kind: "conflict", reason: "reused-id" };
+}
+
+/// The write of an event batch: counts against the limits of the attempt, then inserts and totals.
+async function writeEvents(
+	tx: PrismaTx,
+	ctx: Context,
+	batchId: string,
+	events: AttemptEventTuple[],
+	content: string,
+): Promise<AnswerEditEventsOutcome> {
+	const history =
+		(await tx.answerEditHistory.findUnique({
+			where: { responseId: ctx.responseId },
+		})) ??
+		(await tx.answerEditHistory.create({
+			data: { responseId: ctx.responseId },
+		}));
+	if (history.eventsIncompleteAt) {
+		return { batchId, kind: "closed", reason: "limit" };
+	}
+	const bytes = Buffer.byteLength(content);
+	if (
+		history.eventCount + events.length > MAX_ATTEMPT_EVENTS ||
+		history.eventByteCount + bytes > MAX_ATTEMPT_EVENT_BYTES
+	) {
+		await tx.answerEditHistory.update({
+			where: { id: history.id },
+			data: { eventsIncompleteAt: ctx.now },
+		});
+		return { batchId, kind: "closed", reason: "limit" };
+	}
+	await tx.attemptEventBatch.create({
+		data: {
+			historyId: history.id,
+			batchId,
+			version: 1,
+			events: events as unknown as Prisma.InputJsonValue,
+			eventCount: events.length,
+			byteCount: bytes,
+			lateMs: ctx.window.open ? ctx.window.lateMs : null,
+			receivedAt: ctx.now,
+			...ctx.axis,
+			pageId: ctx.axis.pageId as string,
+		},
+	});
+	await tx.answerEditHistory.update({
+		where: { id: history.id },
+		data: {
+			eventCount: { increment: events.length },
+			eventByteCount: { increment: bytes },
+		},
+	});
+	return { batchId, kind: "accepted" };
 }

@@ -2,6 +2,7 @@ import { prisma } from "@/db/client";
 import {
 	appendBatch,
 	enroll,
+	eventBatch,
 	historyOf,
 	makeWorld,
 	otherAttempt,
@@ -148,6 +149,70 @@ test("send stores the page id and the two clock readings of the request on the b
 		sentPerfMs: 12_346,
 		clientSentAt: new Date(1.8e12),
 	});
+});
+
+test("send keeps the events of the request and stores their batch", async ({
+	page,
+}) => {
+	const world = await makeWorld();
+	await logInAs(page, world.student);
+
+	const sent = await callOk(
+		page,
+		"answerHistory.send",
+		body(world, {
+			fields: [],
+			events: eventBatch(
+				[
+					["blur", 500],
+					["focus", 900],
+				],
+				{ batchId: "ev-1" },
+			),
+			pageId: "page-A",
+			sentPerfMs: 1000,
+			sentWallMs: 1.8e12,
+		}),
+	);
+
+	expect(sent.results).toEqual([]);
+	expect(sent.events).toEqual({ batchId: "ev-1", kind: "accepted" });
+	const rows = await prisma.attemptEventBatch.findMany({
+		where: { history: { responseId: world.attempt.id } },
+	});
+	expect(rows).toHaveLength(1);
+	expect(rows[0]).toMatchObject({
+		batchId: "ev-1",
+		pageId: "page-A",
+		sentPerfMs: 1000,
+		clientSentAt: new Date(1.8e12),
+		eventCount: 2,
+	});
+});
+
+test("send answers an invalid events value on its own, and the fields still run", async ({
+	page,
+}) => {
+	const world = await makeWorld();
+	await logInAs(page, world.student);
+
+	const sent = await callOk(
+		page,
+		"answerHistory.send",
+		body(world, {
+			fields: [textItem(world)],
+			events: eventBatch([["teleport", 1]], { batchId: "bad-1" }),
+			pageId: "page-A",
+		}),
+	);
+
+	expect(sent.results[0]).toMatchObject({ kind: "accepted" });
+	expect(sent.events).toEqual({
+		batchId: "bad-1",
+		kind: "conflict",
+		reason: "invalid",
+	});
+	expect((await storedField(world))?.text).toBe("hello");
 });
 
 test("send with a page id of 65 characters is a bad request (400)", async ({

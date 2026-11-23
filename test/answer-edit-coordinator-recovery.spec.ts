@@ -10,6 +10,7 @@ import {
 	type PendingEditBatch,
 } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	deferred,
 	drain,
 	EPOCH,
@@ -30,17 +31,17 @@ function receipt(batch: PendingEditBatch) {
 }
 
 function acceptRequests(h: Rig) {
-	h.transport.send = async (
-		request: Parameters<AttemptTransport["send"]>[0],
-	) => {
-		h.transport.requests.push(structuredClone(request));
-		return request.fields.map(({ questionId, field, batch }) => ({
-			questionId,
-			field,
-			kind: "accepted" as const,
-			receipt: receipt(batch as PendingEditBatch),
-		}));
-	};
+	h.transport.send = answered(
+		async (request: Parameters<AttemptTransport["send"]>[0]) => {
+			h.transport.requests.push(structuredClone(request));
+			return request.fields.map(({ questionId, field, batch }) => ({
+				questionId,
+				field,
+				kind: "accepted" as const,
+				receipt: receipt(batch as PendingEditBatch),
+			}));
+		},
+	);
 }
 
 /// Recover, then give the background reconciliation time to settle.

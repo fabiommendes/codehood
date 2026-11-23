@@ -107,16 +107,18 @@ async function mount(options: { scenario: Scenario; ceilingMs: number }) {
 				counts.sends++;
 				if (has("transport-hangs")) return never();
 				if (has("transport-errors")) throw new Error("network down");
-				return request.fields.map(({ questionId, field, batch }) => ({
-					questionId,
-					field,
-					kind: "accepted" as const,
-					receipt: {
-						batchId: batch?.batchId ?? "",
-						revision: (batch?.baseRevision ?? 0) + 1,
-						lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
-					},
-				}));
+				return {
+					fields: request.fields.map(({ questionId, field, batch }) => ({
+						questionId,
+						field,
+						kind: "accepted" as const,
+						receipt: {
+							batchId: batch?.batchId ?? "",
+							revision: (batch?.baseRevision ?? 0) + 1,
+							lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
+						},
+					})),
+				};
 			},
 		},
 	});

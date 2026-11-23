@@ -2,7 +2,12 @@ import {
 	answerEditAppendResult,
 	answerEditInspectResult,
 } from "@/core/schemas/answer-edit";
-import { AnswerEditAdapter } from "@/services/answer-edits/adapter";
+import type { ClipboardEventData } from "@/core/schemas/attempt-event";
+import {
+	AnswerEditAdapter,
+	type AnswerEditAdapterOptions,
+} from "@/services/answer-edits/adapter";
+import { AttemptEventCollector } from "@/services/answer-edits/attempt-events";
 import {
 	AnswerEditCoordinator,
 	type AttemptTransport,
@@ -117,12 +122,13 @@ export function createActionTransport(options: {
 						...(batch ? { batch } : {}),
 						...(gaps ? { gaps } : {}),
 					})),
+					...(request.events ? { events: request.events } : {}),
 				}),
 			);
 			if (!parsed.success)
 				throw new Error("Malformed answer from the edit history");
 			if (!parsed.data.enabled) notifyDisabled();
-			return parsed.data.results.map((result): FieldResult => {
+			const fields = parsed.data.results.map((result): FieldResult => {
 				const { question, field } = result;
 				const named = { questionId: question, field };
 				switch (result.kind) {
@@ -134,6 +140,10 @@ export function createActionTransport(options: {
 						return { ...named, kind: result.kind, message: result.reason };
 				}
 			});
+			return {
+				fields,
+				...(parsed.data.events ? { events: parsed.data.events } : {}),
+			};
 		},
 	};
 }
@@ -141,37 +151,87 @@ export function createActionTransport(options: {
 /// Longest the final flush holds the submit button.
 const FLUSH_CEILING_MS = 1500;
 
+/// The history adapter of an attempt, which also records the copies and pastes of the page.
+export class AnswerEditSession extends AnswerEditAdapter {
+	private readonly events: AttemptEventCollector;
+
+	constructor(
+		options: AnswerEditAdapterOptions,
+		events: AttemptEventCollector,
+	) {
+		super(options);
+		this.events = events;
+	}
+
+	/** Record a copy or a paste for the attempt telemetry, never the text; never throws. */
+	recordClipboard(kind: "copy" | "paste", data: ClipboardEventData): void {
+		this.events.record(kind, data);
+	}
+}
+
 /**
- * Open the adapter that records the edit history of one attempt's text answers in this browser.
+ * Open the session that records the edit history and the events of one attempt's page in this browser.
  *
  * Rejects when the browser storage cannot be opened; the caller treats that as "no history".
+ * The event collector listens from here until the session is disposed or discarded.
  */
 export async function openAnswerEditSession(options: {
 	ownerId: string;
 	attemptId: string;
 	transport: AttemptTransport;
-}): Promise<AnswerEditAdapter> {
+}): Promise<AnswerEditSession> {
 	const { ownerId, attemptId, transport } = options;
 	const store = await openIndexedDbEditStore({ ownerId, indexedDB });
-	const coordinator = new AnswerEditCoordinator({
+	const scheduler = browserCoordinatorScheduler();
+	/// Set below, once the coordinator exists; events recorded before that wait for the next delivery.
+	let coordinator: AnswerEditCoordinator | null = null;
+	const events = new AttemptEventCollector({
+		window,
+		document,
+		now: () => performance.now(),
+		scheduler,
+		createBatchId: () => crypto.randomUUID(),
+		onRecord: () => coordinator?.eventsRecorded(),
+	});
+	const owned = new AnswerEditCoordinator({
 		ownerId,
 		attemptId,
 		pageId: crypto.randomUUID(),
 		store,
 		transport,
-		scheduler: browserCoordinatorScheduler(),
+		events,
+		scheduler,
 		now: () => Date.now(),
 		monotonicNow: () => performance.now(),
 		random: () => Math.random(),
 		createSessionId: () => crypto.randomUUID(),
 	});
-	return new AnswerEditAdapter({
-		coordinator,
-		now: () => performance.now(),
-		scheduler: browserCoordinatorScheduler(),
-		createSessionId: () => crypto.randomUUID(),
-		flushCeilingMs: FLUSH_CEILING_MS,
-	});
+	coordinator = owned;
+	events.start();
+	return new AnswerEditSession(
+		{
+			coordinator: {
+				register: (field, handle) => owned.register(field, handle),
+				detach: (field) => owned.detach(field),
+				persist: () => owned.persist(),
+				flush: (flushOptions) => owned.flush(flushOptions),
+				reportGap: (field, reason) => owned.reportGap(field, reason),
+				dispose: () => {
+					events.stop();
+					return owned.dispose();
+				},
+				discard: () => {
+					events.stop();
+					return owned.discard();
+				},
+			},
+			now: () => performance.now(),
+			scheduler: browserCoordinatorScheduler(),
+			createSessionId: () => crypto.randomUUID(),
+			flushCeilingMs: FLUSH_CEILING_MS,
+		},
+		events,
+	);
 }
 
 /**

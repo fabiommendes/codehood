@@ -7,6 +7,7 @@ import type {
 } from "@/services/answer-edits/coordinator";
 import { AnswerEditMonitor } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	deferred,
 	drain,
 	EPOCH,
@@ -15,6 +16,7 @@ import {
 	REF,
 	restoreRecord,
 	rig,
+	type SendResult,
 } from "./helpers/answer-edit-coordinator";
 
 type Request = Parameters<AttemptTransport["send"]>[0];
@@ -113,10 +115,10 @@ test.describe("answer edit coordinator races: detach handoff", () => {
 			durability: "durable",
 			savedText: "before handoff after handoff",
 		});
-		h.transport.send = async (request) => {
+		h.transport.send = answered(async (request) => {
 			h.transport.requests.push(structuredClone(request));
 			return accepted(request);
-		};
+		});
 		await h.coordinator.flushDelivery();
 		const batches = h.transport.requests.flatMap((request) =>
 			request.fields.map(({ batch }) => batch),
@@ -150,10 +152,10 @@ test.describe("answer edit coordinator races: partial failure backoff", () => {
 			await h.coordinator.register(pendingField, pendingEditor);
 			h.append("confirmed");
 			append(pendingEditor, "retry unchanged");
-			h.transport.send = async (request) => {
+			h.transport.send = answered(async (request) => {
 				h.transport.requests.push(structuredClone(request));
 				return partial(request, failure);
-			};
+			});
 			await h.coordinator.flush();
 			expect(h.transport.requests).toHaveLength(1);
 			const pendingBatch = h.transport.requests[0]?.fields.find(
@@ -161,10 +163,10 @@ test.describe("answer edit coordinator races: partial failure backoff", () => {
 			)?.batch;
 			expect(pendingBatch).toBeDefined();
 			expect(h.coordinator.getStatus(FIELD)?.delivery).toBe("idle");
-			h.transport.send = async (request) => {
+			h.transport.send = answered(async (request) => {
 				h.transport.requests.push(structuredClone(request));
 				return accepted(request);
-			};
+			});
 
 			// Base 1000ms, multiplied by jitter in [0.5, 1.5].
 			const retryDelay = 1000 * (0.5 + random);
@@ -186,7 +188,7 @@ test.describe("answer edit coordinator races: partial failure backoff", () => {
 test.describe("answer edit coordinator races: remount during an acknowledgement", () => {
 	test("a remounted editor can durably edit and deliver after an overlapping accepted ACK commit", async () => {
 		const h = rig();
-		const send = deferred<readonly FieldResult[]>();
+		const send = deferred<SendResult>();
 		h.transport.sendGate = send;
 		await h.coordinator.register(FIELD, h.monitor);
 		h.append("A");
@@ -207,7 +209,7 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 
 		const commits = h.store.commits.length;
 		const ackCommit = h.store.holdNextCommit();
-		send.resolve(results);
+		send.resolve({ fields: results });
 		await drain();
 		expect(h.store.commits).toHaveLength(commits + 1);
 		await drain();
@@ -228,10 +230,10 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 		});
 		expect.soft((await h.store.read(REF, EPOCH))?.text).toBe("AB");
 
-		h.transport.send = async (next) => {
+		h.transport.send = answered(async (next) => {
 			h.transport.requests.push(structuredClone(next));
 			return accepted(next);
-		};
+		});
 		await h.coordinator.flushDelivery();
 		const laterBatches = h.transport.requests
 			.slice(1)
@@ -249,7 +251,7 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 
 	test("recovery of a detached field does not wait for its in-flight delivery and sees its ACK", async () => {
 		const h = rig();
-		const send = deferred<readonly FieldResult[]>();
+		const send = deferred<SendResult>();
 		h.transport.sendGate = send;
 		await h.coordinator.register(FIELD, h.monitor);
 		h.append("A");
@@ -272,7 +274,7 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 			receipts: [result.receipt],
 		};
 		const recovered = await h.coordinator.recover(FIELD, "");
-		send.resolve(results);
+		send.resolve({ fields: results });
 		await flush;
 		expect(recovered.handle.getState()).toEqual({
 			text: "A",
@@ -291,7 +293,7 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 
 	test("remounting during an in-flight delivery stays ready without recording a gap", async () => {
 		const h = rig();
-		const send = deferred<readonly FieldResult[]>();
+		const send = deferred<SendResult>();
 		h.transport.sendGate = send;
 		await h.coordinator.register(FIELD, h.monitor);
 		h.append("A");
@@ -314,7 +316,7 @@ test.describe("answer edit coordinator races: remount during an acknowledgement"
 			canWrite: true,
 			receipts: [result.receipt],
 		};
-		send.resolve(results);
+		send.resolve({ fields: results });
 		const [recovered] = await Promise.all([recovery, flush]);
 		await drain();
 		expect(recovered.handle.getState().hasUnacknowledgedBatch).toBe(false);

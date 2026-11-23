@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
 import type { ServerFieldState } from "@/services/answer-edits/coordinator";
 import { AnswerEditMonitor } from "@/services/answer-edits/monitor";
-import { deferred, drain, FIELD, rig } from "./helpers/answer-edit-coordinator";
+import {
+	answered,
+	deferred,
+	drain,
+	FIELD,
+	rig,
+	type SendResult,
+} from "./helpers/answer-edit-coordinator";
 
 type Rig = ReturnType<typeof rig>;
 
 function acceptAll(h: Rig) {
-	h.transport.send = async (request) => {
+	h.transport.send = answered(async (request) => {
 		h.transport.requests.push(structuredClone(request));
 		return request.fields.map(({ questionId, field, batch }) => ({
 			questionId,
@@ -18,7 +25,7 @@ function acceptAll(h: Rig) {
 				lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
 			},
 		}));
-	};
+	});
 }
 
 function type(handle: unknown, atMs: number, at: number, text: string) {
@@ -50,7 +57,7 @@ test.describe("answer edit coordinator rebase: the monitor never blocks the fiel
 		expect(h.monitor.getState().hasPendingChanges).toBe(false);
 
 		h.append("!");
-		h.transport.send = async (request) => {
+		h.transport.send = answered(async (request) => {
 			h.transport.requests.push(structuredClone(request));
 			return request.fields.map(({ questionId, field, batch }) => ({
 				questionId,
@@ -62,7 +69,7 @@ test.describe("answer edit coordinator rebase: the monitor never blocks the fiel
 					lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
 				},
 			}));
-		};
+		});
 		await h.coordinator.flushDelivery();
 		const batch = h.transport.requests[0]?.fields[0]?.batch;
 		expect(batch).toMatchObject({ baseRevision: 5, firstSeq: 9 });
@@ -123,14 +130,14 @@ test.describe("answer edit coordinator rebase: the monitor never blocks the fiel
 		await h.coordinator.register(FIELD, h.monitor);
 		await drain();
 		h.append("A");
-		h.transport.send = async (request) => {
+		h.transport.send = answered(async (request) => {
 			h.transport.requests.push(structuredClone(request));
 			return request.fields.map(({ questionId, field }) => ({
 				questionId,
 				field,
 				kind: "conflict" as const,
 			}));
-		};
+		});
 		h.transport.server = {
 			text: "other",
 			revision: 3,
@@ -218,7 +225,7 @@ test.describe("answer edit coordinator rebase: normal path keeps history", () =>
 
 	test("registering an editor over a detached field with a delivery in flight records no gap", async () => {
 		const h = rig();
-		const send = deferred<Awaited<ReturnType<(typeof h.transport)["send"]>>>();
+		const send = deferred<SendResult>();
 		h.transport.sendGate = send;
 		await h.coordinator.register(FIELD, h.monitor);
 		await drain();
@@ -255,14 +262,15 @@ test.describe("answer edit coordinator rebase: normal path keeps history", () =>
 			canWrite: true,
 			receipts: [receipt],
 		};
-		send.resolve(
-			request?.fields.map(({ questionId, field }) => ({
-				questionId,
-				field,
-				kind: "accepted" as const,
-				receipt,
-			})) ?? [],
-		);
+		send.resolve({
+			fields:
+				request?.fields.map(({ questionId, field }) => ({
+					questionId,
+					field,
+					kind: "accepted" as const,
+					receipt,
+				})) ?? [],
+		});
 		await flush;
 		await drain();
 		expect(h.coordinator.getStatus(FIELD)).toMatchObject({

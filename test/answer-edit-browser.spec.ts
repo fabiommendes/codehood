@@ -88,16 +88,18 @@ async function startSession(mode: "accepted" | "abort-ack" | "lost-ack") {
 						return transaction;
 					};
 				}
-				return request.fields.map(({ questionId, field, batch }) => ({
-					questionId,
-					field,
-					kind: "accepted" as const,
-					receipt: {
-						batchId: batch?.batchId ?? "",
-						revision: (batch?.baseRevision ?? 0) + 1,
-						lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
-					},
-				}));
+				return {
+					fields: request.fields.map(({ questionId, field, batch }) => ({
+						questionId,
+						field,
+						kind: "accepted" as const,
+						receipt: {
+							batchId: batch?.batchId ?? "",
+							revision: (batch?.baseRevision ?? 0) + 1,
+							lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
+						},
+					})),
+				};
 			},
 		},
 	});
@@ -255,11 +257,13 @@ test("renderer crash preserves an unacknowledged outbox for authenticated recove
 					},
 					send: async (request) => {
 						requests.push(structuredClone(request));
-						return request.fields.map(({ questionId, field }) => ({
-							questionId,
-							field,
-							kind: "retry" as const,
-						}));
+						return {
+							fields: request.fields.map(({ questionId, field }) => ({
+								questionId,
+								field,
+								kind: "retry" as const,
+							})),
+						};
 					},
 				},
 			});
@@ -320,16 +324,19 @@ test("oversized pending history is sent without durable primary storage and then
 				send: async (request: Parameters<AttemptTransport["send"]>[0]) => {
 					sends++;
 					durabilityAtSend = coordinator.getStatus(field)?.durability;
-					return request.fields.map(({ questionId, field, batch }) => ({
-						questionId,
-						field,
-						kind: "accepted" as const,
-						receipt: {
-							batchId: batch?.batchId ?? "",
-							revision: (batch?.baseRevision ?? 0) + 1,
-							lastSeq: (batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
-						},
-					}));
+					return {
+						fields: request.fields.map(({ questionId, field, batch }) => ({
+							questionId,
+							field,
+							kind: "accepted" as const,
+							receipt: {
+								batchId: batch?.batchId ?? "",
+								revision: (batch?.baseRevision ?? 0) + 1,
+								lastSeq:
+									(batch?.firstSeq ?? 0) + (batch?.edits.length ?? 1) - 1,
+							},
+						})),
+					};
 				},
 			},
 		});

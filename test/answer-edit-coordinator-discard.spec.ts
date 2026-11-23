@@ -3,6 +3,7 @@ import { parseCheckpoint } from "@/services/answer-edits/checkpoint";
 import type { FieldResult } from "@/services/answer-edits/coordinator";
 import { AnswerEditMonitor } from "@/services/answer-edits/monitor";
 import {
+	answered,
 	drain,
 	EPOCH,
 	FIELD,
@@ -34,7 +35,7 @@ function discard(h: Rig): Promise<void> {
 }
 
 function acceptAll(h: Rig) {
-	h.transport.send = async (request) => {
+	h.transport.send = answered(async (request) => {
 		h.transport.requests.push(structuredClone(request));
 		return request.fields.map(
 			({ questionId, field, batch }): FieldResult => ({
@@ -48,7 +49,7 @@ function acceptAll(h: Rig) {
 				},
 			}),
 		);
-	};
+	});
 }
 
 async function registered() {

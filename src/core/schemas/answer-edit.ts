@@ -86,6 +86,8 @@ export const answerEditAppendRequest = answerEditAttemptRequest.extend({
 	pageId: z.string().min(1).max(MAX_PAGE_ID_LENGTH).optional(),
 	sentPerfMs: counter.optional(),
 	sentWallMs: z.number().int().min(0).optional(),
+	/// One batch of attempt events (`attemptEventBatchInput`); the service checks it on its own, so a bad one never takes the fields down.
+	events: z.unknown().optional(),
 });
 
 /// What the service takes: the client request plus the clock override used by tests.
@@ -145,9 +147,27 @@ export const answerEditFieldResult = z.discriminatedUnion("kind", [
 	z.object({ ...named, kind: z.literal("retry") }),
 ]);
 
+/// The outcome of the event batch of an append call; `batchId` is empty when the batch was unreadable.
+export const answerEditEventsOutcome = z.discriminatedUnion("kind", [
+	z.object({ batchId: z.string(), kind: z.literal("accepted") }),
+	z.object({
+		batchId: z.string(),
+		kind: z.literal("conflict"),
+		reason: answerEditConflictReason,
+	}),
+	z.object({
+		batchId: z.string(),
+		kind: z.literal("closed"),
+		reason: answerEditClosedReason,
+	}),
+	z.object({ batchId: z.string(), kind: z.literal("retry") }),
+]);
+
 export const answerEditAppendResult = z.object({
 	enabled: z.boolean(),
 	results: z.array(answerEditFieldResult),
+	/// Present when the request carried `events`.
+	events: answerEditEventsOutcome.optional(),
 });
 
 export const answerEditServerField = z.object({
@@ -269,6 +289,7 @@ export type AnswerEditReceipt = z.infer<typeof answerEditReceipt>;
 export type AnswerEditClosedReason = z.infer<typeof answerEditClosedReason>;
 export type AnswerEditConflictReason = z.infer<typeof answerEditConflictReason>;
 export type AnswerEditFieldResult = z.infer<typeof answerEditFieldResult>;
+export type AnswerEditEventsOutcome = z.infer<typeof answerEditEventsOutcome>;
 export type AnswerEditAppendResult = z.infer<typeof answerEditAppendResult>;
 export type AnswerEditServerField = z.infer<typeof answerEditServerField>;
 export type AnswerEditInspectResult = z.infer<typeof answerEditInspectResult>;
@@ -369,8 +390,45 @@ export interface AnswerEditAttemptRef {
 
 export interface AnswerEditAppendInput extends AnswerEditAttemptRef {
 	fields: AnswerEditFieldInput[];
+	/// One event batch, unchecked; see `answerEditAppendRequest`.
+	events?: unknown;
 	/// The time axis of the request; see `answerEditAppendRequest`.
 	pageId?: string;
 	sentPerfMs?: number;
 	sentWallMs?: number;
 }
+
+export const answerEditEventsArgs = z.object({
+	course: courseRef,
+	exam: z.string().min(1).max(200),
+	/// `Response.publicId`
+	attempt: z.string().min(1).max(200),
+});
+
+export type AnswerEditEventsRef = z.infer<typeof answerEditEventsArgs>;
+
+/// The events of one attempt, in server time, for whoever grades it.
+export const answerEditEventsResult = z.object({
+	/// Whether the history was on for the attempt: it is when the exam's switch is on or events were stored.
+	collected: z.boolean(),
+	/// When the events stopped being stored for reaching a limit.
+	eventsIncompleteAt: z.date().nullable(),
+	/// Version of the clock that placed the events.
+	clockVersion: z.literal(1),
+	events: z.array(
+		z.object({
+			kind: z.string(),
+			/// `performance.now()` of the page.
+			perfMs: z.number().int(),
+			pageId: z.string(),
+			/// When it happened on the server clock, in ms since the epoch.
+			serverMs: z.number(),
+			precision: z.enum(["exact", "approximate"]),
+			maxErrorMs: z.number(),
+			/// `ClipboardEventData` or the size of a resize; `null` for the plain ones.
+			data: z.unknown().nullable(),
+		}),
+	),
+});
+
+export type AnswerEditEventsResult = z.infer<typeof answerEditEventsResult>;

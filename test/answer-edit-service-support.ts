@@ -6,6 +6,7 @@
 import { expect } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
 import { EXAM_ANSWER_GRACE_MS } from "@/core/constants";
+import type { AttemptEventTuple } from "@/core/schemas/attempt-event";
 import { isoDate } from "@/core/schemas/base";
 import { db, type schema } from "@/db";
 import { prisma } from "@/db/client";
@@ -231,6 +232,84 @@ export function sendFrom(
 	return db.answerEdit.append(
 		{ ...ref(world, now), ...envelope, fields },
 		{ actor: world.student },
+	);
+}
+
+/// How the service answers for the event batch of a request.
+export interface EventsOutcome {
+	batchId: string;
+	kind: "accepted" | "conflict" | "closed" | "retry";
+	reason?: string;
+}
+
+/// What `append` returns once it takes events.
+export type AppendWithEvents = AnswerEditAppendResult & {
+	events?: EventsOutcome;
+};
+
+/// An event batch as the page sends it: `events` is `[kind, perfMs, data?]` tuples.
+export function eventBatch(
+	events: readonly unknown[],
+	options: { batchId?: string } = {},
+) {
+	return {
+		version: 1,
+		batchId: options.batchId ?? tag("ev-"),
+		events: events as AttemptEventTuple[],
+	};
+}
+
+/**
+ * Sends `events` (the value of the `events` key, usually from {@link eventBatch})
+ * as the student of `world`. With no `fields` the request carries only events.
+ */
+export function sendEvents(
+	world: World,
+	events: unknown,
+	options: {
+		envelope?: Envelope;
+		fields?: AnswerEditFieldInput[];
+		now?: Date;
+	} = {},
+): Promise<AppendWithEvents> {
+	const request = {
+		...ref(world, options.now),
+		...options.envelope,
+		fields: options.fields ?? [],
+		events,
+	};
+	return db.answerEdit.append(request, {
+		actor: world.student,
+	}) as Promise<AppendWithEvents>;
+}
+
+/// The event batches stored for the attempt, in arrival order.
+export async function storedEventBatches(world: World) {
+	return prisma.attemptEventBatch.findMany({
+		where: { history: { responseId: world.attempt.id } },
+		orderBy: { id: "asc" },
+	});
+}
+
+/// Sets the arrival time of a stored event batch.
+export async function stampEvents(
+	world: World,
+	batchId: string,
+	receivedAt: Date,
+) {
+	await prisma.attemptEventBatch.updateMany({
+		where: { batchId, history: { responseId: world.attempt.id } },
+		data: { receivedAt },
+	});
+}
+
+/// The history row and its event batches, to compare before and after.
+export async function eventRows(world: World) {
+	return JSON.parse(
+		JSON.stringify({
+			history: await historyOf(world),
+			batches: await storedEventBatches(world),
+		}),
 	);
 }
 
