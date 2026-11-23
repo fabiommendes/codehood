@@ -351,7 +351,14 @@ export class AnswerEditAdapter {
 			entry.lastAtMs = atMs;
 			const kind = entry.pendingKind ?? "other";
 			entry.pendingKind = null;
-			entry.monitor.recordChange({ atMs, kind, replacements: [replacement] });
+			/// Observing the input first lets the monitor time the interval between keys.
+			const input = entry.monitor.observeInput({ atMs, kind });
+			entry.monitor.recordChange({
+				atMs,
+				input,
+				kind,
+				replacements: [replacement],
+			});
 			entry.appliedText = text;
 		} catch (error) {
 			this.fail(entry, error);

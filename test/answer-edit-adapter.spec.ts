@@ -84,6 +84,20 @@ test("input only stores the text: the monitor works after the deferral", async (
 	expect(monitors[0]?.collect()?.edits).toHaveLength(1);
 });
 
+test("keys typed one after another record the interval between them", async () => {
+	const { adapter, scheduler, monitors } = setup();
+	adapter.attach(FIELD, "");
+	await ready(scheduler);
+	for (const text of ["a", "ab", "abc"]) {
+		adapter.input(FIELD, text);
+		await scheduler.advance(0);
+	}
+	const edits = monitors[0]?.collect()?.edits ?? [];
+	expect(edits).toHaveLength(1);
+	// The clock ticks once per input, so two intervals of 1 ms: mean 1, M2 0.
+	expect(edits[0]?.[6]).toEqual([2, 1, 0]);
+});
+
 test("edits before the monitor is ready arrive as one edit from the current text", async () => {
 	const gate = deferred<never>();
 	const { adapter, scheduler, monitors } = setup({
