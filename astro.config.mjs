@@ -89,6 +89,8 @@ export default defineConfig({
 		// The runner loads these with `import()` on first use. Found that late,
 		// Vite re-optimizes and the page's stale request fails with 504
 		// ("Outdated Optimize Dep"), which the runner shows as a load failure.
+		// The exam page's edit history session is loaded the same way and
+		// brings zod with it.
 		optimizeDeps: {
 			include: [
 				"@xterm/xterm",
@@ -102,6 +104,8 @@ export default defineConfig({
 				"@replit/codemirror-vscode-keymap",
 				"shiki/core",
 				"shiki/engine/javascript",
+				"zod",
+				"zod/v4/core",
 			],
 		},
 		// Nothing under these is served by the dev server. `cli/` alone carries a
