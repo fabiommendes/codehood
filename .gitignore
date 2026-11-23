@@ -75,3 +75,6 @@ tmp/
 
 # Elm build caches
 elm-stuff/
+
+# Private playground pages (codehood-rastreadores), linked locally; remove the link before a release.
+/src/pages/design/playground/local

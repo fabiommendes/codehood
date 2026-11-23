@@ -21,6 +21,8 @@ const FINISH_BUDGET_MS = 6 * SECOND;
 const TYPING_BUDGET_MS = 1500;
 
 /// Faults injected before the page runs. Each one counts its hits in `window.faultHits`.
+/// A call is the monitor's when its stack passes through the monitor chunk, or
+/// through the adapter chunk Rollup splits off when another page imports it too.
 const FAULTS = {
 	"indexeddb open throws": () => {
 		const hits = { count: 0 };
@@ -54,7 +56,11 @@ const FAULTS = {
 		const now = performance.now.bind(performance);
 		/// Only calls coming from the monitor chunk fail.
 		performance.now = () => {
-			if (new Error().stack?.includes("answer-edit-session")) {
+			if (
+				/answer-edit-session|\/adapter\.[\w-]+\.js/.test(
+					new Error().stack ?? "",
+				)
+			) {
 				hits.count++;
 				throw new Error("monitor boom");
 			}
@@ -67,7 +73,11 @@ const FAULTS = {
 		/// The monitor's waits never settle: its ceiling timer is swallowed and so is its own join of persist and flush.
 		const settled = Promise.allSettled.bind(Promise);
 		Promise.allSettled = ((values: Iterable<unknown>) => {
-			if (new Error().stack?.includes("answer-edit-session")) {
+			if (
+				/answer-edit-session|\/adapter\.[\w-]+\.js/.test(
+					new Error().stack ?? "",
+				)
+			) {
 				hits.count++;
 				return new Promise(() => {});
 			}
@@ -81,7 +91,9 @@ const FAULTS = {
 		) => {
 			if (
 				(delay ?? 0) >= 1000 &&
-				new Error().stack?.includes("answer-edit-session")
+				/answer-edit-session|\/adapter\.[\w-]+\.js/.test(
+					new Error().stack ?? "",
+				)
 			) {
 				hits.count++;
 				return 0;

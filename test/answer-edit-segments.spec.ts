@@ -14,8 +14,6 @@ import {
 } from "@/services/answer-edits/codec";
 import {
 	combineTiming,
-	REGULAR_RHYTHM_MAX_CV,
-	REGULAR_RHYTHM_MIN_INTERVALS,
 	type SegmentBatch,
 	segmentAnswerEdits,
 	WIPE_MIN_UNITS,
@@ -292,70 +290,24 @@ test.describe("derived segments", () => {
 	});
 });
 
-test.describe("regular rhythm", () => {
-	/// Timing of n intervals with the given mean and coefficient of variation.
-	function timing(n: number, mean: number, cv: number): EditTiming {
-		const sd = cv * mean;
-		return [n, mean, sd * sd * (n - 1)];
-	}
-
+test.describe("timing", () => {
 	test("combining timings matches the statistics of the joined samples", () => {
 		// Samples [1, 3] (mean 2, M2 2) and [5] (mean 5, M2 0) → [1, 3, 5]: mean 3, M2 8.
 		expect(combineTiming([2, 2, 2], [1, 5, 0])).toEqual([3, 3, 8]);
 		expect(combineTiming(null, [1, 5, 0])).toEqual([1, 5, 0]);
 	});
 
-	test(`typing with a CV under ${REGULAR_RHYTHM_MAX_CV} over ${REGULAR_RHYTHM_MIN_INTERVALS} intervals is flagged`, () => {
+	test("a segment carries the timings of its edits combined", () => {
 		const result = segment({
 			batches: [
 				batch([
-					edit(0, "typing", "x".repeat(31), 0, {
-						timing: timing(REGULAR_RHYTHM_MIN_INTERVALS, 120, 0.1),
-					}),
-				]),
-			],
-		});
-		expect(result.segments[0]?.attention).toEqual(["regular-rhythm"]);
-	});
-
-	test("too few intervals, or a human spread, are not flagged", () => {
-		const few = segment({
-			batches: [
-				batch([
-					edit(0, "typing", "x", 0, {
-						timing: timing(REGULAR_RHYTHM_MIN_INTERVALS - 1, 120, 0.01),
-					}),
-				]),
-			],
-		});
-		const spread = segment({
-			batches: [
-				batch([
-					edit(0, "typing", "x", 0, {
-						timing: timing(200, 120, 0.6),
-					}),
-				]),
-			],
-		});
-		expect(few.segments[0]?.attention).toEqual([]);
-		expect(spread.segments[0]?.attention).toEqual([]);
-	});
-
-	test("the timings of the edits of a segment are combined before the rule applies", () => {
-		const half = REGULAR_RHYTHM_MIN_INTERVALS / 2;
-		const result = segment({
-			batches: [
-				batch([
-					edit(0, "typing", "x", 0, { timing: timing(half, 120, 0.05) }),
-					edit(10, "typing", "x", 0, { timing: timing(half, 120, 0.05) }),
+					edit(0, "typing", "x", 0, { timing: [2, 2, 2] }),
+					edit(10, "typing", "x", 0, { timing: [1, 5, 0] }),
 				]),
 			],
 		});
 		const [first] = result.segments;
-		expect(first?.type === "edits" && first.timing?.[0]).toBe(
-			REGULAR_RHYTHM_MIN_INTERVALS,
-		);
-		expect(result.segments[0]?.attention).toEqual(["regular-rhythm"]);
+		expect(first?.type === "edits" && first.timing).toEqual([3, 3, 8]);
 	});
 });
 

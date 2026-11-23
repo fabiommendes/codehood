@@ -25,12 +25,6 @@ export const WIPE_FRACTION = 0.5;
 /// The fewest UTF-16 units a partial wipe removes; emptying the text is a wipe at any size.
 export const WIPE_MIN_UNITS = 200;
 
-/// Typing whose intervals vary less than this (standard deviation over mean) is regular.
-export const REGULAR_RHYTHM_MAX_CV = 0.15;
-
-/// The fewest intervals between keys the regular rhythm rule judges.
-export const REGULAR_RHYTHM_MIN_INTERVALS = 30;
-
 /// A stored `AnswerEditBatch`, as the segments read it.
 export interface SegmentBatch {
 	revision: number;
@@ -61,12 +55,7 @@ export interface ServerTime {
 export type TimeOf = (batch: SegmentBatch, perfMs: number) => ServerTime | null;
 
 /// Why a segment deserves a look, each from a rule of this module.
-export type AttentionCode =
-	| "paste"
-	| "wipe"
-	| "large-insertion"
-	| "regular-rhythm"
-	| "gap";
+export type AttentionCode = "paste" | "wipe" | "large-insertion" | "gap";
 
 /// A run of edits of one kind, or one edit that stands out on its own.
 export interface EditSegment {
@@ -407,18 +396,8 @@ function finish(segment: EditSegment): EditSegment {
 	if (segment.inserted >= LARGE_INSERTION_UNITS && segment.editCount === 1) {
 		attention.push("large-insertion");
 	}
-	if (isRegular(segment.timing)) attention.push("regular-rhythm");
 	segment.attention = attention;
 	return segment;
-}
-
-/// Whether interval statistics are numerous and steady enough to be called regular.
-function isRegular(timing: EditTiming | null): boolean {
-	if (!timing) return false;
-	const [count, mean, m2] = timing;
-	if (count < REGULAR_RHYTHM_MIN_INTERVALS || mean <= 0) return false;
-	const cv = Math.sqrt(m2 / (count - 1)) / mean;
-	return cv < REGULAR_RHYTHM_MAX_CV;
 }
 
 function emptyKinds(): Record<InputKind, number> {

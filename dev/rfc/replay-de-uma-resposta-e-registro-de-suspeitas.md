@@ -203,11 +203,17 @@ O resumo atual e a linha do tempo saem dela e dos mesmos limiares
 - Teto de itens na lateral: lista virtualizada acima de 500 trechos.
 
 Pontos de atenção só saem de regras escritas nessa função, citadas na tela:
-colagem, inserção grande, apagamento total, lacuna, ritmo regular demais. O
-último usa a estatística de intervalos que cada edit de digitação já guarda
-(`timing`: contagem, média, M2): coeficiente de variação abaixo de um limiar
-definido no código, com contagem mínima. É um indício de contexto, não uma
-detecção.
+colagem, inserção grande, apagamento total (o texto fica vazio, ou um edit tira
+metade dele e pelo menos 200 unidades) e lacuna. São fatos que qualquer leitor
+do histórico vê, não assinaturas de fraude.
+
+Rastreadores ficam fora do servidor. Este repositório é público: uma
+assinatura declarada aqui (ritmo regular, bloco longo sem apagar, taxa
+sustentada) ensina o aluno a escrever o script que a evita. O servidor coleta e
+mostra o básico; a detecção roda na CLI, sobre os dados exportados, com
+rastreadores privados que cada professor ou instituição traz como plugin
+(issue `exportar-historico-de-edicao-e-telemetria-pela-cli`). O resultado
+volta como suspeita, com `code` e intervalo, sem expor a regra.
 
 ### A tela
 
@@ -233,8 +239,7 @@ Composição:
   `ACTIVE_IDLE_MS` viram um marcador com a duração real e não ocupam tempo de
   reprodução; mudança de sessão sempre quebra a barra. Um edit de digitação
   agrupado é animado a taxa constante ao longo da sua duração, com a marca
-  "ritmo não gravado, animação a taxa constante"; o ponto de atenção de ritmo
-  regular aparece no trecho.
+  "ritmo não gravado, animação a taxa constante".
 - Lateral: lista de trechos, clicável, com os pontos de atenção; é a navegação
   principal.
 - Estatísticas: as do resumo atual, calculadas sobre os lotes já baixados, mais
@@ -258,7 +263,7 @@ Modelo `Suspicion` (nome final na implementação):
 | :-- | :-- | :-- |
 | `responseId` | FK `Response` | tentativa alvo |
 | `questionId` | FK opcional | questão alvo; nulo é a tentativa inteira |
-| `code` | texto | código que a análise produz por tipo de suspeita, por exemplo `paste.large`, `typing.regular`, `llm.marker`; validado em zod (minúsculas, pontos e hífens, até 64), não enum, para não pedir migration a cada fonte |
+| `code` | texto | código que a análise produz por tipo de suspeita, por exemplo `paste.large` ou um código definido pelo rastreador privado; validado em zod (minúsculas, pontos e hífens, até 64), não enum, para não pedir migration a cada fonte |
 | `origin` | enum `CLI`, `MANUAL` | quem criou |
 | `description` | texto, até 2.000 | só do professor; nunca no modo de apresentação |
 | `startMs`, `endMs` | hora de servidor (ms) | intervalo que motivou, no eixo da leitura; opcional para suspeitas sem intervalo |
@@ -326,7 +331,7 @@ lida como ausência quando o tipo era coletado.
   suspeitas nos três estados, uma ligada a um ajuste e duas com o mesmo
   `groupKey`.
 - Unit: conversão de tempo (filtro de mínimo, segmentos, dados antigos),
-  agregação em trechos, ponto de atenção de ritmo, regras do service de
+  agregação em trechos, regras do service de
   suspeitas (idempotência, remoção, simulação, escrita condicional).
 - E2E: a tela nos estados acima, o modo de apresentação sem dado privado, a
   criação em lote pela REST.
@@ -384,9 +389,6 @@ lida como ausência quando o tipo era coletado.
   RFC `chaves-de-api-com-escopo`. Hoje uma chave de instrutor já emitida
   ganharia o acesso novo.
 - Lugar de um assistente de correção nas permissões novas.
-- Limiar e contagem mínima do ponto de atenção de ritmo regular: medir sobre a
-  produção antes de fixar.
-- Fração que define "apagamento total".
 - `questionId` da suspeita quando a questão é apagada: cascata ou nulo.
 - A issue do blob por campo vem antes ou depois da leitura nova.
 

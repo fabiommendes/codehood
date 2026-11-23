@@ -29,6 +29,21 @@ comando da CLI devolve os edits; o `db.answerEdit`
   início, entrega), para a análise não precisar de outra chamada.
 - Regenerar o snapshot OpenAPI e o cliente gerado (`pnpm run openapi:cli`).
 
+## Rastreadores privados
+
+O repositório é público, então nenhuma assinatura de detecção (ritmo de
+digitação, bloco longo sem apagar, taxa sustentada) mora nele: declarada, ela
+vira o roteiro do script que a evita. A CLI define só a interface de plugin; o
+professor ou a instituição traz os rastreadores, num pacote privado.
+
+- Um rastreador recebe os dados exportados de uma tentativa (lotes já com a
+  hora de servidor, telemetria, texto final, metadados) e devolve suspeitas
+  (`code`, questão, intervalo, descrição).
+- Descoberta por entry point Python (grupo próprio da CLI) ou caminho na
+  configuração local, sem nada no servidor.
+- A CLI envia as suspeitas pela REST com a chave de idempotência do RFC do
+  replay.
+
 ## Fora
 
 - As métricas e a análise em si.
