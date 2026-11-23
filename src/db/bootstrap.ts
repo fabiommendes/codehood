@@ -5,6 +5,7 @@ import { type CodeQuestion, parse, resolveTests } from "mdq";
 import { FULL_ACCESS } from "@/auth/actor";
 import { hashToken } from "@/auth/token";
 import { DEVELOPMENT, MAX_ANSWER_HISTORY_TEXT_BYTES } from "@/core/constants";
+import type { AttemptEventTuple } from "@/core/schemas/attempt-event";
 import { type CalendarEvent, type Course, db, type User } from "@/db";
 import { seedAssignments } from "@/db/bootstrap-assignments";
 import { prisma } from "@/db/client";
@@ -15,6 +16,8 @@ import {
 	type InputKind,
 	replayEdits,
 } from "@/services/answer-edits/codec";
+import { copyWarnings } from "@/services/clipboard";
+import { copyMarker } from "@/services/copy-marker";
 import type { IsoDate } from "@/typing/iso-date";
 import { urls } from "@/urls";
 import { hashBytes } from "@/utils/content-hash";
@@ -1091,6 +1094,7 @@ async function createDemoCoursesIfMissing(): Promise<void> {
 			slug: "midterm",
 			type: "EXAM",
 			status: "SCHEDULED",
+			blockCopy: true,
 			title: "Midterm exam",
 			description: "Everything from weeks 1 to 7.",
 			// A student does not see this until the exam opens for them.
@@ -2337,11 +2341,20 @@ interface SeededEdit {
 	kind?: InputKind;
 }
 
+/// The clock of one load of the exam page: `performance.now()` runs from `startedAt` and stops while the machine is suspended.
+interface SeededPage {
+	id: string;
+	startedAt: number;
+	suspendedMs: number;
+}
+
 /**
  * Sends the batches of one seeded student to the history service, as that student's browser would.
  *
  * It follows the revision and sequence the server expects, so a call only
- * says what was typed. `receivedAt` is when the server saw the batch.
+ * says what was typed. `receivedAt` is when the server saw the batch. With a
+ * `page`, each request carries the time axis of that page load; without one
+ * it is a batch from before the axis existed.
  */
 class SeededTyping {
 	text = "";
@@ -2357,6 +2370,7 @@ class SeededTyping {
 			attempt: string;
 		},
 		private readonly question: string,
+		private readonly page?: SeededPage,
 	) {}
 
 	/// Sends one batch of `edits` typed in `session`; `base` starts it from another text, as a rebase does.
@@ -2415,18 +2429,42 @@ class SeededTyping {
 		await this.type("overflow", receivedAt, [edit]);
 	}
 
+	/// Sends one batch of attempt events at `receivedAt`, as the page does beside the edits; needs a `page`.
+	async events(
+		receivedAt: Date,
+		batchId: string,
+		events: AttemptEventTuple[],
+	): Promise<void> {
+		await this.send(null, receivedAt, { version: 1, batchId, events });
+	}
+
 	private async send(
 		item: {
 			batch?: AnswerEditBatchInput;
 			gaps?: { reason: string; id: string }[];
-		},
+		} | null,
 		now: Date,
+		events?: unknown,
 	): Promise<void> {
+		const page = this.page;
 		await db.answerEdit.append(
 			{
 				...this.ref,
 				now,
-				fields: [{ question: this.question, field: "answer", ...item }],
+				fields: item
+					? [{ question: this.question, field: "answer", ...item }]
+					: [],
+				...(events ? { events } : {}),
+				...(page
+					? {
+							pageId: page.id,
+							sentPerfMs: Math.max(
+								0,
+								now.getTime() - page.startedAt - page.suspendedMs,
+							),
+							sentWallMs: now.getTime(),
+						}
+					: {}),
 			},
 			{ actor: this.student },
 		);
@@ -2494,6 +2532,8 @@ async function seedOpenQuiz(course: Course["id"], knuth: User): Promise<void> {
 			slug: "quiz-02",
 			type: "QUIZ",
 			status: "ONGOING",
+			blockCopy: true,
+			blockPaste: true,
 			title: "Quiz 2: recursion in practice",
 			description: "Recursion on lists and trees, written by hand.",
 			preamble: "Answers are saved as you go. Submit when you are done.",
@@ -2546,6 +2586,17 @@ async function seedOpenQuiz(course: Course["id"], knuth: User): Promise<void> {
 		},
 		data: { createdAt: new Date(Date.now() - 2 * 3_600_000) },
 	});
+	// The quiz blocks copying and pasting; knuth may paste (assistive technology).
+	await db.examException.create(
+		{
+			course,
+			exam: "quiz-02",
+			username: knuth.username,
+			allowPaste: true,
+			note: "Uses a screen reader that pastes to type",
+		},
+		FULL_ACCESS,
+	);
 }
 
 /**
@@ -2959,6 +3010,16 @@ async function seedGradingShowcase(
 	const finish = async (student: User) => {
 		await db.response.finish({ course, exam }, { actor: student });
 	};
+	/// The marker of `question` for `student` in this exam, as the exam page injects it.
+	const markerOf = async (student: User, question: string) => {
+		const [{ id: examId }, { id: questionId }] = await Promise.all([
+			prisma.exam.findFirstOrThrow({ where: { courseId: course, slug: exam } }),
+			prisma.questionRef.findFirstOrThrow({
+				where: { courseId: course, slug: question },
+			}),
+		]);
+		return copyMarker({ examId, questionId, username: student.username });
+	};
 	/// Sends an Elm answer and has the bot correct it with `verdicts`.
 	const sendElm = async (
 		student: User,
@@ -3018,7 +3079,12 @@ async function seedGradingShowcase(
 	// full one.
 	{
 		const ref = await attempt(hopper, 50);
-		const text = new SeededTyping(hopper, ref, essay);
+		const page = {
+			id: "page-hopper",
+			startedAt: ago(50).getTime(),
+			suspendedMs: 0,
+		};
+		const text = new SeededTyping(hopper, ref, essay, page);
 		const first = `Ah, ${CASO_BASE_TEXT.hopper}`;
 		await text.type("tab-1", ago(44), [
 			...typingEdits(1000, first.slice(0, 30), 0),
@@ -3043,9 +3109,29 @@ async function seedGradingShowcase(
 				kind: "delete",
 			},
 		]);
+		const at = (minutes: number) => minutes * 60_000;
+		await text.events(ago(44), "events-1", [
+			["load", 0],
+			["fullscreen-on", 800],
+			["resize", 1200, { width: 1366, height: 768 }],
+			["hidden", at(2)],
+			["visible", at(2) + 14_000],
+			["blur", at(3)],
+			["focus", at(3) + 5000],
+			[
+				"copy",
+				at(4),
+				{ question: js, source: "statement", length: 214, blocked: false },
+			],
+			["fullscreen-off", at(5)],
+			["fullscreen-on", at(5) + 6000],
+		]);
+		// The laptop slept for six minutes: the page clock stopped and the wall
+		// clock did not, which breaks the page in two segments.
+		page.suspendedMs = 6 * 60_000;
 		// The first line was typed before the page started recording, so the
 		// history starts from a text the blank answer does not hold.
-		const program = new SeededTyping(hopper, ref, js);
+		const program = new SeededTyping(hopper, ref, js, page);
 		const unseen = "// dobra o número lido\n";
 		const line = 'const n = Number(prompt("Number?"));';
 		await program.type(
@@ -3061,6 +3147,33 @@ async function seedGradingShowcase(
 			],
 			{ reason: "start", text: unseen },
 		);
+		// The answer ends with the marker of this question: it was copied from
+		// the statement into an assistant and the reply was pasted back.
+		const marker = await markerOf(hopper, js);
+		await program.type("tab-1", ago(27), [
+			{
+				position: program.text.length,
+				deleteCount: 0,
+				insertedText: `\n// resolução da questão ${marker}`,
+				startMs: 260_000,
+				durationMs: 90,
+				kind: "paste",
+			},
+		]);
+		await text.events(ago(26), "events-2", [
+			[
+				"paste",
+				at(14),
+				{ question: js, source: "other", length: 38, blocked: true },
+			],
+			[
+				"paste",
+				at(15),
+				{ question: js, source: "other", length: 41, blocked: false },
+			],
+			["offline", at(16)],
+			["online", at(16) + 9000],
+		]);
 		const saved = await put(hopper, {
 			[basics]: "base-case",
 			[five]: 120,
@@ -3118,7 +3231,12 @@ async function seedGradingShowcase(
 	// rebase and a final gap.
 	{
 		const ref = await attempt(hamilton, 55);
-		const text = new SeededTyping(hamilton, ref, essay);
+		const page = {
+			id: "page-hamilton",
+			startedAt: ago(55).getTime(),
+			suspendedMs: 0,
+		};
+		const text = new SeededTyping(hamilton, ref, essay, page);
 		const lost = "O caso base deveria ser `comprimento([_], 1)`.";
 		await text.type("tab-1", ago(48), typingEdits(1000, lost, 0));
 		await text.gap("input-lost", ago(42));
@@ -3129,12 +3247,31 @@ async function seedGradingShowcase(
 			typingEdits(500, ", mas assim a lista vazia nunca casa.", rebased.length),
 			{ reason: "rebase", text: rebased },
 		);
+		// The page tried to paste where the exam blocks it and the statement's
+		// warning ended up in the essay; the events stopped at the limit of the attempt.
+		const essayMarker = await markerOf(hamilton, essay);
+		await text.events(ago(47), "events-1", [
+			["load", 0],
+			["hidden", 60_000],
+			["visible", 95_000],
+			[
+				"paste",
+				100_000,
+				{ question: essay, source: "statement", length: 187, blocked: true },
+			],
+			["blur", 140_000],
+			["focus", 152_000],
+		]);
+		await prisma.answerEditHistory.updateMany({
+			where: { response: { publicId: ref.attempt } },
+			data: { eventsIncompleteAt: ago(20) },
+		});
 		const saved = await put(hamilton, {
 			[basics]: "tail-call",
 			[five]: 100,
 			// The order of the calls, not of the returns: matches no key, so it is pending.
 			[returns]: [...rightOrder].reverse(),
-			[essay]: CASO_BASE_TEXT.hamilton,
+			[essay]: `${CASO_BASE_TEXT.hamilton}\n\n${copyWarnings(essayMarker).end}`,
 			[js]: 'const n = Number(prompt("Number?"));\nconsole.log(doubled(n));',
 			[py]: "n = int(input())\nfor i in range(1, n + 1):\n    print(j)",
 			[prolog]: listing(
@@ -3162,7 +3299,8 @@ async function seedGradingShowcase(
 
 	// Liskov: a blank question, a pass that uses the item split further down,
 	// code that loops, prints too much and does not load, and a history that
-	// stopped at a limit.
+	// stopped at a limit. His batches have no time axis, as those saved before
+	// the page sent one.
 	{
 		const ref = await attempt(liskov, 45);
 		const text = new SeededTyping(liskov, ref, essay);
