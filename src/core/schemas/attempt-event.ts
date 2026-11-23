@@ -8,6 +8,9 @@
 import { z } from "zod";
 import { INT32_MAX } from "./answer-edit";
 
+/// Most events one event batch may carry; lives here, away from `@/core/constants`, because the page imports it.
+export const MAX_ATTEMPT_EVENTS_PER_BATCH = 500;
+
 /// A counter the database stores in an `Int` column.
 const counter = z.number().int().min(0).max(INT32_MAX);
 

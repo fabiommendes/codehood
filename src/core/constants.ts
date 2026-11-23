@@ -296,5 +296,4 @@ export const MAX_ATTEMPT_EVENTS = 20_000;
 /// Most bytes the event batches of one attempt may add up to.
 export const MAX_ATTEMPT_EVENT_BYTES = 1024 * 1024;
 
-/// Most events one event batch may carry.
-export const MAX_ATTEMPT_EVENTS_PER_BATCH = 500;
+export { MAX_ATTEMPT_EVENTS_PER_BATCH } from "./schemas/attempt-event";

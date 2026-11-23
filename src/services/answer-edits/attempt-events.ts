@@ -1,8 +1,8 @@
-import { MAX_ATTEMPT_EVENTS_PER_BATCH } from "@/core/constants";
-import type {
-	AttemptEventKind,
-	AttemptEventTuple,
-	ClipboardEventData,
+import {
+	type AttemptEventKind,
+	type AttemptEventTuple,
+	type ClipboardEventData,
+	MAX_ATTEMPT_EVENTS_PER_BATCH,
 } from "@/core/schemas/attempt-event";
 import type { CoordinatorScheduler } from "./coordinator";
 
