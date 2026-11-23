@@ -108,6 +108,10 @@ Campos novos no envelope de cada requisição de `append`
 
 Gravados em cada `AnswerEditBatch` e `AnswerEditGap` recebidos na requisição.
 
+Nota: `sentWallMs` chega no envelope como inteiro, mas é gravado como
+`clientSentAt DateTime?`, porque `Date.now()` (cerca de 1,8e12) não cabe em
+`Int`. `sentPerfMs` é gravado como `Int?`, arredondado pelo navegador.
+
 Conversão, calculada no servidor na leitura (lotes imutáveis, então o
 resultado é determinístico):
 

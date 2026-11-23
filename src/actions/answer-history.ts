@@ -49,6 +49,9 @@ export const answerHistory = {
 	send: defineAction({
 		input: attemptParams.extend({
 			fields: answerEditAppendRequest.shape.fields,
+			pageId: answerEditAppendRequest.shape.pageId,
+			sentPerfMs: answerEditAppendRequest.shape.sentPerfMs,
+			sentWallMs: answerEditAppendRequest.shape.sentWallMs,
 		}),
 		handler: withActionErrors(async (input, context) => {
 			const actor = requireUser(context);
@@ -57,6 +60,9 @@ export const answerHistory = {
 					...attemptRef(input),
 					// The service checks each item itself; the type only describes a well-formed one.
 					fields: input.fields as AnswerEditFieldInput[],
+					pageId: input.pageId,
+					sentPerfMs: input.sentPerfMs,
+					sentWallMs: input.sentWallMs,
 				},
 				{ actor },
 			);

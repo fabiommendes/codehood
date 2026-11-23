@@ -104,6 +104,13 @@ export function createActionTransport(options: {
 			const parsed = answerEditAppendResult.safeParse(
 				await call("send", {
 					attempt: request.attemptId,
+					...(request.pageId === undefined ? {} : { pageId: request.pageId }),
+					...(request.sentPerfMs === undefined
+						? {}
+						: { sentPerfMs: request.sentPerfMs }),
+					...(request.sentWallMs === undefined
+						? {}
+						: { sentWallMs: request.sentWallMs }),
 					fields: request.fields.map(({ questionId, field, batch, gaps }) => ({
 						question: questionId,
 						field,
@@ -149,6 +156,7 @@ export async function openAnswerEditSession(options: {
 	const coordinator = new AnswerEditCoordinator({
 		ownerId,
 		attemptId,
+		pageId: crypto.randomUUID(),
 		store,
 		transport,
 		scheduler: browserCoordinatorScheduler(),

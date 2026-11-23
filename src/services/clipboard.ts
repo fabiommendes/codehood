@@ -69,4 +69,3 @@ export function markerFinding(
 
 /// A line break followed by one or more blank lines; indentation of the next line is kept.
 const PARAGRAPH_BREAK = /\r?\n(?:[ \t]*\r?\n)+/;
-

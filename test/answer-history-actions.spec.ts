@@ -124,6 +124,49 @@ test("inspect and send work for the author, and inspect sees what send stored", 
 	});
 });
 
+test("send stores the page id and the two clock readings of the request on the batch", async ({
+	page,
+}) => {
+	const world = await makeWorld();
+	await logInAs(page, world.student);
+
+	const sent = await callOk(
+		page,
+		"answerHistory.send",
+		body(world, {
+			fields: [textItem(world)],
+			pageId: "page-A",
+			sentPerfMs: 12_346,
+			sentWallMs: 1.8e12,
+		}),
+	);
+
+	expect(sent.results[0]).toMatchObject({ kind: "accepted" });
+	const stored = await storedField(world);
+	expect(stored?.batches[0]).toMatchObject({
+		pageId: "page-A",
+		sentPerfMs: 12_346,
+		clientSentAt: new Date(1.8e12),
+	});
+});
+
+test("send with a page id of 65 characters is a bad request (400)", async ({
+	page,
+}) => {
+	const world = await makeWorld();
+	await logInAs(page, world.student);
+
+	const r = await call(
+		page,
+		"answerHistory.send",
+		body(world, { fields: [textItem(world)], pageId: "p".repeat(65) }),
+	);
+
+	expect(r.status).toBe(400);
+	expect(r.json.type).toBe("AstroActionInputError");
+	expect(await historyOf(world)).toBeNull();
+});
+
 test("an item that is not valid answers on its own and the others still run", async ({
 	page,
 }) => {

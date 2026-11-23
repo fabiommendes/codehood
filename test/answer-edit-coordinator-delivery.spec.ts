@@ -531,3 +531,88 @@ test.describe("answer edit coordinator delivery: independent acknowledgements", 
 		await h.coordinator.dispose();
 	});
 });
+
+test.describe("answer edit coordinator delivery: time axis of a request", () => {
+	/// A registered field whose page clock is `clock.perf`, and whose wall clock follows the scheduler.
+	async function onPage(pageId: string, clock: { perf: number }) {
+		const scheduler = new ManualScheduler();
+		const h = rig({
+			random: () => 0.5,
+			scheduler,
+			now: () => EPOCH + scheduler.elapsedMs,
+			monotonicNow: () => clock.perf,
+			pageId,
+		});
+		await h.coordinator.register(FIELD, h.monitor);
+		respond(h, async (request) => accepted(request));
+		return h;
+	}
+
+	test("every request carries the page id and the clocks read at its own send", async () => {
+		const clock = { perf: 20_100 };
+		const h = await onPage("page-A", clock);
+		h.append("one");
+		await h.coordinator.flush();
+		await h.scheduler.advance(7000);
+		clock.perf = 27_100;
+		h.append(" two");
+
+		await h.coordinator.flush();
+
+		expect(h.transport.requests).toHaveLength(2);
+		expect(requestAt(h, 0)).toMatchObject({
+			pageId: "page-A",
+			sentPerfMs: 20_100,
+			sentWallMs: EPOCH,
+		});
+		expect(requestAt(h, 1)).toMatchObject({
+			pageId: "page-A",
+			sentPerfMs: 27_100,
+			sentWallMs: EPOCH + 7000,
+		});
+		await h.coordinator.dispose();
+	});
+
+	test("a retry measures the clocks again instead of repeating the first send", async () => {
+		const clock = { perf: 20_100 };
+		const h = await onPage("page-A", clock);
+		let attempt = 0;
+		respond(h, async (request) => {
+			attempt++;
+			if (attempt === 1) throw new Error("Offline");
+			return accepted(request);
+		});
+		h.append("sent");
+		await h.coordinator.flush();
+		expect(h.transport.requests).toHaveLength(1);
+
+		clock.perf = 30_000;
+		await h.scheduler.advance(1000);
+
+		expect(h.transport.requests).toHaveLength(2);
+		expect(sentBatch(h, 1)).toEqual(sentBatch(h, 0));
+		expect(requestAt(h, 0)).toMatchObject({
+			pageId: "page-A",
+			sentPerfMs: 20_100,
+			sentWallMs: EPOCH,
+		});
+		expect(requestAt(h, 1)).toMatchObject({
+			pageId: "page-A",
+			sentPerfMs: 30_000,
+			sentWallMs: EPOCH + 1000,
+		});
+		await h.coordinator.dispose();
+	});
+
+	test("sentPerfMs is the rounded page clock, an integer the envelope accepts", async () => {
+		const clock = { perf: 12_345.678 };
+		const h = await onPage("page-A", clock);
+		h.append("x");
+
+		await h.coordinator.flush();
+
+		expect(requestAt(h, 0).sentPerfMs).toBe(12_346);
+		expect(Number.isInteger(requestAt(h, 0).sentPerfMs)).toBe(true);
+		await h.coordinator.dispose();
+	});
+});

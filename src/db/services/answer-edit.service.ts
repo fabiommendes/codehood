@@ -61,6 +61,12 @@ import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
 import { blankAnswerOf } from "@/services/answer-edits/blank";
+import {
+	buildServerClock,
+	type ClockEventRow,
+	clockSamplesOf,
+	type ServerClock,
+} from "@/services/answer-edits/clock";
 import type { EditTuple } from "@/services/answer-edits/codec";
 import {
 	batchContentHash,
@@ -203,7 +209,12 @@ export const makeAnswerEditService = defineService()(() => {
 			input: AnswerEditAppendInput,
 			opts: ServiceOptsWithoutTx,
 		): Promise<AnswerEditAppendResult> => {
-			const ctx = await loadContext(tx, input, opts);
+			const ctx = await loadContext(tx, input, opts, {
+				pageId: input.pageId ?? null,
+				sentPerfMs: input.sentPerfMs ?? null,
+				clientSentAt:
+					input.sentWallMs === undefined ? null : new Date(input.sentWallMs),
+			});
 			const results: AnswerEditFieldResult[] = [];
 			let processed = 0;
 
@@ -812,6 +823,15 @@ interface Context {
 	enabled: boolean;
 	window: ReturnType<typeof answerHistoryWindow>;
 	now: Date;
+	/// The time axis the request carries, stored with each batch and gap it brings.
+	axis: TimeAxis;
+}
+
+/// The three columns that tie a stored batch or gap to the request that brought it.
+interface TimeAxis {
+	pageId: string | null;
+	sentPerfMs: number | null;
+	clientSentAt: Date | null;
 }
 
 /// The result of an item before it gets the names of its field.
@@ -844,6 +864,7 @@ async function loadContext(
 	tx: PrismaTx,
 	ref: AnswerEditAttemptRef,
 	opts: ServiceOptsWithoutTx,
+	axis: TimeAxis = { pageId: null, sentPerfMs: null, clientSentAt: null },
 ): Promise<Context> {
 	const { actor } = opts;
 	const row =
@@ -874,6 +895,7 @@ async function loadContext(
 		examId: row.examId,
 		enabled: effectiveAnswerHistory(row.exam),
 		now,
+		axis,
 		window: answerHistoryWindow({
 			now,
 			accepting,
@@ -1411,6 +1433,7 @@ async function write(
 						reason: gap.reason,
 						clientId: gap.id ?? null,
 						receivedAt: ctx.now,
+						...ctx.axis,
 					})),
 			});
 		}
@@ -1455,6 +1478,7 @@ async function insertBatch(
 			gapBefore: lost,
 			lateMs: ctx.window.open ? ctx.window.lateMs : null,
 			receivedAt: ctx.now,
+			...ctx.axis,
 		},
 	});
 	await tx.answerEditField.update({
@@ -1480,4 +1504,45 @@ async function insertBatch(
 			lastSeq: input.firstSeq + count - 1,
 		},
 	};
+}
+
+/**
+ * The clock of an attempt: how the page clocks of its history map to the server's.
+ *
+ * Reads every batch and gap of the history and builds the clock from their
+ * arrival times; `events` are the rows of the telemetry batches, when the caller
+ * has them. Batches from before the time axis are read with their edits, the
+ * others without, since only the old ones need them.
+ */
+export async function serverClockOf(
+	tx: PrismaTx,
+	historyId: AnswerEditHistoryId,
+	events: readonly ClockEventRow[] = [],
+): Promise<ServerClock> {
+	const where = { field: { historyId } };
+	const axis = {
+		pageId: true,
+		sentPerfMs: true,
+		clientSentAt: true,
+		receivedAt: true,
+	} as const;
+	const [stamped, old, gaps] = await Promise.all([
+		tx.answerEditBatch.findMany({
+			where: { ...where, sentPerfMs: { not: null } },
+			select: { sessionId: true, timeOriginMs: true, ...axis },
+		}),
+		tx.answerEditBatch.findMany({
+			where: { ...where, sentPerfMs: null },
+			select: {
+				sessionId: true,
+				timeOriginMs: true,
+				edits: true,
+				...axis,
+			},
+		}),
+		tx.answerEditGap.findMany({ where, select: axis }),
+	]);
+	return buildServerClock(
+		clockSamplesOf({ batches: [...stamped, ...old], gaps, events }),
+	);
 }

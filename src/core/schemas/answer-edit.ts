@@ -20,6 +20,9 @@ export const MAX_ANSWER_EDIT_GAP_REASON = 200;
 /// Longest batch or session id, in characters.
 const MAX_ID_LENGTH = 200;
 
+/// Longest page id, in characters.
+export const MAX_PAGE_ID_LENGTH = 64;
+
 /// A counter the database stores in an `Int` column.
 const counter = z.number().int().min(0).max(INT32_MAX);
 
@@ -73,9 +76,16 @@ export const answerEditAttemptRequest = z.object({
  * The request of an append call as a client may send it. Items are checked one
  * by one by the service. Unknown keys, the clock override `now` among them,
  * are dropped.
+ *
+ * `pageId`, `sentPerfMs` and `sentWallMs` are the time axis of the request: the
+ * page load, its `performance.now()` and `Date.now()` at the send. Clients from
+ * before the time axis omit them.
  */
 export const answerEditAppendRequest = answerEditAttemptRequest.extend({
 	fields: z.array(z.unknown()).max(MAX_ANSWER_EDIT_ITEMS),
+	pageId: z.string().min(1).max(MAX_PAGE_ID_LENGTH).optional(),
+	sentPerfMs: counter.optional(),
+	sentWallMs: z.number().int().min(0).optional(),
 });
 
 /// What the service takes: the client request plus the clock override used by tests.
@@ -335,4 +345,8 @@ export interface AnswerEditAttemptRef {
 
 export interface AnswerEditAppendInput extends AnswerEditAttemptRef {
 	fields: AnswerEditFieldInput[];
+	/// The time axis of the request; see `answerEditAppendRequest`.
+	pageId?: string;
+	sentPerfMs?: number;
+	sentWallMs?: number;
 }

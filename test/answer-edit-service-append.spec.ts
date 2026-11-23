@@ -3,6 +3,7 @@
  * (RFC `dev/rfc/historico-de-edicao-de-respostas-abertas.md`).
  */
 import { expect, test } from "@playwright/test";
+import { InvalidData } from "@/core/error";
 import {
 	appendBatch,
 	collectBatch,
@@ -15,6 +16,7 @@ import {
 	receiptOf,
 	send,
 	sendBatch,
+	sendFrom,
 	snapshotRows,
 	storedField,
 	typeInto,
@@ -777,10 +779,13 @@ test.describe("R12: gaps", () => {
 		expect(gap?.reason).toBe("editor crashed");
 		expect(Object.keys(gap ?? {}).sort()).toEqual([
 			"clientId",
+			"clientSentAt",
 			"fieldId",
 			"id",
+			"pageId",
 			"reason",
 			"receivedAt",
+			"sentPerfMs",
 		]);
 		expect(gap?.receivedAt).toBeInstanceOf(Date);
 	});
@@ -944,4 +949,185 @@ test("fromMonitor keeps a monitor batch intact through the service", async () =>
 
 	expect(result.kind).toBe("accepted");
 	expect((await storedField(world))?.text).toBe("seed 🎉");
+});
+
+test.describe("R1, R5: the time axis of a request", () => {
+	const ENVELOPE = { pageId: "page-1", sentPerfMs: 12_345, sentWallMs: 1.8e12 };
+	const AXIS = {
+		pageId: "page-1",
+		sentPerfMs: 12_345,
+		clientSentAt: new Date(1.8e12),
+	};
+
+	test("every batch and gap of the request carries the three fields", async () => {
+		const world = await makeWorld();
+
+		await sendFrom(world, ENVELOPE, [
+			{
+				question: world.slugs.text,
+				field: "answer",
+				batch: appendBatch("", "prose"),
+				gaps: [{ reason: "storage lost", id: "gap-text" }],
+			},
+			{
+				question: world.slugs.code,
+				field: "answer",
+				gaps: [{ reason: "storage lost", id: "gap-code" }],
+			},
+		]);
+
+		const text = await storedField(world, world.slugs.text);
+		const code = await storedField(world, world.slugs.code);
+		expect(text?.batches).toHaveLength(1);
+		expect(text?.batches[0]).toMatchObject(AXIS);
+		expect(text?.gaps).toHaveLength(1);
+		expect(text?.gaps[0]).toMatchObject(AXIS);
+		expect(code?.gaps).toHaveLength(1);
+		expect(code?.gaps[0]).toMatchObject(AXIS);
+	});
+
+	test("a later request stores its own values, not the earlier ones", async () => {
+		const world = await makeWorld();
+		await sendFrom(world, ENVELOPE, [
+			{
+				question: world.slugs.text,
+				field: "answer",
+				batch: appendBatch("", "ab"),
+			},
+		]);
+
+		await sendFrom(
+			world,
+			{ pageId: "page-2", sentPerfMs: 99, sentWallMs: 1.8e12 + 5000 },
+			[
+				{
+					question: world.slugs.text,
+					field: "answer",
+					batch: appendBatch("ab", "c", {
+						baseRevision: 1,
+						firstSeq: 2,
+						batchId: "s:2",
+					}),
+				},
+			],
+		);
+
+		const stored = await storedField(world);
+		expect(stored?.batches[0]).toMatchObject(AXIS);
+		expect(stored?.batches[1]).toMatchObject({
+			pageId: "page-2",
+			sentPerfMs: 99,
+			clientSentAt: new Date(1.8e12 + 5000),
+		});
+	});
+
+	test("an envelope of an old client is accepted and the fields stay null", async () => {
+		const world = await makeWorld();
+
+		const { results } = await sendFrom(world, {}, [
+			{
+				question: world.slugs.text,
+				field: "answer",
+				batch: appendBatch("", "old"),
+				gaps: [{ reason: "storage lost", id: "gap-old" }],
+			},
+		]);
+
+		expect(results[0]?.kind).toBe("accepted");
+		const stored = await storedField(world);
+		const empty = { pageId: null, sentPerfMs: null, clientSentAt: null };
+		expect(stored?.batches[0]).toMatchObject(empty);
+		expect(stored?.gaps[0]).toMatchObject(empty);
+	});
+
+	test("a retry of a stored batch under another envelope gets the same receipt and keeps the first send", async () => {
+		const world = await makeWorld();
+		const batch = appendBatch("", "abc");
+		const first = (
+			await sendFrom(world, ENVELOPE, [
+				{ question: world.slugs.text, field: "answer", batch },
+			])
+		).results[0];
+
+		const second = (
+			await sendFrom(
+				world,
+				{ pageId: "page-2", sentPerfMs: 700, sentWallMs: 1.8e12 + 9000 },
+				[{ question: world.slugs.text, field: "answer", batch }],
+			)
+		).results[0];
+
+		expect(second?.kind).toBe("accepted");
+		expect(second && receiptOf(second)).toEqual(first && receiptOf(first));
+		const stored = await storedField(world);
+		expect(stored?.batches).toHaveLength(1);
+		expect(stored?.batches[0]).toMatchObject(AXIS);
+	});
+
+	test("a retried gap marker is stored once, with the first send", async () => {
+		const world = await makeWorld();
+		const item = {
+			question: world.slugs.text,
+			field: "answer",
+			gaps: [{ reason: "storage lost", id: "gap-1" }],
+		};
+		await sendFrom(world, ENVELOPE, [item]);
+
+		await sendFrom(
+			world,
+			{ pageId: "page-2", sentPerfMs: 700, sentWallMs: 1.8e12 + 9000 },
+			[item],
+		);
+
+		const stored = await storedField(world);
+		expect(stored?.gaps).toHaveLength(1);
+		expect(stored?.gaps[0]).toMatchObject(AXIS);
+	});
+
+	test("a pageId of 64 characters is accepted, one of 65 is refused", async () => {
+		const world = await makeWorld();
+		const item = {
+			question: world.slugs.text,
+			field: "answer",
+			batch: appendBatch("", "a"),
+		};
+
+		const ok = await sendFrom(world, { ...ENVELOPE, pageId: "p".repeat(64) }, [
+			item,
+		]);
+		expect(ok.results[0]?.kind).toBe("accepted");
+		await expect(
+			sendFrom(world, { ...ENVELOPE, pageId: "p".repeat(65) }, [item]),
+		).rejects.toBeInstanceOf(InvalidData);
+	});
+
+	test("a pageId that is empty is refused", async () => {
+		const world = await makeWorld();
+
+		await expect(
+			sendFrom(world, { ...ENVELOPE, pageId: "" }, []),
+		).rejects.toBeInstanceOf(InvalidData);
+	});
+
+	test("a negative sentWallMs and a fractional sentPerfMs are refused", async () => {
+		const world = await makeWorld();
+
+		await expect(
+			sendFrom(world, { ...ENVELOPE, sentWallMs: -1 }, []),
+		).rejects.toBeInstanceOf(InvalidData);
+		await expect(
+			sendFrom(world, { ...ENVELOPE, sentPerfMs: 1.5 }, []),
+		).rejects.toBeInstanceOf(InvalidData);
+		await expect(
+			sendFrom(world, { ...ENVELOPE, sentPerfMs: -1 }, []),
+		).rejects.toBeInstanceOf(InvalidData);
+	});
+
+	test("a sentWallMs of zero is accepted", async () => {
+		const world = await makeWorld();
+
+		await expect(
+			sendFrom(world, { ...ENVELOPE, sentWallMs: 0 }, []),
+		).resolves.toMatchObject({ enabled: true });
+	});
 });

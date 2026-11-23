@@ -214,6 +214,26 @@ export function send(
 	);
 }
 
+/// The request-level fields of the time axis, as a browser sends them.
+export interface Envelope {
+	pageId?: string;
+	sentPerfMs?: number;
+	sentWallMs?: number;
+}
+
+/// Sends `fields` as the student of `world`, with `envelope` beside them.
+export function sendFrom(
+	world: World,
+	envelope: Envelope,
+	fields: AnswerEditFieldInput[],
+	now?: Date,
+): Promise<AnswerEditAppendResult> {
+	return db.answerEdit.append(
+		{ ...ref(world, now), ...envelope, fields },
+		{ actor: world.student },
+	);
+}
+
 /// Sends one batch of the text essay and returns the lone result.
 export async function sendBatch(
 	world: World,

@@ -1680,6 +1680,13 @@ model AnswerEditBatch {
   lateMs     Int?
   receivedAt DateTime @default(now())
 
+  /// Id the browser generated once per load of the exam page; null for data from before the time axis.
+  pageId       String?
+  /// The page clock (`performance.now()`, ms) when the request was sent.
+  sentPerfMs   Int?
+  /// The student's wall clock when the request was sent; for comparison only.
+  clientSentAt DateTime?
+
   @@unique([fieldId, revision])
   @@unique([fieldId, batchId])
 }
@@ -1693,6 +1700,12 @@ model AnswerEditGap {
   /// Id the browser gave the marker, so a retried item does not store it twice.
   clientId   String?
   receivedAt DateTime        @default(now())
+  /// Id the browser generated once per load of the exam page; null for data from before the time axis.
+  pageId       String?
+  /// The page clock (`performance.now()`, ms) when the request was sent.
+  sentPerfMs   Int?
+  /// The student's wall clock when the request was sent; for comparison only.
+  clientSentAt DateTime?
 
   @@unique([fieldId, clientId])
   @@index([fieldId])

@@ -125,6 +125,30 @@ test.describe("send", () => {
 		]);
 	});
 
+	test("the page id and the two clock readings of the request reach the action input", async () => {
+		const batch = firstBatch("hello");
+		const { transport, sends } = make();
+
+		await transport.send({
+			attemptId: ATTEMPT,
+			fields: [{ questionId: "essay-1", field: "answer", batch }],
+			pageId: "page-A",
+			sentPerfMs: 12_346,
+			sentWallMs: 1_800_000_000_000,
+		});
+
+		expect(sends).toEqual([
+			{
+				...EXAM,
+				attempt: ATTEMPT,
+				pageId: "page-A",
+				sentPerfMs: 12_346,
+				sentWallMs: 1_800_000_000_000,
+				fields: [{ question: "essay-1", field: "answer", batch }],
+			},
+		]);
+	});
+
 	test("a batch keeps the base the monitor attached to it", async () => {
 		const batch = firstBatch("hello");
 		expect(batch.base).toEqual({ reason: "start", text: "" });

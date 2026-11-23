@@ -53,6 +53,10 @@ export interface AttemptTransport {
 	send(request: {
 		readonly attemptId: string;
 		readonly fields: readonly FieldBatch[];
+		/// The time axis of the request: the page load and its two clocks at the send.
+		readonly pageId?: string;
+		readonly sentPerfMs?: number;
+		readonly sentWallMs?: number;
 	}): Promise<readonly FieldResult[]>;
 }
 export interface CoordinatorScheduler {
@@ -72,6 +76,8 @@ export interface FieldRecovery {
 export interface CoordinatorOptions {
 	readonly ownerId: string;
 	readonly attemptId: string;
+	/// Identifies this load of the exam page in every request; callers from before the time axis omit it.
+	readonly pageId?: string;
 	/// The injected stores must be bound exclusively to ownerId.
 	readonly store: EditStore;
 	readonly transport: AttemptTransport;
@@ -697,6 +703,11 @@ export class AnswerEditCoordinator {
 		try {
 			const results = await this.options.transport.send({
 				attemptId: this.options.attemptId,
+				...(this.options.pageId === undefined
+					? {}
+					: { pageId: this.options.pageId }),
+				sentPerfMs: Math.round(this.options.monotonicNow()),
+				sentWallMs: this.options.now(),
 				fields: sendable.map(({ entry, batch, gaps }) => ({
 					...entry.field,
 					...(batch ? { batch } : {}),
