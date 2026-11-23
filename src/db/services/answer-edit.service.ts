@@ -66,6 +66,7 @@ import {
 	type ClockEventRow,
 	clockSamplesOf,
 	type ServerClock,
+	toServerTime,
 } from "@/services/answer-edits/clock";
 import type { EditTuple } from "@/services/answer-edits/codec";
 import {
@@ -460,6 +461,7 @@ export const makeAnswerEditService = defineService()(() => {
 				tx.answerEditHistory.findUnique({
 					where: { responseId: attempt.id },
 					select: {
+						id: true,
 						incompleteAt: true,
 						fields: {
 							where: { questionId: question.id, field: "answer" },
@@ -481,11 +483,17 @@ export const makeAnswerEditService = defineService()(() => {
 										baseText: true,
 										gapBefore: true,
 										byteCount: true,
+										pageId: true,
 									},
 								},
 								gaps: {
 									orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
-									select: { reason: true, receivedAt: true },
+									select: {
+										reason: true,
+										receivedAt: true,
+										pageId: true,
+										sentPerfMs: true,
+									},
 								},
 							},
 						},
@@ -498,6 +506,9 @@ export const makeAnswerEditService = defineService()(() => {
 				}),
 			]);
 			const field = stored?.fields[0] ?? null;
+			const clock: ServerClock = stored
+				? await serverClockOf(tx, stored.id as AnswerEditHistoryId)
+				: { version: 1, segments: [] };
 			const batches = field?.batches ?? [];
 			const incomplete = Boolean(stored?.incompleteAt || field?.incompleteAt);
 
@@ -526,11 +537,17 @@ export const makeAnswerEditService = defineService()(() => {
 				blankText: question.blankText,
 				answerText:
 					typeof submission?.payload === "string" ? submission.payload : null,
-				batches: batches.map(({ byteCount: _, ...batch }) => ({
+				batches: batches.map(({ byteCount: _, pageId, ...batch }) => ({
 					...batch,
+					clockKey: pageId ?? batch.sessionId,
 					baseReason: batch.baseReason as "start" | "rebase" | null,
 				})),
-				markers: field?.gaps ?? [],
+				markers: (field?.gaps ?? []).map((gap) => ({
+					reason: gap.reason,
+					receivedAt: gap.receivedAt,
+					serverMs: markerServerMs(clock, gap),
+				})),
+				clock: { version: clock.version, segments: [...clock.segments] },
 			};
 		},
 	});
@@ -1504,6 +1521,18 @@ async function insertBatch(
 			lastSeq: input.firstSeq + count - 1,
 		},
 	};
+}
+
+/// When the page sent a gap marker, on the server clock; its arrival when it has no time axis.
+function markerServerMs(
+	clock: ServerClock,
+	gap: { receivedAt: Date; pageId: string | null; sentPerfMs: number | null },
+): number {
+	const sent =
+		gap.pageId === null || gap.sentPerfMs === null
+			? null
+			: toServerTime(clock, gap.pageId, gap.sentPerfMs);
+	return sent?.serverMs ?? gap.receivedAt.getTime();
 }
 
 /**

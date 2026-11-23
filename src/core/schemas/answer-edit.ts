@@ -324,12 +324,36 @@ export const answerEditHistoryResult = z.object({
 			/// `EditTuple[]` as stored, not validated here: decoding checks it.
 			edits: z.unknown(),
 			receivedAt: z.date(),
+			/// The key of the batch's page clock in `clock`: its page load, or its session for batches from before the time axis.
+			clockKey: z.string(),
 			baseReason: z.enum(["start", "rebase"]).nullable(),
 			baseText: z.string().nullable(),
 			gapBefore: z.string().nullable(),
 		}),
 	),
-	markers: z.array(z.object({ reason: z.string(), receivedAt: z.date() })),
+	markers: z.array(
+		z.object({
+			reason: z.string(),
+			receivedAt: z.date(),
+			/// When the page sent it on the server clock; its arrival when it has no time axis.
+			serverMs: z.number(),
+		}),
+	),
+	/// The server clock of the whole attempt; convert page times with `toServerTime`.
+	clock: z.object({
+		version: z.literal(1),
+		segments: z.array(
+			z.object({
+				key: z.string(),
+				fromPerfMs: z.number(),
+				toPerfMs: z.number(),
+				offsetMs: z.number(),
+				precision: z.enum(["exact", "approximate"]),
+				maxErrorMs: z.number(),
+				clientSkewMs: z.number().nullable(),
+			}),
+		),
+	}),
 });
 
 export type AnswerEditHistoryResult = z.infer<typeof answerEditHistoryResult>;

@@ -6,6 +6,7 @@
  *
  * Only the tuples and the text lengths are read; nothing is replayed.
  */
+import { type ServerClock, toServerTime } from "./clock";
 import {
 	type AnswerEdit,
 	decodeEdits,
@@ -29,6 +30,8 @@ export const WIPE_MIN_UNITS = 200;
 export interface SegmentBatch {
 	revision: number;
 	sessionId: string;
+	/// The key of the batch's page clock in the server clock; the session when absent.
+	clockKey?: string;
 	timeOriginMs: number;
 	/// `EditTuple[]` as stored; decoding validates it.
 	edits: unknown;
@@ -53,6 +56,17 @@ export interface ServerTime {
 
 /// Converts a time on the page's clock, in the batch that holds it, to the server's clock.
 export type TimeOf = (batch: SegmentBatch, perfMs: number) => ServerTime | null;
+
+/**
+ * Reads the page times of a batch through the server clock of its attempt.
+ *
+ * @example
+ * segmentAnswerEdits({ ...history, timeOf: timeOfClock(history.clock) });
+ */
+export function timeOfClock(clock: ServerClock): TimeOf {
+	return (batch, perfMs) =>
+		toServerTime(clock, batch.clockKey ?? batch.sessionId, perfMs);
+}
 
 /// Why a segment deserves a look, each from a rule of this module.
 export type AttentionCode = "paste" | "wipe" | "large-insertion" | "gap";

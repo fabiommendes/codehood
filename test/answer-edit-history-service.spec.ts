@@ -10,7 +10,11 @@ import { NotAllowed, NotFound } from "@/core/error";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedUserFactory } from "@/fixtures/user.factory";
-import { segmentAnswerEdits } from "@/services/answer-edits/segments";
+import { toServerTime } from "@/services/answer-edits/clock";
+import {
+	segmentAnswerEdits,
+	timeOfClock,
+} from "@/services/answer-edits/segments";
 import {
 	GAPPED_AT,
 	makeWorld,
@@ -120,7 +124,11 @@ test.describe("what is read", () => {
 		const result = await historyOf(world);
 
 		expect(result.markers).toEqual([
-			{ reason: "input-lost", receivedAt: GAPPED_AT.marker },
+			{
+				reason: "input-lost",
+				receivedAt: GAPPED_AT.marker,
+				serverMs: GAPPED_AT.marker.getTime(),
+			},
 		]);
 		expect(result.batches[1]).toMatchObject({
 			baseReason: "rebase",
@@ -169,6 +177,71 @@ test.describe("what is read", () => {
 		});
 		expect(result.author).toBe(other.student.username);
 		expect(result.state).toBe("none");
+	});
+});
+
+test.describe("the server clock", () => {
+	test("old batches map to the server clock approximately, keyed by session", async () => {
+		const world = await makeWorld();
+		await seedNormalHistory(world);
+		const result = await historyOf(world);
+		expect(result.batches.map((b) => b.clockKey)).toEqual(["s1", "s1"]);
+		expect(result.clock.segments).toHaveLength(1);
+		expect(result.clock.segments[0]).toMatchObject({
+			key: "s1",
+			precision: "approximate",
+		});
+	});
+
+	test("stamped batches map exactly, keyed by page, and the markers get a server time", async () => {
+		const world = await makeWorld();
+		await seedGappedHistory(world);
+		const field = await storedField(world, world.slugs.text);
+		// The page sent the first batch at its clock 5000 and the server saw it at GAPPED_AT.typed.
+		await prisma.answerEditBatch.updateMany({
+			where: { fieldId: field?.id, batchId: "gap-1" },
+			data: { pageId: "p1", sentPerfMs: 5000 },
+		});
+		await prisma.answerEditGap.updateMany({
+			where: { fieldId: field?.id },
+			data: { pageId: "p1", sentPerfMs: 65_000 },
+		});
+
+		const result = await historyOf(world);
+
+		expect(result.batches[0]?.clockKey).toBe("p1");
+		const offset = GAPPED_AT.typed.getTime() - 5000;
+		expect(toServerTime(result.clock, "p1", 5000)).toMatchObject({
+			serverMs: GAPPED_AT.typed.getTime(),
+			precision: "exact",
+		});
+		// The marker reached the server later than the offset predicts, so the offset stays.
+		expect(result.markers[0]?.serverMs).toBe(offset + 65_000);
+	});
+
+	test("a marker with no time axis keeps its arrival as its server time", async () => {
+		const world = await makeWorld();
+		await seedGappedHistory(world);
+		const result = await historyOf(world);
+		expect(result.markers[0]?.serverMs).toBe(GAPPED_AT.marker.getTime());
+	});
+
+	test("the segments read their times through the clock", async () => {
+		const world = await makeWorld();
+		await seedGappedHistory(world);
+		const field = await storedField(world, world.slugs.text);
+		await prisma.answerEditBatch.updateMany({
+			where: { fieldId: field?.id, batchId: "gap-1" },
+			data: { pageId: "p1", sentPerfMs: 5000 },
+		});
+		const result = await historyOf(world);
+		const [first] = segmentAnswerEdits({
+			...result,
+			anchorText: result.field?.text ?? null,
+			incomplete: false,
+			timeOf: timeOfClock(result.clock),
+		}).segments;
+		expect(first?.type === "edits" && first.start?.precision).toBe("exact");
 	});
 });
 
