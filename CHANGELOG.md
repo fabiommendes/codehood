@@ -17,8 +17,18 @@
 - O backup diário copia também `resources`, `repositories` e `autosaves`
   (repositório `deploy/`). Rode `setup.yml` antes do deploy para criar
   `AUTOSAVE_ROOT`.
+- O resumo do histórico de edição aponta como lacuna a resposta que já tinha
+  texto quando o registro começou (digitado ou colado antes de o monitor
+  carregar). Antes, esse caso aparecia como histórico completo.
+- `db.answerEdit.history` lê o histórico inteiro de uma resposta, para o
+  replay; `segmentAnswerEdits` o agrupa em trechos, e o resumo sai dos mesmos
+  trechos.
 
 ### Fixed
+
+- O monitor de edição nunca gravava os intervalos entre teclas (`timing`
+  sempre nulo): o adaptador da página não registrava a entrada antes da
+  mudança. As provas aplicadas até aqui não têm esse dado.
 
 - A página de notas da turma levava 13 a 17 s em produção (turma com 800
   tentativas e 7 mil passes de correção), com o servidor travado nesse tempo.

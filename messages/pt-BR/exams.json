@@ -325,6 +325,7 @@
 	"exams_edits_gaps": "Lacunas",
 	"exams_edits_gap_marker": "O navegador parou de registrar ({reason}), recebida {when}",
 	"exams_edits_gap_rebase": "O texto mudou fora do registro: {removed} removidos, {inserted} inseridos, recebida {when}",
+	"exams_edits_gap_start": "A resposta já tinha texto quando o registro começou: {inserted} inseridos, {removed} removidos em relação à resposta em branco",
 	"exams_edits_gap_final": "A resposta salva difere do último texto registrado: {removed} removidos, {inserted} inseridos",
 	"exams_edits_hours": "{hours} h {minutes} min",
 	"exams_edits_minutes": "{minutes} min {seconds} s",

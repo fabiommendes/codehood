@@ -442,6 +442,19 @@ test.describe("R34: gaps", () => {
 		expect(summary.gaps).toEqual([]);
 	});
 
+	test("a first batch that starts from text other than the blank answer is a start gap", () => {
+		const summary = summarize({
+			batches: [
+				batch([edit(0, 1, "typing")], {
+					baseReason: "start",
+					baseText: "pasted before recording",
+				}),
+			],
+			blankText: "",
+		});
+		expect(summary.gaps).toEqual([{ type: "start", removed: 0, inserted: 23 }]);
+	});
+
 	test("an empty gapBefore is a gap, unlike a missing one", () => {
 		const summary = summarize({
 			batches: [

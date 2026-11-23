@@ -3013,8 +3013,9 @@ async function seedGradingShowcase(
 	const definition = CASO_BASE_TEXT.liskov;
 
 	// Hopper: everything answered. The essay is typed, pasted into and trimmed,
-	// the rubric grades it, the JavaScript is graded by hand, and Elm went from
-	// a partial send to a full one.
+	// the rubric grades it, the JavaScript is graded by hand and its history
+	// starts from text it did not see, and Elm went from a partial send to a
+	// full one.
 	{
 		const ref = await attempt(hopper, 50);
 		const text = new SeededTyping(hopper, ref, essay);
@@ -3042,12 +3043,24 @@ async function seedGradingShowcase(
 				kind: "delete",
 			},
 		]);
+		// The first line was typed before the page started recording, so the
+		// history starts from a text the blank answer does not hold.
 		const program = new SeededTyping(hopper, ref, js);
+		const unseen = "// dobra o número lido\n";
 		const line = 'const n = Number(prompt("Number?"));';
-		await program.type("tab-1", ago(30), [
-			...typingEdits(200_000, line, 0),
-			...typingEdits(215_000, "\nconsole.log(n * 2);", line.length),
-		]);
+		await program.type(
+			"tab-1",
+			ago(30),
+			[
+				...typingEdits(200_000, line, unseen.length),
+				...typingEdits(
+					215_000,
+					"\nconsole.log(n * 2);",
+					unseen.length + line.length,
+				),
+			],
+			{ reason: "start", text: unseen },
+		);
 		const saved = await put(hopper, {
 			[basics]: "base-case",
 			[five]: 120,

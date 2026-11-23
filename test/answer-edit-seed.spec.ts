@@ -118,6 +118,15 @@ test("R36: some attempt has a gap by marker", async () => {
 	expect(found.length).toBeGreaterThan(0);
 });
 
+test("some attempt has a history that starts from text it did not see", async () => {
+	const found = (await allSummaries()).filter(({ summary }) =>
+		summary.questions.some(({ summary: s }) =>
+			s.gaps.some((gap) => gap.type === "start"),
+		),
+	);
+	expect(found.length).toBeGreaterThan(0);
+});
+
 test("R36: some attempt has an incomplete history", async () => {
 	const found = (await allSummaries()).filter(({ summary }) =>
 		summary.questions.some(({ summary: s }) => s.state === "incomplete"),

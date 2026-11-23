@@ -28,6 +28,8 @@ import {
 	type AnswerEditClosedReason,
 	type AnswerEditConflictReason,
 	type AnswerEditFieldResult,
+	type AnswerEditHistoryRef,
+	type AnswerEditHistoryResult,
 	type AnswerEditInspectResult,
 	type AnswerEditReceipt,
 	type AnswerEditServerField,
@@ -38,6 +40,8 @@ import {
 	answerEditAttemptArgs,
 	answerEditBatchInput,
 	answerEditGapInput,
+	answerEditHistoryArgs,
+	answerEditHistoryResult,
 	answerEditInspectResult,
 	answerEditItemEnvelope,
 	answerEditSummaryArgs,
@@ -56,6 +60,7 @@ import type { CourseRef } from "@/core/schemas/course";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
+import { blankAnswerOf } from "@/services/answer-edits/blank";
 import type { EditTuple } from "@/services/answer-edits/codec";
 import {
 	batchContentHash,
@@ -317,7 +322,7 @@ export const makeAnswerEditService = defineService()(() => {
 			return {
 				enabled: effectiveAnswerHistory(exam),
 				incomplete: Boolean(history?.incompleteAt),
-				questions: questions.map(({ id, slug }) => {
+				questions: questions.map(({ id, slug, blankText }) => {
 					const row = fields.get(id);
 					return {
 						question: slug,
@@ -328,6 +333,7 @@ export const makeAnswerEditService = defineService()(() => {
 								baseReason: batch.baseReason as "start" | "rebase" | null,
 							})),
 							markers: row?.gaps ?? [],
+							blankText,
 							anchorText: row?.text ?? null,
 							answerText: answers.get(id) ?? null,
 							incomplete: Boolean(history?.incompleteAt || row?.incompleteAt),
@@ -392,7 +398,133 @@ export const makeAnswerEditService = defineService()(() => {
 		},
 	});
 
-	return { inspect, append, summary, stats };
+	/**
+	 * Reads the whole stored history of one answer, for the replay of whoever grades it.
+	 *
+	 * The attempt is the one named by its public id, so every attempt of a
+	 * practice exam is reachable. The edits leave as stored, without
+	 * validation: the reader decodes them. Writes nothing and logs the read.
+	 *
+	 * @throws {@link NotFound} If the exam, the attempt at it, or a followed question of that slug does not exist.
+	 * @throws {@link NotAllowed} If the actor does not grade the course.
+	 */
+	const history = op({
+		transaction: false,
+		args: [answerEditHistoryArgs],
+		returns: answerEditHistoryResult,
+		run: async (
+			tx: PrismaTx,
+			input: AnswerEditHistoryRef,
+			opts: ServiceOptsWithoutTx,
+		): Promise<AnswerEditHistoryResult> => {
+			const started = performance.now();
+			const exam = await tx.exam.findFirst({
+				where: { slug: input.exam, course: courseRefMatch(input.course) },
+				select: {
+					id: true,
+					course: {
+						select: {
+							instructor: { select: { username: true } },
+							enrollments: enrollmentsOf(opts.actor),
+						},
+					},
+				},
+			});
+			if (!exam) throw new NotFound("exam");
+			const attempt = await tx.response.findFirst({
+				where: { examId: exam.id, publicId: input.attempt },
+				select: { id: true, author: { select: { username: true } } },
+			});
+			if (!attempt) throw new NotFound("attempt");
+			ensurePerm(opts.actor, "response.read-edits", {
+				author: { username: attempt.author.username },
+				course: exam.course,
+			});
+			const question = (await followedQuestions(tx, exam.id)).find(
+				(q) => q.slug === input.question,
+			);
+			if (!question) throw new NotFound("question");
+
+			const [stored, submission] = await Promise.all([
+				tx.answerEditHistory.findUnique({
+					where: { responseId: attempt.id },
+					select: {
+						incompleteAt: true,
+						fields: {
+							where: { questionId: question.id, field: "answer" },
+							select: {
+								text: true,
+								revision: true,
+								incompleteAt: true,
+								batches: {
+									orderBy: { revision: "asc" },
+									select: {
+										batchId: true,
+										revision: true,
+										sessionId: true,
+										timeOriginMs: true,
+										version: true,
+										edits: true,
+										receivedAt: true,
+										baseReason: true,
+										baseText: true,
+										gapBefore: true,
+										byteCount: true,
+									},
+								},
+								gaps: {
+									orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
+									select: { reason: true, receivedAt: true },
+								},
+							},
+						},
+					},
+				}),
+				tx.submission.findFirst({
+					where: { responseId: attempt.id, questionId: question.id },
+					orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+					select: { payload: true },
+				}),
+			]);
+			const field = stored?.fields[0] ?? null;
+			const batches = field?.batches ?? [];
+			const incomplete = Boolean(stored?.incompleteAt || field?.incompleteAt);
+
+			logEvent("answer-history.read", {
+				actor: opts.actor === SYSTEM ? "system" : opts.actor.username,
+				attempt: input.attempt,
+				question: input.question,
+				batches: batches.length,
+				bytes: batches.reduce((sum, batch) => sum + batch.byteCount, 0),
+				ms: Math.round(performance.now() - started),
+			});
+
+			return {
+				question: question.slug,
+				author: attempt.author.username,
+				state: incomplete
+					? "incomplete"
+					: batches.length > 0
+						? "complete"
+						: "none",
+				field: field && {
+					text: field.text,
+					revision: field.revision,
+					incompleteAt: field.incompleteAt,
+				},
+				blankText: question.blankText,
+				answerText:
+					typeof submission?.payload === "string" ? submission.payload : null,
+				batches: batches.map(({ byteCount: _, ...batch }) => ({
+					...batch,
+					baseReason: batch.baseReason as "start" | "rebase" | null,
+				})),
+				markers: field?.gaps ?? [],
+			};
+		},
+	});
+
+	return { inspect, append, summary, stats, history };
 });
 
 // Measuring the history ---------------------------------------------------
@@ -836,14 +968,25 @@ async function questionTypeOf(
 		questionRef: { id: QuestionRefId; latestId: number | null };
 	},
 ): Promise<string | undefined> {
+	const payload = await publicPayloadOf(tx, row);
+	return typeof payload?.type === "string" ? payload.type : undefined;
+}
+
+/// The public payload of the version of a question the exam pins, or `null` when it has none.
+async function publicPayloadOf(
+	tx: PrismaTx,
+	row: {
+		version: string | null;
+		questionRef: { id: QuestionRefId; latestId: number | null };
+	},
+): Promise<{ type?: unknown; template?: unknown } | null> {
 	const { id, latestId } = row.questionRef;
 	const version = await unsafePinnedDocument(
 		tx,
 		{ id, latestId, version: row.version },
 		{ publicPayload: true },
 	);
-	const payload = version?.publicPayload as { type?: unknown } | null;
-	return typeof payload?.type === "string" ? payload.type : undefined;
+	return (version?.publicPayload as { type?: unknown } | null) ?? null;
 }
 
 /// The ref id of the question `slug` when the exam carries it and its `field` has a history, otherwise `null`.
@@ -869,7 +1012,7 @@ async function trackedQuestion(
 async function followedQuestions(
 	tx: PrismaTx,
 	examId: number,
-): Promise<{ id: QuestionRefId; slug: string }[]> {
+): Promise<{ id: QuestionRefId; slug: string; blankText: string }[]> {
 	const rows = await tx.questionsForExam.findMany({
 		where: { examId },
 		orderBy: { position: "asc" },
@@ -878,10 +1021,16 @@ async function followedQuestions(
 			questionRef: { select: { id: true, latestId: true, slug: true } },
 		},
 	});
-	const followed: { id: QuestionRefId; slug: string }[] = [];
+	const followed: { id: QuestionRefId; slug: string; blankText: string }[] = [];
 	for (const row of rows) {
-		if (isHistoryField(await questionTypeOf(tx, row), "answer")) {
-			followed.push({ id: row.questionRef.id, slug: row.questionRef.slug });
+		const payload = await publicPayloadOf(tx, row);
+		const type = typeof payload?.type === "string" ? payload.type : undefined;
+		if (isHistoryField(type, "answer")) {
+			followed.push({
+				id: row.questionRef.id,
+				slug: row.questionRef.slug,
+				blankText: blankAnswerOf(payload ?? {}),
+			});
 		}
 	}
 	return followed;

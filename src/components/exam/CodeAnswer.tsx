@@ -4,7 +4,7 @@
  */
 
 import type { LanguageId } from "@codehood/runner/protocol";
-import { firstFencedCode, type PublicCodeQuestion } from "mdq";
+import type { PublicCodeQuestion } from "mdq";
 import { Markdown } from "mdq/solid";
 import {
 	createMemo,
@@ -23,6 +23,7 @@ import {
 } from "@/components/question/AttachmentList";
 import { m } from "@/i18n";
 import { languageLabel } from "@/runner/languages";
+import { blankAnswerOf } from "@/services/answer-edits/blank";
 import type { PretestSource } from "@/utils/pretest-sources";
 import { AnsiText } from "../runner/AnsiText";
 import EditorWindow from "../runner/EditorWindow";
@@ -71,7 +72,7 @@ export interface CodeAnswerProps {
 
 /** The code the editor of `question` starts with while there is no answer: the first fenced block of its `template`, or nothing. */
 export function codeTemplateOf(question: PublicCodeQuestion): string {
-	return question.template ? (firstFencedCode(question.template) ?? "") : "";
+	return blankAnswerOf(question);
 }
 
 /// The last pretest run, as the component shows it.

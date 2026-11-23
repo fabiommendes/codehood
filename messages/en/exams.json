@@ -325,6 +325,7 @@
 	"exams_edits_gaps": "Gaps",
 	"exams_edits_gap_marker": "The browser stopped recording ({reason}), received {when}",
 	"exams_edits_gap_rebase": "The text changed outside the recording: {removed} removed, {inserted} added, received {when}",
+	"exams_edits_gap_start": "The answer already had text when recording began: {inserted} added, {removed} removed from the blank answer",
 	"exams_edits_gap_final": "The saved answer differs from the last recorded text: {removed} removed, {inserted} added",
 	"exams_edits_hours": "{hours} h {minutes} min",
 	"exams_edits_minutes": "{minutes} min {seconds} s",

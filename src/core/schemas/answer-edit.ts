@@ -190,6 +190,12 @@ export const answerEditSummary = z.object({
 	),
 	gaps: z.array(
 		z.discriminatedUnion("type", [
+			/// The first batch began from a text other than the blank answer.
+			z.object({
+				type: z.literal("start"),
+				removed: z.number().int(),
+				inserted: z.number().int(),
+			}),
 			z.object({
 				type: z.literal("marker"),
 				reason: z.string(),
@@ -268,6 +274,55 @@ export const answerEditSummaryArgs = z.object({
 });
 
 export type AnswerEditSummaryRef = z.infer<typeof answerEditSummaryArgs>;
+
+export const answerEditHistoryArgs = z.object({
+	course: courseRef,
+	exam: z.string().min(1).max(200),
+	/// `Response.publicId`
+	attempt: z.string().min(1).max(200),
+	/// Slug of the question.
+	question: z.string().min(1).max(200),
+});
+
+export type AnswerEditHistoryRef = z.infer<typeof answerEditHistoryArgs>;
+
+/// The stored history of one answer, whole, for the replay.
+export const answerEditHistoryResult = z.object({
+	question: z.string(),
+	/// Username of the author of the attempt.
+	author: z.string(),
+	state: z.enum(["complete", "incomplete", "none"]),
+	/// The replay anchor, or `null` when the answer has no history.
+	field: z
+		.object({
+			text: z.string(),
+			revision: z.number().int(),
+			incompleteAt: z.date().nullable(),
+		})
+		.nullable(),
+	/// What the editor shows while there is no answer.
+	blankText: z.string(),
+	/// The saved answer, or `null` when unanswered.
+	answerText: z.string().nullable(),
+	batches: z.array(
+		z.object({
+			batchId: z.string(),
+			revision: z.number().int(),
+			sessionId: z.string(),
+			timeOriginMs: z.number().int(),
+			version: z.number().int(),
+			/// `EditTuple[]` as stored, not validated here: decoding checks it.
+			edits: z.unknown(),
+			receivedAt: z.date(),
+			baseReason: z.enum(["start", "rebase"]).nullable(),
+			baseText: z.string().nullable(),
+			gapBefore: z.string().nullable(),
+		}),
+	),
+	markers: z.array(z.object({ reason: z.string(), receivedAt: z.date() })),
+});
+
+export type AnswerEditHistoryResult = z.infer<typeof answerEditHistoryResult>;
 
 export interface AnswerEditAttemptRef {
 	course: CourseRef;

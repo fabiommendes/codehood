@@ -134,7 +134,11 @@ const kinds = Object.entries(summary.kinds).filter(([, count]) => count > 0);
           <p class="text-muted">{m.exams_edits_gaps()}</p>
           <ul class="list-disc pl-5">
             {summary.gaps.map((gap) =>
-              gap.type === "marker" ? (
+              gap.type === "start" ? (
+                <li data-testid="answer-edit-history-gap" data-type="start" data-removed={gap.removed} data-inserted={gap.inserted}>
+                  {m.exams_edits_gap_start({ removed: gap.removed, inserted: gap.inserted })}
+                </li>
+              ) : gap.type === "marker" ? (
                 <li data-testid="answer-edit-history-gap" data-type="marker" data-reason={gap.reason} data-at={gap.receivedAt.toISOString()}>
                   {m.exams_edits_gap_marker({ reason: gap.reason, when: when(gap.receivedAt) })}
                 </li>
