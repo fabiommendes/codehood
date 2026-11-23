@@ -102,14 +102,6 @@ export interface CodeRunnerProps {
 /// while an earlier one still loads the terminal wins over it.
 let reviewClicks = 0;
 
-/// The review widgets of the page, in document order.
-function reviewWidgets(): HTMLElement[] {
-	return [
-		...document.querySelectorAll<HTMLElement>(
-			"[data-code-runner][data-mode=review]",
-		),
-	];
-}
 
 /// How long "Preparing…" shows before it becomes "Still loading…".
 const SLOW_PREPARING_MS = 3000;
@@ -192,11 +184,6 @@ export function CodeRunner(props: CodeRunnerProps): JSX.Element {
 	const [editorReady, setEditorReady] = createSignal(false);
 	/// The last run started from a modified copy (review mode).
 	const [runModified, setRunModified] = createSignal(false);
-	/// Review mode: position among the review widgets of the page, known once mounted.
-	const [position, setPosition] = createSignal<{
-		index: number;
-		total: number;
-	} | null>(null);
 	/// Course material: no toolbar, code in an editor window with Run in its
 	/// title bar, and the terminal hidden until the first run.
 	const minimal = props.mode === "snippet";
@@ -303,15 +290,6 @@ export function CodeRunner(props: CodeRunnerProps): JSX.Element {
 		setCode(original);
 		editor?.setCode(original);
 		if (props.mode === "answer") props.onChange?.(original);
-	};
-
-	/// Review mode: scrolls to the card of the previous or next review widget and focuses its Run button.
-	const go = (step: -1 | 1) => {
-		const target = reviewWidgets()[(position()?.index ?? 0) + step];
-		const card = target?.closest<HTMLElement>("[id^=answer-]");
-		if (!target || !card) return;
-		location.hash = card.id;
-		target.querySelector<HTMLButtonElement>("[data-action=run]")?.focus();
 	};
 
 	/// Review mode: discards the copy and shows the submission again, read-only.
@@ -502,10 +480,6 @@ export function CodeRunner(props: CodeRunnerProps): JSX.Element {
 
 	onMount(() => {
 		setCoarse(window.matchMedia("(pointer: coarse)").matches);
-		if (review()) {
-			const widgets = reviewWidgets();
-			setPosition({ index: widgets.indexOf(root), total: widgets.length });
-		}
 		if (props.mode === "answer") void ensureEditor(false);
 	});
 
@@ -969,54 +943,9 @@ export function CodeRunner(props: CodeRunnerProps): JSX.Element {
 			<Show when={!windowed}>
 				<div class="flex flex-wrap items-center gap-2 border-b border-edge bg-base-200/50 px-3 py-1.5">
 					{props.toolbar}
-					<Show when={position()}>
-						{(at) => (
-							<Show when={at().total > 1}>
-								<div class="flex items-center gap-1" data-review-nav>
-									<button
-										type="button"
-										class="btn btn-ghost btn-xs"
-										data-action="previous"
-										aria-label={m.runner_review_previous()}
-										disabled={at().index <= 0}
-										onClick={() => go(-1)}
-									>
-										‹
-									</button>
-									<button
-										type="button"
-										class="btn btn-ghost btn-xs"
-										data-action="next"
-										aria-label={m.runner_review_next()}
-										disabled={at().index >= at().total - 1}
-										onClick={() => go(1)}
-									>
-										›
-									</button>
-									<span class="text-xs tabular-nums" data-role="position">
-										{m.runner_review_position({
-											n: String(at().index + 1),
-											total: String(at().total),
-										})}
-									</span>
-									<Show when={props.reviewLabel}>
-										<span
-											class="text-xs font-semibold"
-											data-role="review-label"
-										>
-											{props.reviewLabel}
-										</span>
-									</Show>
-								</div>
-							</Show>
-						)}
-					</Show>
-					<Show when={review()}>
-						<span
-							class="hidden text-xs text-muted lg:inline"
-							data-role="review-hint"
-						>
-							{m.runner_review_hint()}
+					<Show when={props.reviewLabel}>
+						<span class="text-xs font-semibold" data-role="review-label">
+							{props.reviewLabel}
 						</span>
 					</Show>
 					<span class="font-mono text-xs">{filename()}</span>
