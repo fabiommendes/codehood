@@ -369,6 +369,14 @@ A script for operator tasks that have no UI, such as creating users and
 resetting passwords. Commands go through the [Service](#service) layer like
 everything else, never straight to the database.
 
+## Marcador de cópia
+
+Also: copy marker
+Type: domain
+
+Four hex digits derived from exam, question and student, placed in the text a
+student copies from a question so an answer written by an LLM tends to carry it.
+
 ## Missed
 
 Type: domain
@@ -681,6 +689,14 @@ together, owners of one repository. An individual assignment has teams of one.
 Type: domain
 
 One push accepted on the `main` of a [Team](#team), with who made it and when.
+
+## Telemetria da tentativa
+
+Also: attempt telemetry
+Type: domain
+
+Events of a [Response](#response) outside the answer fields (focus, page
+visibility, copy, paste), recorded with the [Histórico de edição](#histórico-de-edição).
 
 ## Tentativa vazia
 
