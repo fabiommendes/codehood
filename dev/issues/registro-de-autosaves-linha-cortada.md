@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exams, autosave]
 kind: bug
 priority: low
@@ -25,3 +25,14 @@ Na primeira abertura do arquivo de uma prova, ler o último byte e escrever
 cortada, seguido de um append, lê o save novo.
 
 Achado na revisão de `registro-de-autosaves` (2026-11-23).
+
+## Implementação
+
+O escritor abre o arquivo com `"a+"` e, na primeira abertura de cada prova (e
+depois de uma escrita que falhou e fechou o arquivo), lê o último byte: se não
+for `\n`, a próxima linha começa com `\n`. A escrita vai em laço até gravar
+todos os bytes, conferindo `bytesWritten` (`writeAll`).
+
+Testes em `test/autosave-log.spec.ts`: um append depois do arquivo com linha
+cortada é lido de volta (falha sem a correção), e um append num arquivo que
+termina em `\n` não cria linha vazia.

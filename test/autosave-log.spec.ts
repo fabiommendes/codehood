@@ -355,3 +355,37 @@ test("a missing file reads as empty, without throwing", async () => {
 		),
 	).toEqual([]);
 });
+
+test("a line appended after a line cut short starts on a line of its own and is read back", async () => {
+	const root = freshRoot();
+	const E = exam(7_000_066);
+	writeLog(root, E);
+	const log = createAutosaveLog({ root });
+
+	log.append(E, lineOf({ response: R1, submission: "7" }));
+	await log.close();
+
+	const read = await collect(
+		readAutosaveLog(root, E, { attempts: new Map([[R1, "alice"]]) }),
+	);
+	expect(subs(read)).toEqual(["1", "4", "6", "7"]);
+});
+
+test("appending to a file that ends in a newline adds no empty line", async () => {
+	const root = freshRoot();
+	const E = exam(7_000_067);
+	const first = createAutosaveLog({ root });
+	first.append(E, lineOf({ submission: "1" }));
+	await first.close();
+	const second = createAutosaveLog({ root });
+
+	second.append(E, lineOf({ submission: "2" }));
+	await second.close();
+
+	const raw = readFileSync(autosaveLogPath(root, E), "utf8");
+	expect(raw.split("\n")).toEqual([
+		JSON.stringify(lineOf({ submission: "1" })),
+		JSON.stringify(lineOf({ submission: "2" })),
+		"",
+	]);
+});

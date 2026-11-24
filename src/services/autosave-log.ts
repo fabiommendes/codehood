@@ -106,12 +106,16 @@ export function createAutosaveLog(opts: AutosaveLogOptions): AutosaveLog {
 		stream: ExamStream,
 		text: string,
 	): Promise<void> => {
+		let bytes = Buffer.from(text);
 		if (!stream.handle) {
 			await mkdir(opts.root, { recursive: true });
-			stream.handle = await open(autosaveLogPath(opts.root, examId), "a");
+			stream.handle = await open(autosaveLogPath(opts.root, examId), "a+");
+			if (!(await endsWithNewline(stream.handle))) {
+				bytes = Buffer.concat([Buffer.from("\n"), bytes]);
+			}
 		}
 		try {
-			await stream.handle.write(text);
+			await writeAll(stream.handle, bytes);
 		} catch (error) {
 			await closeHandle(stream);
 			throw error;
@@ -179,6 +183,26 @@ export function createAutosaveLog(opts: AutosaveLogOptions): AutosaveLog {
 			await Promise.all([...streams.values()].map(closeHandle));
 		},
 	};
+}
+
+/// Whether the file is empty or its last byte is a newline, so the next line does not join a line a crash cut short.
+async function endsWithNewline(handle: FileHandle): Promise<boolean> {
+	const { size } = await handle.stat();
+	if (size === 0) return true;
+	const last = Buffer.alloc(1);
+	await handle.read(last, 0, 1, size - 1);
+	return last[0] === 0x0a;
+}
+
+/// Writes every byte, going on after a partial write.
+async function writeAll(handle: FileHandle, bytes: Buffer): Promise<void> {
+	let rest = bytes;
+	while (rest.length > 0) {
+		const { bytesWritten } = await handle.write(rest);
+		if (bytesWritten <= 0)
+			throw new Error("autosave log write made no progress");
+		rest = rest.subarray(bytesWritten);
+	}
 }
 
 /// The log of this process, rooted at `AUTOSAVE_ROOT`.
