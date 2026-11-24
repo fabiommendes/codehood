@@ -6,6 +6,9 @@ import QuestionNumber from "./QuestionNumber";
 /// Tailwind scroll margin of a question, so a jump to it clears the attempt bar.
 export const QUESTION_SCROLL_MARGIN = "scroll-mt-48";
 
+/// Selects the frame of every question on the page.
+export const QUESTION_FRAME_SELECTOR = "section[id^='question-']";
+
 export interface QuestionFrameProps {
 	/// The question's position in the exam, from 1.
 	number: number;

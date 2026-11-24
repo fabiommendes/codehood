@@ -11,6 +11,7 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
+import { isServer } from "solid-js/web";
 import FormAlert from "@/components/form/FormAlert";
 import AppliedItems from "@/components/grading/AppliedItems";
 import Link from "@/components/Link";
@@ -69,7 +70,8 @@ import {
 	measureClockOffset,
 } from "./code-draft";
 import { type CodeSends, hasPendingSend, sendsOf } from "./code-sends";
-import { QuestionFrame } from "./QuestionFrame";
+import { collectEarlyInput, replayEarlyInput } from "./early-input";
+import { QUESTION_FRAME_SELECTOR, QuestionFrame } from "./QuestionFrame";
 import { formatPoints } from "./question-points";
 import RegradeControls, { type QuestionRegrade } from "./RegradeControls";
 import { retryDelay } from "./save-retry";
@@ -213,6 +215,10 @@ function timeClass(seconds: number): string {
  * not take it.
  */
 export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
+	// Read before hydration touches the boxes, and replayed once it is over.
+	const earlyInput = isServer
+		? []
+		: collectEarlyInput(document, QUESTION_FRAME_SELECTOR);
 	const target = {
 		discipline: props.discipline,
 		course: props.course,
@@ -1165,6 +1171,9 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		} else {
 			startHistory();
 			restoreDrafts();
+			// After the boxes' own hydration work, which may run on a microtask.
+			const replay = setTimeout(() => replayEarlyInput(earlyInput), 0);
+			onCleanup(() => clearTimeout(replay));
 		}
 	});
 	onCleanup(() => {

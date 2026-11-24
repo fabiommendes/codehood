@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exam, student, hydration]
 kind: bug
 priority: low
@@ -56,3 +56,30 @@ respostas de código.
 Os testes que digitam logo após `page.goto` caíam nessa janela. Eles agora
 abrem a página com `gotoHydrated` (`test/stories/helpers.ts`), o que esconde o
 defeito. O teste de regressão precisa segurar os scripts, como nos passos acima.
+
+## Implementação
+
+O que a entrega faz com o texto: nada. `submit` em `ExamAttempt.tsx` chama
+`flush`, que só envia o que está em `pending`, e o servidor fecha a tentativa
+com as submissões que já tem. O texto que ficou só na caixa não é entregue.
+
+Reproduzido em 2026-11-24 com uma dissertativa, uma resposta curta e uma
+numérica. A curta e a numérica ficavam com o texto na caixa e nada no servidor.
+A dissertativa perdia o texto na hidratação: o `Essay` do mdq fixado em
+`tools/config/mdq-ref` sobrescreve a caixa. O `../mdq` já tem a correção
+(`9a41898`, `a21235e`), mas ela ainda não foi adotada.
+
+Correção, só no cliente: `src/components/exam/early-input.ts`. No corpo de
+`ExamAttempt`, antes de a hidratação mexer nas caixas, `collectEarlyInput` guarda
+cada `textarea` e `input` de texto dentro de um quadro de questão cujo valor
+difere do que o servidor renderizou (`defaultValue`). Depois do `onMount`, numa
+tarefa à parte, `replayEarlyInput` devolve o texto à caixa e dispara `input`, e
+o próprio handler da caixa o reporta como edição. Isso vale para qualquer tipo
+com caixa de texto (dissertativa, curta, numérica, lacunas). Ficam de fora as
+respostas de código em CodeMirror, cujo editor não existe antes da hidratação.
+
+Teste: `test/exam-attempt-saving.spec.ts` (e2e), "text typed before the island
+hydrates is saved once it does". Segura os `/_astro/**/*.js` com
+`page.route`, digita nas três caixas, libera os scripts, espera a hidratação e
+confere que o servidor guardou as três respostas e que as caixas mantêm o texto.
+Sem a correção, a primeira conferência falha com `null`.

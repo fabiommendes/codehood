@@ -2,7 +2,12 @@ import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
-import { waterNumeric } from "@/mdq/fixtures";
+import type { QuestionDocument } from "@/mdq";
+import {
+	capitalShortAnswer,
+	idempotenceEssay,
+	waterNumeric,
+} from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
 import { expect, type Page, test } from "./fixtures";
 import { savedAnswer } from "./stories/clipboard-support";
@@ -98,4 +103,81 @@ test("exam page: Clear empties a numeric answer at once", async ({ page }) => {
 	await expect(box).toHaveValue("");
 	await expect.poll(() => sent).toEqual([null]);
 	await expect.poll(saved).toBeNull();
+});
+
+/// An open exam with the given questions, the student signed in and the attempt started.
+async function startedExam(
+	page: Page,
+	username: string,
+	questions: Record<string, QuestionDocument>,
+) {
+	const student = await seedUser({ role: "STUDENT", username });
+	const course = await persistedCourseFactory.create();
+	await db.enrollment.create(
+		{ course: course.id, username: student.username },
+		FULL_ACCESS,
+	);
+	for (const [slug, question] of Object.entries(questions)) {
+		await db.question.create(
+			{ status: "PUBLISHED", version: "1", course: course.id, slug, question },
+			FULL_ACCESS,
+		);
+	}
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		slug: "typed-quiz",
+		title: "Typed quiz",
+		type: "QUIZ",
+		status: "ONGOING",
+		questions: Object.keys(questions).map((slug) => ({ slug })),
+	});
+	const url = `${courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	})}/exams/${exam.slug}`;
+	await logInAs(page, student);
+	await page.goto(url);
+	await page.getByRole("button", { name: /^Start/ }).click();
+	await expect(page.getByRole("button", { name: "Submit quiz" })).toBeVisible();
+	const saved = (slug: string) =>
+		savedAnswer(course.id, exam.slug, student.username, slug);
+	return { url, saved };
+}
+
+test("exam page: text typed before the island hydrates is saved once it does", async ({
+	page,
+}) => {
+	const { url, saved } = await startedExam(page, "early-typist", {
+		essay: idempotenceEssay,
+		short: capitalShortAnswer,
+		number: waterNumeric,
+	});
+	// Holds the island's scripts, so the boxes are server markup while typed in.
+	let release = () => {};
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/_astro/**/*.js", async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto(url, { waitUntil: "commit" });
+	const box = (n: number) =>
+		page.getByRole("region", { name: `Question ${n}` }).getByRole("textbox");
+	await box(1).fill("Same effect when repeated.");
+	await box(2).fill("Brasília");
+	await box(3).fill("1000");
+
+	release();
+	await page.waitForFunction(
+		() => document.querySelector("astro-island[ssr]") === null,
+	);
+
+	await expect.poll(() => saved("essay")).toBe("Same effect when repeated.");
+	await expect.poll(() => saved("short")).toBe("Brasília");
+	await expect.poll(() => saved("number")).toBe("1000");
+	await expect(box(1)).toHaveValue("Same effect when repeated.");
+	await expect(box(2)).toHaveValue("Brasília");
+	await expect(box(3)).toHaveValue("1000");
 });
