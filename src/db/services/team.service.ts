@@ -735,13 +735,14 @@ export function makeTeamService(
 			});
 			const pushes = await pushesOf(tx, { assignmentId: assignment.id });
 			const checkpoints = checkpointsOf(assignment);
+			const now = new Date();
 			return rows.map((row) => {
 				const team = toTeam({ ...row, assignment });
 				const own = pushes.get(row.id) ?? [];
 				return {
 					...team,
 					delivery: teamDelivery(own, team.dueAt),
-					checkpoints: checkpointDeliveries(own, checkpoints),
+					checkpoints: checkpointDeliveries(own, checkpoints, now),
 					sizeException: sizeException(row.members.length, assignment),
 				};
 			});
@@ -792,7 +793,7 @@ export function makeTeamService(
 				const delivery = teamDelivery(own, team.dueAt ?? assignment.dueAt);
 				if (delivery.onTime) onTime++;
 				else if (delivery.late) lateOnly++;
-				for (const { slug, push } of checkpointDeliveries(own, passed)) {
+				for (const { slug, push } of checkpointDeliveries(own, passed, now)) {
 					if (push) reached.set(slug, (reached.get(slug) ?? 0) + 1);
 				}
 			}
@@ -1472,7 +1473,11 @@ async function toMine(
 		tempTokenExpiresAt: temp?.expiresAt ?? null,
 		pushes,
 		delivery: teamDelivery(pushes, team.dueAt),
-		checkpoints: checkpointDeliveries(pushes, checkpointsOf(row.assignment)),
+		checkpoints: checkpointDeliveries(
+			pushes,
+			checkpointsOf(row.assignment),
+			new Date(),
+		),
 	};
 }
 

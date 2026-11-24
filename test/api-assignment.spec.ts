@@ -409,7 +409,8 @@ test.describe("upsert", () => {
 		expect(read.checkpoints).toEqual([checkpoints[1], checkpoints[0]]);
 		expect(listed.items[0].checkpoints).toEqual([
 			{ slug: "parser", push: expect.objectContaining({ newSha: sha }) },
-			{ slug: "typer", push: expect.objectContaining({ newSha: sha }) },
+			// Its date has not come: no push is fixed yet.
+			{ slug: "typer", push: null },
 		]);
 		expect((await cleared.json()).checkpoints).toEqual([]);
 	});

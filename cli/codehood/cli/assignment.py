@@ -10,8 +10,9 @@ from __future__ import annotations
 import os
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, NoReturn
 from urllib.parse import quote
@@ -60,6 +61,9 @@ SIZE_TEXTS = {
     "empty": "no members",
 }
 
+#: What the status table shows for a checkpoint whose date has not come.
+NOT_YET = "not yet"
+
 #: Where `clone` puts the deliveries, relative to the course repository.
 SUBMISSIONS_DIR = "submissions"
 
@@ -95,6 +99,7 @@ def status(
             teams,
             individual=individual,
             checkpoints=[c.slug for c in work.checkpoints],
+            upcoming={c.slug for c in work.checkpoints if is_upcoming(c.at)},
         )
     )
 
@@ -140,9 +145,16 @@ def clone(
         fail("--checkpoint and --late cannot be used together")
     course = open_course(path)
     work = read_assignment(course, slug)
-    if checkpoint is not None and checkpoint not in {c.slug for c in work.checkpoints}:
-        known = ", ".join(c.slug for c in work.checkpoints) or "none"
-        fail(f"{slug!r} has no checkpoint {checkpoint!r} (checkpoints: {known})")
+    if checkpoint is not None:
+        dates = {c.slug: c.at for c in work.checkpoints}
+        if checkpoint not in dates:
+            known = ", ".join(dates) or "none"
+            fail(f"{slug!r} has no checkpoint {checkpoint!r} (checkpoints: {known})")
+        if is_upcoming(dates[checkpoint]):
+            fail(
+                f"checkpoint {checkpoint!r} of {slug!r} is only at "
+                f"{local_time(dates[checkpoint])}: no commit is fixed yet"
+            )
     teams = read_teams(course, slug)
     if not teams:
         typer.echo(f"{slug}: no teams yet")
@@ -409,11 +421,14 @@ def render_status(
     *,
     individual: bool,
     checkpoints: Sequence[str] = (),
+    upcoming: Collection[str] = (),
 ) -> Table:
     """
     The teams as a table: members, delivery on time, late delivery, the commit
     at each checkpoint, and a mark for an extended deadline or a team of the
     wrong size.
+
+    A checkpoint in `upcoming` has not reached its date and reads "not yet".
     """
     table = Table()
     table.add_column("Student" if individual else "Team", no_wrap=True)
@@ -432,7 +447,10 @@ def render_status(
         cells += [
             Text(delivery_text(team.delivery.on_time)),
             Text(delivery_text(team.delivery.late)),
-            *(Text(checkpoint_text(team, slug)) for slug in checkpoints),
+            *(
+                Text(NOT_YET if slug in upcoming else checkpoint_text(team, slug))
+                for slug in checkpoints
+            ),
             Text(notes_text(team)),
         ]
         table.add_row(*cells)
@@ -447,6 +465,13 @@ def delivery_text(delivery: generated.Late | None) -> str:
         return "-"
     author = f" {delivery.username}" if delivery.username else ""
     return f"{delivery.new_sha[:7]} {local_time(delivery.created_at)}{author}"
+
+
+def is_upcoming(at: str) -> bool:
+    """
+    Whether the instant `at`, as the server sent it, is still in the future.
+    """
+    return datetime.fromisoformat(at) > datetime.now(UTC)
 
 
 def checkpoint_text(team: generated.TeamListed, slug: str) -> str:

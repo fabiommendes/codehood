@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [assignments, cli]
 kind: bug
 priority: low
@@ -33,3 +33,23 @@ relógio. A CLI passa a mostrar "ainda não chegou" e o `clone --checkpoint`
 recusa ou avisa. Ajustar o e2e da API e cobrir o caso nos testes da CLI.
 
 Achado na revisão de `pontos-de-controle` (2026-11-23).
+
+## Implementação
+
+- Servidor: `checkpointDeliveries` (`src/services/assignment-delivery.ts`)
+  recebe `now` e devolve `push: null` para um ponto com `at > now`. Os três
+  chamadores em `team.service.ts` (`listWithDeliveries`, `summary` e
+  `toMine`, que serve o `findMine`) passam o relógio. Web, API e CLI leem a
+  mesma coisa; a web já filtrava por data e não mudou.
+- CLI (`cli/codehood/cli/assignment.py`): `clone --checkpoint <futuro>` sai
+  com erro ("no commit is fixed yet") antes de baixar qualquer coisa, e
+  `status` mostra "not yet" na coluna de um ponto que ainda não chegou.
+
+Testes: dois casos novos em `test/assignment-delivery.spec.ts` (unit), o caso
+`typer` de `test/api-assignment.spec.ts` agora espera `push: null` (e2e), e
+`test_a_checkpoint_still_to_come_is_an_error` e
+`test_status_says_not_yet_for_a_checkpoint_still_to_come` em
+`cli/tests/test_cli_assignment.py`. As datas dos pontos de controle dos testes
+da CLI que existiam (dezembro de 2026, ainda no futuro) foram para 2025.
+Também rodei `test/stories/student-assignments.test.ts` e
+`instructor-assignments.test.ts` (e2e), verdes.

@@ -25,7 +25,7 @@ test.describe("checkpointDeliveries", () => {
 	const parser = { slug: "parser", at: at(-48) };
 	const typer = { slug: "typer", at: at(-24) };
 	const ids = (pushes: ReturnType<typeof push>[]) =>
-		checkpointDeliveries(pushes, [parser, typer]).map((entry) => [
+		checkpointDeliveries(pushes, [parser, typer], DUE).map((entry) => [
 			entry.slug,
 			entry.push?.id ?? null,
 		]);
@@ -50,7 +50,7 @@ test.describe("checkpointDeliveries", () => {
 		const onTheDot = push(1, parser.at);
 		const justAfter = push(2, new Date(parser.at.getTime() + 1));
 
-		const [first] = checkpointDeliveries([onTheDot, justAfter], [parser]);
+		const [first] = checkpointDeliveries([onTheDot, justAfter], [parser], DUE);
 
 		expect(first?.push?.id).toBe(1);
 	});
@@ -76,9 +76,33 @@ test.describe("checkpointDeliveries", () => {
 	});
 
 	test("follows the order of the checkpoints given", () => {
-		const result = checkpointDeliveries([], [typer, parser]);
+		const result = checkpointDeliveries([], [typer, parser], DUE);
 
 		expect(result.map((entry) => entry.slug)).toEqual(["typer", "parser"]);
+	});
+
+	test("a checkpoint whose date has not come has no push, even with pushes before now", () => {
+		const pushes = [push(1, at(-60)), push(2, at(-30))];
+		const now = at(-36);
+
+		const result = checkpointDeliveries(pushes, [parser, typer], now);
+
+		expect(result.map((entry) => [entry.slug, entry.push?.id ?? null])).toEqual(
+			[
+				["parser", 1],
+				["typer", null],
+			],
+		);
+	});
+
+	test("a checkpoint exactly at now has its push", () => {
+		const [first] = checkpointDeliveries(
+			[push(1, at(-60))],
+			[parser],
+			parser.at,
+		);
+
+		expect(first?.push?.id).toBe(1);
 	});
 });
 

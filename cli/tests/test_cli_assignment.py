@@ -156,8 +156,8 @@ def test_status_has_a_column_per_checkpoint(world):
         teamMin=2,
         teamMax=3,
         checkpoints=[
-            {"slug": "p1", "title": "Parser", "at": "2026-12-05T12:00:00.000Z"},
-            {"slug": "p2", "title": "Tests", "at": "2026-12-08T12:00:00.000Z"},
+            {"slug": "p1", "title": "Parser", "at": "2025-12-05T12:00:00.000Z"},
+            {"slug": "p2", "title": "Tests", "at": "2025-12-08T12:00:00.000Z"},
         ],
     )
     a = world.team("a", "Alpha", late=True, at={"p1": "first", "p2": "tip"})
@@ -247,7 +247,7 @@ def checkpointed(world):
         teamMin=2,
         teamMax=3,
         checkpoints=[
-            {"slug": "p1", "title": "Parser", "at": "2026-12-05T12:00:00.000Z"}
+            {"slug": "p1", "title": "Parser", "at": "2025-12-05T12:00:00.000Z"}
         ],
     )
 
@@ -290,6 +290,40 @@ def test_an_unknown_checkpoint_is_an_error(world):
     assert result.exit_code == 1
     assert "no checkpoint 'nope'" in result.output
     assert not world.folder("Alpha").exists()
+
+
+def test_a_checkpoint_still_to_come_is_an_error(world):
+    world.rest.create_assignment(
+        "lab",
+        teamMin=2,
+        teamMax=3,
+        checkpoints=[
+            {"slug": "p9", "title": "Later", "at": "2999-01-01T12:00:00.000Z"}
+        ],
+    )
+    world.team("a", "Alpha", at={"p9": "first"})
+    result = world.run("clone", "lab", "--checkpoint", "p9")
+    assert result.exit_code == 1
+    assert "no commit is fixed yet" in result.output
+    assert not world.folder("Alpha").exists()
+
+
+def test_status_says_not_yet_for_a_checkpoint_still_to_come(world):
+    world.rest.create_assignment(
+        "lab",
+        teamMin=2,
+        teamMax=3,
+        checkpoints=[
+            {"slug": "p1", "title": "Parser", "at": "2025-12-05T12:00:00.000Z"},
+            {"slug": "p9", "title": "Later", "at": "2999-01-01T12:00:00.000Z"},
+        ],
+    )
+    a = world.team("a", "Alpha", at={"p1": "first", "p9": "first"})
+    result = world.run("status", "lab")
+    assert result.exit_code == 0, result.output
+    cells = [c.strip() for c in row(result.output, "Alpha").split("\u2502")]
+    assert cells.count(a.first[:7]) == 1  # p1 only: p9 has not come
+    assert "not yet" in cells
 
 
 def test_running_again_updates_the_same_repository(world):

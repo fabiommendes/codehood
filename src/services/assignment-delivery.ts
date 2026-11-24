@@ -40,18 +40,21 @@ export function teamDelivery<P extends TimedPush>(
 /**
  * Picks the push each checkpoint fixes: the last one at or before its date.
  *
- * The order of `pushes` does not matter; the result follows `checkpoints`.
+ * A checkpoint whose date is after `now` fixes nothing yet, so its push is
+ * null. The order of `pushes` does not matter; the result follows
+ * `checkpoints`.
  *
  * @example
- * checkpointDeliveries([], [{ slug: "parser", at: new Date() }]); // [{ slug: "parser", push: null }]
+ * checkpointDeliveries([], [{ slug: "parser", at: new Date() }], new Date()); // [{ slug: "parser", push: null }]
  */
 export function checkpointDeliveries<P extends TimedPush>(
 	pushes: readonly P[],
 	checkpoints: readonly { slug: string; at: Date }[],
+	now: Date,
 ): { slug: string; push: P | null }[] {
 	return checkpoints.map(({ slug, at }) => ({
 		slug,
-		push: teamDelivery(pushes, at).onTime,
+		push: at > now ? null : teamDelivery(pushes, at).onTime,
 	}));
 }
 
