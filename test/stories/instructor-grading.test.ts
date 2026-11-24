@@ -1197,22 +1197,12 @@ test("instructor: run a student's code while grading", async ({ page }) => {
 		await expect(widget.locator(".cm-content")).toContainText("boom");
 	});
 
-	await test.step("the arrows move to the next answer with code and focus its Run button", async () => {
+	await test.step("each answer with code is labeled, with no arrows between them", async () => {
 		const first = widgets.first();
-		await first.scrollIntoViewIfNeeded();
-		await expect(first.locator("[data-role=position]")).toHaveText("1 of 4");
 		await expect(first.locator("[data-role=review-label]")).toHaveText(
 			/^Answer \d$/,
 		);
-		await first.locator("[data-action=next]").click();
-
-		await expect(widgets.nth(1).locator("[data-action=run]")).toBeFocused();
-		await expect(page).toHaveURL(/#answer-/);
-		await expect(widgets.nth(1).locator("[data-role=position]")).toHaveText(
-			"2 of 4",
-		);
-		await widgets.nth(1).locator("[data-action=previous]").click();
-		await expect(first.locator("[data-action=run]")).toBeFocused();
+		await expect(first.locator("[data-action=next]")).toHaveCount(0);
 	});
 
 	await test.step("showing names labels the answers with the students", async () => {
