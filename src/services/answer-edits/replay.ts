@@ -41,7 +41,10 @@ export interface ReplayEdit extends AnswerEdit {
 export interface Replay {
 	edits: readonly ReplayEdit[];
 	initialText: string;
+	/// The text the history ends with: `lastText`, or the base of a batch with no edits after it.
 	finalText: string;
+	/// The text after every edit.
+	lastText: string;
 	/// The text after the first `count` edits.
 	textAt(count: number): string;
 	/// The text after `count` edits and the first `fraction` of the text the next one inserts.
@@ -117,7 +120,7 @@ export function buildReplay(args: {
 			insertedText: next.insertedText.slice(0, units),
 		});
 	};
-	return { edits, initialText, finalText, textAt, partialText };
+	return { edits, initialText, finalText, lastText: text, textAt, partialText };
 }
 
 /// Whether the text rebuilt from the history is the saved answer.
@@ -250,16 +253,20 @@ export function editAtServerTime(
 	return found < 0 ? edits.length : found;
 }
 
+/// What changed between two texts: the range of `after` that is new and the text of `before` it replaced.
+export interface TextChange {
+	from: number;
+	to: number;
+	removed: string;
+}
+
 /**
- * The range of `after` that differs from `before`, by their common prefix and suffix.
+ * The range of `after` that differs from `before`, and what it replaced, by their common prefix and suffix.
  *
  * @example
- * changedRange("abc", "aXYc"); // => { from: 1, to: 3 }
+ * changedRange("abc", "aXYc"); // => { from: 1, to: 3, removed: "b" }
  */
-export function changedRange(
-	before: string,
-	after: string,
-): { from: number; to: number } {
+export function changedRange(before: string, after: string): TextChange {
 	const shortest = Math.min(before.length, after.length);
 	let prefix = 0;
 	while (prefix < shortest && before[prefix] === after[prefix]) prefix++;
@@ -270,7 +277,141 @@ export function changedRange(
 	) {
 		suffix++;
 	}
-	return { from: prefix, to: after.length - suffix };
+	return {
+		from: prefix,
+		to: after.length - suffix,
+		removed: before.slice(prefix, before.length - suffix),
+	};
+}
+
+/**
+ * The text right before edit `count` runs, with the base of its batch when it has one.
+ *
+ * A batch with a base replaces the text before its first edit, so the text an
+ * edit segment starts from is that base, not what the edits before it left.
+ */
+export function textBefore(replay: Replay, count: number): string {
+	return replay.edits[count]?.reset ?? replay.textAt(count);
+}
+
+/**
+ * The text on each side of a gap: what the history had and what it found next.
+ *
+ * A `final` gap ends at the saved answer; the others at the base of the batch
+ * that follows. A gap the text did not cross has the same text on both sides.
+ */
+export function gapTexts(
+	replay: Replay,
+	segment: Extract<Segment, { type: "gap" }>,
+	answerText: string | null,
+): { before: string; after: string } {
+	if (segment.reason === "final") {
+		return { before: replay.finalText, after: answerText ?? "" };
+	}
+	const next = replay.edits[segment.beforeEdit];
+	if (next?.reset != null) {
+		return { before: replay.textAt(segment.beforeEdit), after: next.reset };
+	}
+	if (!next && replay.finalText !== replay.lastText) {
+		return { before: replay.lastText, after: replay.finalText };
+	}
+	const same = replay.textAt(segment.beforeEdit);
+	return { before: same, after: same };
+}
+
+/**
+ * A duration from the start of the attempt, signed, with seconds always shown.
+ *
+ * @example
+ * relativeTime(7_400); // => "+7s"
+ * relativeTime(185_000); // => "+3m 05s"
+ * relativeTime(3_730_000); // => "+1h 02m 10s"
+ */
+export function relativeTime(ms: number): string {
+	const sign = ms < 0 ? "−" : "+";
+	const total = Math.floor(Math.abs(ms) / 1000);
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	const seconds = total % 60;
+	const two = (n: number) => String(n).padStart(2, "0");
+	if (hours > 0) return `${sign}${hours}h ${two(minutes)}m ${two(seconds)}s`;
+	if (minutes > 0) return `${sign}${minutes}m ${two(seconds)}s`;
+	return `${sign}${seconds}s`;
+}
+
+/// How a run of typing went: its pace and the spread of the intervals between keys.
+export interface TypingStats {
+	/// Units inserted per minute over the run, or `null` when it is too short to tell.
+	charsPerMinute: number | null;
+	/// Mean and standard deviation of the intervals between keys, or `null` without timing.
+	intervalMs: { mean: number; deviation: number } | null;
+}
+
+/// The shortest run, in ms, whose pace is worth a number.
+const PACE_MIN_MS = 2000;
+
+/**
+ * The pace and key intervals of an edit segment.
+ *
+ * @example
+ * typingStats({ ...segment, inserted: 60, startPerfMs: 0, endPerfMs: 30_000 }).charsPerMinute; // => 120
+ */
+export function typingStats(
+	segment: Pick<
+		Extract<Segment, { type: "edits" }>,
+		"inserted" | "startPerfMs" | "endPerfMs" | "timing"
+	>,
+): TypingStats {
+	const duration = segment.endPerfMs - segment.startPerfMs;
+	const timing = segment.timing;
+	return {
+		charsPerMinute:
+			duration >= PACE_MIN_MS
+				? Math.round((segment.inserted / duration) * 60_000)
+				: null,
+		intervalMs: timing
+			? { mean: timing[1], deviation: Math.sqrt(timing[2] / timing[0]) }
+			: null,
+	};
+}
+
+/// The units an interval of the playback changed, by the kind of the edits.
+export interface ActivityBin {
+	typing: number;
+	paste: number;
+	delete: number;
+	other: number;
+}
+
+/**
+ * Splits the playback into `count` equal intervals and adds up the units each edit inserted and removed in the one it starts in.
+ */
+export function activityBins(
+	edits: readonly ReplayEdit[],
+	playback: Playback,
+	count: number,
+): ActivityBin[] {
+	const bins: ActivityBin[] = Array.from({ length: count }, () => ({
+		typing: 0,
+		paste: 0,
+		delete: 0,
+		other: 0,
+	}));
+	const span = Math.max(playback.totalMs, 1);
+	for (const edit of edits) {
+		const at = playback.starts[edit.index] ?? 0;
+		const bin = bins[Math.min(count - 1, Math.floor((at / span) * count))];
+		if (!bin) continue;
+		const units = edit.insertedText.length + edit.deleteCount;
+		const kind =
+			edit.kind === "typing" || edit.kind === "composition"
+				? "typing"
+				: edit.kind === "paste" || edit.kind === "delete"
+					? edit.kind
+					: "other";
+		bin[kind] += units;
+	}
+	return bins;
 }
 
 /// An item of the attempt's telemetry, on the server clock.
@@ -293,12 +434,13 @@ export type TimelineItem<E extends TimelineEvent = TimelineEvent> =
 export function timelineItems<E extends TimelineEvent>(
 	segments: readonly Segment[],
 	events: readonly E[],
+	edits: readonly ReplayEdit[] = [],
 ): TimelineItem<E>[] {
 	const pending = [...events].sort((a, b) => a.serverMs - b.serverMs);
 	const items: TimelineItem<E>[] = [];
 	let next = 0;
 	segments.forEach((segment, index) => {
-		const at = segmentStartMs(segment);
+		const at = segmentStartMs(segment, edits);
 		if (at !== null) {
 			while (next < pending.length && (pending[next] as E).serverMs < at) {
 				items.push({ type: "event", event: pending[next++] as E });
@@ -312,10 +454,19 @@ export function timelineItems<E extends TimelineEvent>(
 	return items;
 }
 
-/// When a segment starts on the server clock: its first edit, or the arrival that revealed a gap.
-export function segmentStartMs(segment: Segment): number | null {
+/**
+ * When a segment starts on the server clock: its first edit, or for a gap the edit that follows it.
+ *
+ * A gap with no placed edit after it falls back to the arrival that revealed
+ * it, which can be much later than the edits it holds.
+ */
+export function segmentStartMs(
+	segment: Segment,
+	edits: readonly ReplayEdit[] = [],
+): number | null {
 	if (segment.type === "edits") return segment.start?.serverMs ?? null;
-	return segment.receivedAt?.getTime() ?? null;
+	const next = edits[segment.beforeEdit]?.time;
+	return next ? next.serverMs : (segment.receivedAt?.getTime() ?? null);
 }
 
 /// Applies one edit to `text`; out of bounds edits are a broken history.

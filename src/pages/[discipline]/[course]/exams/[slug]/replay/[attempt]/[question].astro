@@ -13,6 +13,7 @@ import {
 	encodeReplayPayload,
 	type ReplayEvent,
 } from "@/components/grading/replay/payload";
+import { statementHtml } from "@/components/grading/statement";
 import Link from "@/components/Link.astro";
 import { NotAllowed, NotFound } from "@/core/error";
 import { db } from "@/db";
@@ -69,7 +70,7 @@ try {
 	console.error(error);
 }
 
-const [students, stored, eventsRead] = await Promise.all([
+const [students, stored, eventsRead, attempt] = await Promise.all([
 	loadStudents(course.id, actor),
 	db.question.findOne(
 		{
@@ -85,6 +86,9 @@ const [students, stored, eventsRead] = await Promise.all([
 				console.error(error);
 				return null;
 			})
+		: null,
+	read
+		? db.response.findOne({ publicId: attemptId, course: course.id }, { actor })
 		: null,
 ]);
 if (!stored) return Astro.rewrite(urls.notFound());
@@ -117,6 +121,7 @@ const events: ReplayEvent[] = (eventsRead?.events ?? [])
 		};
 	});
 const label = `${m.exams_attempt_question_short({ number: position + 1 })} ${title}`;
+const statement = read && read.state !== "none" ? await statementHtml(doc) : "";
 /// The language tag of a code answer: a code question's language, or the highlight of an essay of code.
 const codeTag =
 	doc.type === "code"
@@ -132,10 +137,8 @@ const codeTag =
 >
   <CourseHeader course={course} tabs={tabs} active="exams" />
 
-  {author && <Link href={examLinks.attempt(author)} class="text-sm text-muted hover:text-primary">← {m.exams_replay_back()}</Link>}
-
-  <div class="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-    <h2 class="page-subheader">{m.exams_replay_title({ question: label })}</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    {author && <Link href={examLinks.attempt(author)} class="text-sm text-muted hover:text-primary">← {m.exams_replay_back()}</Link>}
     <Link
       href={examLinks.replay(attemptId, questionSlug, { ...(t === null ? {} : { t }), present: !present || undefined })}
       class="btn btn-sm"
@@ -145,7 +148,6 @@ const codeTag =
       {present ? m.exams_replay_present_leave() : m.exams_replay_present()}
     </Link>
   </div>
-  {name && <p class="text-sm text-muted">{name}</p>}
   {present && <p class="mt-2 text-sm text-muted" data-testid="replay-present-note">{m.exams_replay_present_note()}</p>}
 
   {
@@ -191,6 +193,10 @@ const codeTag =
           language={runnerLanguage(codeTag)}
           code={codeTag !== null}
           t={t}
+          label={`${name} · ${label}`}
+          statement={statement}
+          start={attempt?.createdAt.getTime() ?? null}
+          present={present}
         />
       ) : null
     }

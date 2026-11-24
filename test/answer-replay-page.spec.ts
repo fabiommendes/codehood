@@ -84,17 +84,71 @@ test("a typed, pasted and wiped essay matches its saved answer on exact times", 
 		"wipe",
 	);
 
-	// The paste segment shows the text with the pasted block shaded.
+	// The paste segment shows the text with the pasted block marked as inserted.
+	const view = page.getByTestId("replay-text");
 	await paste.click();
-	await expect(page.getByTestId("replay-text").locator("mark")).toContainText(
+	await expect(view.locator("ins")).toContainText("encerra a recursão");
+	// After the wipe nothing is left but the removed text, struck out.
+	await segments(page, "wipe").click();
+	await expect(view.locator("ins")).toHaveCount(0);
+	await expect(view.locator("del")).toContainText("encerra a recursão");
+	await page.getByTestId("replay-next").click();
+	await expect(view.locator("del")).toHaveCount(0);
+	await expect(view).toContainText("encerra a recursão");
+});
+
+test("times count from the start of the attempt, and each segment opens to its text", async ({
+	page,
+}) => {
+	await open(page, "hopper", ESSAY);
+	await expect(page.getByTestId("replay-started")).toBeVisible();
+	await expect(page.getByTestId("replay-time")).toHaveText(/^\+\d/);
+	const wipe = page
+		.getByRole("listitem")
+		.filter({ has: segments(page, "wipe") });
+	await expect(wipe).toContainText(/\+\d+m \d\ds/);
+	await wipe.getByTestId("replay-details-toggle").click();
+	const details = wipe.getByTestId("replay-details");
+	await expect(details.getByTestId("replay-removed")).toContainText(
 		"encerra a recursão",
 	);
-	// After the wipe the text is empty, and the next segment brings it back.
-	await segments(page, "wipe").click();
-	await expect(page.getByTestId("replay-text")).toHaveText("");
-	await page.getByTestId("replay-next").click();
-	await expect(page.getByTestId("replay-text")).toContainText(
-		"encerra a recursão",
+	await expect(details.getByTestId("replay-inserted")).toHaveCount(0);
+});
+
+test("the presentation mode hides the pace of typing", async ({ page }) => {
+	await open(page, "hopper", ESSAY);
+	const typing = page
+		.getByRole("listitem")
+		.filter({ has: segments(page, "typing") })
+		.first();
+	await typing.getByTestId("replay-details-toggle").click();
+	await expect(typing.getByTestId("replay-details")).toContainText(/Duration/);
+	await open(page, "hopper", ESSAY, { present: true });
+	const shown = page
+		.getByRole("listitem")
+		.filter({ has: segments(page, "typing") })
+		.first();
+	await shown.getByTestId("replay-details-toggle").click();
+	await expect(shown.getByTestId("replay-details")).not.toContainText(
+		/Pace|Between keys/,
+	);
+});
+
+test("the window maximizes with the statement beside the answer", async ({
+	page,
+}) => {
+	await open(page, "hopper", ESSAY);
+	await page.locator("[data-action=window-maximized]").click();
+	await expect(page.locator("[data-editor-window]")).toHaveAttribute(
+		"data-window-state",
+		"maximized",
+	);
+	await expect(page.getByTestId("replay-window-statement")).toBeVisible();
+	await expect(page.getByTestId("replay-timeline")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.locator("[data-editor-window]")).toHaveAttribute(
+		"data-window-state",
+		"inline",
 	);
 });
 
@@ -102,7 +156,7 @@ test("the player plays to the end and the bar seeks", async ({ page }) => {
 	await open(page, "hopper", ESSAY, { t: 0 });
 	const position = page.getByTestId("replay-position");
 	await expect(position).toHaveAttribute("data-applied", "0");
-	await page.getByTestId("answer-replay").locator("select").selectOption("16");
+	await page.getByLabel("Speed").selectOption("16");
 	await page.getByTestId("replay-play").click();
 	await expect(position).not.toHaveAttribute("data-applied", "0");
 	await page.getByTestId("replay-play").click();

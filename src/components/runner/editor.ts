@@ -23,8 +23,12 @@ export interface RunnerEditor {
 	/** Makes the editor read-only (still focusable and selectable) or writable. */
 	setReadOnly(readOnly: boolean): void;
 
-	/** Shades the range `from`..`to` of the source and scrolls to it; `null` clears it. */
-	setHighlight(range: { from: number; to: number } | null): void;
+	/**
+	 * Shades the range `from`..`to` of the source as inserted, shows `removed` struck out at `from`, and scrolls to it; `null` clears both.
+	 */
+	setHighlight(
+		range: { from: number; to: number; removed?: string } | null,
+	): void;
 
 	/** Underlines each problem at its place, replacing the previous ones; `[]` clears them. */
 	showDiagnostics(diagnostics: readonly EditorDiagnostic[]): void;
@@ -106,6 +110,7 @@ export async function createEditor(
 	const { Compartment, EditorState, Prec, StateEffect, StateField } = state;
 	const {
 		Decoration,
+		WidgetType,
 		EditorView,
 		keymap,
 		crosshairCursor,
@@ -141,8 +146,27 @@ export async function createEditor(
 	const external = state.Annotation.define<boolean>();
 	const readOnly = new Compartment();
 	/// The range `setHighlight` shades, kept in place as the source changes.
-	const setMark = StateEffect.define<{ from: number; to: number } | null>();
+	const setMark = StateEffect.define<{
+		from: number;
+		to: number;
+		removed?: string;
+	} | null>();
 	const shade = Decoration.mark({ class: "cm-replay-mark" });
+	/// Text the shaded change took out, shown struck out where it was.
+	class Removed extends WidgetType {
+		constructor(readonly text: string) {
+			super();
+		}
+		eq(other: Removed) {
+			return other.text === this.text;
+		}
+		toDOM() {
+			const element = document.createElement("del");
+			element.className = "cm-replay-removed";
+			element.textContent = this.text;
+			return element;
+		}
+	}
 	const marked = StateField.define({
 		create: () => Decoration.none,
 		update(marks, transaction) {
@@ -150,10 +174,19 @@ export async function createEditor(
 			for (const effect of transaction.effects) {
 				if (!effect.is(setMark)) continue;
 				const range = effect.value;
-				next =
-					range && range.to > range.from
-						? Decoration.set([shade.range(range.from, range.to)])
-						: Decoration.none;
+				const ranges = [];
+				if (range?.removed) {
+					ranges.push(
+						Decoration.widget({
+							widget: new Removed(range.removed),
+							side: -1,
+						}).range(range.from),
+					);
+				}
+				if (range && range.to > range.from) {
+					ranges.push(shade.range(range.from, range.to));
+				}
+				next = Decoration.set(ranges);
 			}
 			return next;
 		},
@@ -209,7 +242,17 @@ export async function createEditor(
 			outline: "1px solid var(--code-muted)",
 		},
 		".cm-selectionMatch": { backgroundColor: "var(--code-active-line)" },
-		".cm-replay-mark": { backgroundColor: "var(--code-selection)" },
+		".cm-replay-mark": {
+			backgroundColor:
+				"color-mix(in oklab, var(--color-success) 28%, transparent)",
+		},
+		".cm-replay-removed": {
+			backgroundColor:
+				"color-mix(in oklab, var(--color-error) 22%, transparent)",
+			color: "var(--code-muted)",
+			textDecoration: "line-through",
+			whiteSpace: "pre-wrap",
+		},
 		// Fixed width: the static view reserves the same space (`[data-line-numbers]`).
 		".cm-foldGutter": { width: "16px" },
 		".cm-foldGutter .cm-gutterElement": {
@@ -346,6 +389,7 @@ export async function createEditor(
 			const clamped = range && {
 				from: Math.min(range.from, length),
 				to: Math.min(range.to, length),
+				removed: range.removed,
 			};
 			editor.dispatch({
 				effects: [

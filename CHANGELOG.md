@@ -26,7 +26,11 @@
   eventos da telemetria, conferência com a resposta salva, precisão dos
   horários, estatísticas e relógio do aluno. `?t=` abre num instante e
   `?present=1` liga o modo de apresentação. Link "Ver replay" no bloco de
-  histórico de cada questão da tentativa.
+  histórico de cada questão da tentativa. A tela fica numa janela de editor
+  (maximizada, com o enunciado ao lado): texto com o que o trecho inseriu e
+  removeu, linha do tempo em horários relativos ao início da tentativa, cada
+  trecho com detalhes (duração, ritmo, intervalo entre teclas, texto inserido
+  e removido) e faixa de atividade por tipo de edição.
 
 ### Changed
 

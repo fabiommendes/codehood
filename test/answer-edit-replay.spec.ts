@@ -12,15 +12,21 @@ import {
 	type InputKind,
 } from "@/services/answer-edits/codec";
 import {
+	activityBins,
 	BREAK_PLAYBACK_MS,
 	buildReplay,
 	changedRange,
 	checkReplay,
 	editAtServerTime,
 	frameAt,
+	gapTexts,
 	playbackOf,
+	relativeTime,
 	SNAPSHOT_EVERY,
+	segmentStartMs,
+	textBefore,
 	timelineItems,
+	typingStats,
 } from "@/services/answer-edits/replay";
 import {
 	ACTIVE_IDLE_MS,
@@ -282,10 +288,18 @@ test.describe("server time to edit", () => {
 
 test.describe("highlight and timeline", () => {
 	test("the changed range is found by common prefix and suffix", () => {
-		expect(changedRange("abc", "aXYc")).toEqual({ from: 1, to: 3 });
-		expect(changedRange("abc", "abc")).toEqual({ from: 3, to: 3 });
-		expect(changedRange("", "new")).toEqual({ from: 0, to: 3 });
-		expect(changedRange("gone", "")).toEqual({ from: 0, to: 0 });
+		expect(changedRange("abc", "aXYc")).toEqual({
+			from: 1,
+			to: 3,
+			removed: "b",
+		});
+		expect(changedRange("abc", "abc")).toEqual({ from: 3, to: 3, removed: "" });
+		expect(changedRange("", "new")).toEqual({ from: 0, to: 3, removed: "" });
+		expect(changedRange("gone", "")).toEqual({
+			from: 0,
+			to: 0,
+			removed: "gone",
+		});
 	});
 
 	test("events go before the first segment that starts after them", () => {
@@ -316,4 +330,127 @@ test.describe("highlight and timeline", () => {
 			),
 		).toEqual(["early", "segment:0", "between", "segment:1", "late"]);
 	});
+});
+
+test.describe("what the timeline shows of each item", () => {
+	test("times are relative to the start, with seconds always shown", () => {
+		expect(relativeTime(0)).toBe("+0s");
+		expect(relativeTime(7_400)).toBe("+7s");
+		expect(relativeTime(185_000)).toBe("+3m 05s");
+		expect(relativeTime(3_730_000)).toBe("+1h 02m 10s");
+		expect(relativeTime(-12_000)).toBe("−12s");
+	});
+
+	test("a rebase shows the text it replaced, and the next segment starts from its base", () => {
+		const batches = [
+			batch(typed("ab", 0), { baseReason: "start", baseText: "" }),
+			batch(typed("!", 1000, 2), {
+				baseReason: "rebase",
+				baseText: "XY",
+				gapBefore: "input-lost",
+			}),
+		];
+		const replay = buildReplay({ batches, blankText: "", timeOf: noClock });
+		const { segments } = segmentAnswerEdits({
+			batches,
+			markers: [],
+			blankText: "",
+			anchorText: null,
+			answerText: "XY!",
+			incomplete: false,
+			timeOf: noClock,
+		});
+		const gap = segments.find(
+			(s) => s.type === "gap" && s.reason === "rebase",
+		) as Extract<(typeof segments)[number], { type: "gap" }>;
+		expect(gapTexts(replay, gap, "XY!")).toEqual({ before: "ab", after: "XY" });
+		expect(textBefore(replay, 2)).toBe("XY");
+		expect(textBefore(replay, 1)).toBe("a");
+	});
+
+	test("a final gap ends at the saved answer", () => {
+		const batches = [batch(typed("ab", 0))];
+		const replay = buildReplay({ batches, blankText: "", timeOf: noClock });
+		expect(
+			gapTexts(
+				replay,
+				{
+					type: "gap",
+					reason: "final",
+					removed: 0,
+					inserted: 1,
+					markers: [],
+					receivedAt: null,
+					beforeEdit: 2,
+					attention: ["gap"],
+				},
+				"abc",
+			),
+		).toEqual({ before: "ab", after: "abc" });
+	});
+
+	test("the pace needs a run of some seconds, the intervals need timing", () => {
+		const run = {
+			inserted: 60,
+			startPerfMs: 0,
+			endPerfMs: 30_000,
+			timing: [4, 200, 400 * 4] as const,
+		};
+		expect(typingStats(run)).toEqual({
+			charsPerMinute: 120,
+			intervalMs: { mean: 200, deviation: 20 },
+		});
+		expect(typingStats({ ...run, endPerfMs: 500, timing: null })).toEqual({
+			charsPerMinute: null,
+			intervalMs: null,
+		});
+	});
+
+	test("the activity adds up the units of each edit in the interval it starts in", () => {
+		const replay = buildReplay({
+			batches: [
+				batch([
+					edit(0, "ab"),
+					edit(5, "XYZ", { position: 2, kind: "paste" }),
+					edit(20, "", { position: 0, deleteCount: 1, kind: "delete" }),
+				]),
+			],
+			blankText: "",
+			timeOf: noClock,
+		});
+		const bins = activityBins(replay.edits, playbackOf(replay.edits), 2);
+		expect(bins).toEqual([
+			{ typing: 2, paste: 3, delete: 0, other: 0 },
+			{ typing: 0, paste: 0, delete: 1, other: 0 },
+		]);
+	});
+});
+
+test("a gap is placed at the edit that follows it, not at the arrival that revealed it", () => {
+	const batches = [
+		batch(typed("ab", 0), {
+			baseReason: "start",
+			baseText: "seen",
+			receivedAt: new Date(900_000),
+		}),
+	];
+	const timeOf = (_: SegmentBatch, perfMs: number) => ({
+		serverMs: 1000 + perfMs,
+		precision: "exact" as const,
+		maxErrorMs: 0,
+	});
+	const replay = buildReplay({ batches, blankText: "", timeOf });
+	const { segments } = segmentAnswerEdits({
+		batches,
+		markers: [],
+		blankText: "",
+		anchorText: null,
+		answerText: null,
+		incomplete: false,
+		timeOf,
+	});
+	const gap = segments[0] as (typeof segments)[number];
+	expect(gap.type).toBe("gap");
+	expect(segmentStartMs(gap, replay.edits)).toBe(1000);
+	expect(segmentStartMs(gap)).toBe(900_000);
 });

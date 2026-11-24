@@ -2,8 +2,8 @@
 /**
  * The statement of a question as the student read it, without its answer key.
  */
-import { publicForm, type QuestionDocument } from "@/mdq";
-import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
+import type { QuestionDocument } from "@/mdq";
+import { statementHtml } from "./statement";
 
 interface Props {
 	question: QuestionDocument;
@@ -12,10 +12,7 @@ interface Props {
 }
 
 const { question, class: className, "aria-label": label } = Astro.props;
-const asked = publicForm(question);
-const html = await highlightCodeBlocks(
-	renderMarkdown([asked.stem, asked.epilogue].filter(Boolean).join("\n\n")),
-);
+const html = await statementHtml(question);
 ---
 
 <div aria-label={label} class:list={["prose prose-sm max-w-none", className]} set:html={html} />
