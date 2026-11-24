@@ -1170,7 +1170,7 @@ async function reusableAutosave(
 	return newest.id;
 }
 
-/// How many ids one query takes, well under SQLite's limit of bound parameters.
+/// How many ids one query takes. The query has no `orderBy`, so Prisma splits the `in` list under SQLite's limit of bound parameters; with `orderBy` it does not, and a list of about 1000 ids fails with P2029.
 const ID_CHUNK = 5000;
 
 /// The newest submissions of each kind, and the student's newest of each kind, for every question of the attempts whose ids are in the JSON array bound to `?`.
