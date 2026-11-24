@@ -1,0 +1,17 @@
+language js
+
+// `src/db/services/exam-questions.ts` hands out question content under a
+// grant. Outside `src/db`, exam questions are read through `db.examQuestion`,
+// which issues and checks the grant. The path is matched by its ending, so a
+// relative import (`../db/services/exam-questions`) is caught like the alias.
+// `biome.json` applies this rule outside `src/db` and the specs of the grant.
+or {
+	JsImport() as $found where { $found <: contains JsModuleSource() as $src },
+	JsExport() as $found where { $found <: contains JsModuleSource() as $src },
+	JsImportCallExpression() as $found where {
+		$found <: contains JsStringLiteralExpression() as $src
+	}
+} where {
+	$src <: r"[\"'](?:[\s\S]*/)?exam-questions(?:\.[jt]s)?[\"']",
+	register_diagnostic(span=$found, message="Do not import `exam-questions` outside `src/db`. Read exam questions through `db.examQuestion`, which issues and checks the `ExamGrant`.", severity="error")
+}

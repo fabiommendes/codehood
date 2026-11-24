@@ -2,12 +2,14 @@ language js
 
 // Reading question content is the job of `src/db/services/exam-questions.ts`
 // (grants) and of `db.examQuestion`. `biome.json` lifts this rule for the few
-// files that own the question tables.
+// files that own the question tables, and for `attachment.service.ts`, which
+// reads only the title of the newest version to label an attachment. `latest:` is caught with any value: a
+// `select` reads the content of the newest version as `true` does.
 or {
 	`$obj.questionData`,
 	`privatePayload`,
 	`publicPayload`,
-	`latest: true`
+	`latest: $_`
 } as $found where {
-	register_diagnostic(span=$found, message="Question content (`questionData`, `privatePayload`, `publicPayload`, `latest: true`) is read only through `db.examQuestion` or an `ExamGrant` from `src/db/services/exam-questions.ts`. Use one of them, or ask for the file to be listed in the `overrides` of `biome.json`.", severity="error")
+	register_diagnostic(span=$found, message="Question content (`questionData`, `privatePayload`, `publicPayload`, `latest:`) is read only through `db.examQuestion` or an `ExamGrant` from `src/db/services/exam-questions.ts`. Use one of them, or ask for the file to be listed in the `overrides` of `biome.json`.", severity="error")
 }

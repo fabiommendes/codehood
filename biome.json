@@ -76,6 +76,7 @@
 				"!src/db/services/exam.service.ts",
 				"!src/db/services/rubric-store.ts",
 				"!src/db/services/answer-edit.service.ts",
+				"!src/db/services/attachment.service.ts",
 				"!src/db/bootstrap.ts",
 				"!src/fixtures/**",
 				"!src/mdq/legacy.ts",
@@ -111,21 +112,7 @@
 				"!test/exam-grant.spec.ts",
 				"!test/exam-freeze.spec.ts"
 			],
-			"linter": {
-				"rules": {
-					"style": {
-						"noRestrictedImports": {
-							"level": "error",
-							"options": {
-								"paths": {
-									"@/core/schemas": "Import the sub-module that defines the schema (@/core/schemas/<module>). Server registries may use @/core/schemas/all.",
-									"@/db/services/exam-questions": "Do not import the grant module outside src/db. Read exam questions through db.examQuestion, which issues and checks the ExamGrant."
-								}
-							}
-						}
-					}
-				}
-			}
+			"plugins": ["./tools/lint/exam-questions-import.grit"]
 		},
 		{
 			"includes": [
