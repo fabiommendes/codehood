@@ -100,7 +100,6 @@ export function makeAttachmentService(
 			hash: raw.hash,
 			filename: raw.filename,
 			size: raw.blob.size,
-			link: blob.attachmentPath(raw.hash, raw.filename),
 			mimeType: raw.mimeType,
 			uploader: raw.uploader
 				? { username: raw.uploader.username, name: raw.uploader.name }

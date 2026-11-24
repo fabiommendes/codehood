@@ -20,7 +20,6 @@ export const attachmentSchema = z.object({
 	hash: blobHash,
 	filename: z.string().min(1),
 	size: z.number().int(),
-	link: z.string().min(1),
 	mimeType: mimeType,
 	uploader: userInfo.nullable(),
 	attachedTo: z.union([

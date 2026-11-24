@@ -48,12 +48,12 @@ export const resourceLinkData = z.object({
 	url: z.url({ protocol: /^https?$/ }),
 });
 
-export const resourceFileData = attachmentSchema
-	.pick({
-		link: true,
-		mimeType: true,
-		filename: true,
+export const resourceFileData = z
+	.object({
+		/// The URL that serves the file, by hash and name.
+		link: z.string().min(1),
 	})
+	.extend(attachmentSchema.pick({ mimeType: true, filename: true }).shape)
 	.extend({ type: z.literal("FILE") });
 
 export const resourceCodeData = z.object({

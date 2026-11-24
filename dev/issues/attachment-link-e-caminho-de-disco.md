@@ -1,6 +1,6 @@
 ---
 type: issue
-status: open
+status: review
 tags: [anexos, blobs, urls]
 ---
 
@@ -25,3 +25,20 @@ o nome continua convidando ao mesmo erro.
 Renomear `link` para `path` em `Attachment` (`src/core/schemas/attachment.ts`)
 ou removê-lo, se nenhum chamador precisar do caminho. Quem quer a URL usa
 `urls.files.named({ hash, name })`.
+
+## Implementação
+
+Removido: nenhum chamador lia `Attachment.link` (o typecheck, com
+`astro-check`, passou sem erros depois de tirar o campo).
+
+- `src/core/schemas/attachment.ts`: `attachmentSchema` não tem mais `link`.
+- `src/db/services/attachment.service.ts`: `fromDb` não preenche mais o
+  caminho de disco.
+- `src/core/schemas/resource.ts`: `resourceFileData` pegava `link` de
+  `attachmentSchema`; agora declara o próprio `link` (a URL do recurso
+  `FILE`), na mesma posição, e o snapshot OpenAPI e o cliente da CLI não
+  mudam (`pnpm run openapi:cli` não gerou diff).
+- Teste novo em `test/attachment-service.spec.ts`: `create` e `findOne`
+  respondem `hash` e `filename`, sem `link` nem `path`.
+- Testado com `test/attachment-service.spec.ts`,
+  `test/resource-service.spec.ts` e `test/openapi-snapshot.spec.ts` (unit).

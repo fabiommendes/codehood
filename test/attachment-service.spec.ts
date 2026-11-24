@@ -91,6 +91,29 @@ test("create sanitises the filename and derives the mime type from a known exten
 	).toEqual(bytes);
 });
 
+test("an attachment carries no disk path: findOne answers hash and filename, which name its URL", async () => {
+	const resource = await makeResource();
+	const created = await db.attachment.create(
+		{
+			buffer: Buffer.from(`path ${tag("bytes")}`),
+			filename: "notes.txt",
+			attachedTo: { type: "RESOURCE", id: resource.id },
+		},
+		FULL_ACCESS,
+	);
+
+	const found = await db.attachment.findOne({ id: created.id }, FULL_ACCESS);
+
+	for (const attachment of [created, found]) {
+		expect(attachment).not.toHaveProperty("link");
+		expect(attachment).not.toHaveProperty("path");
+		expect(attachment).toMatchObject({
+			hash: created.hash,
+			filename: "notes.txt",
+		});
+	}
+});
+
 test("create falls back to application/octet-stream when the extension is unknown", async () => {
 	const resource = await makeResource();
 
