@@ -102,7 +102,6 @@ export interface CodeRunnerProps {
 /// while an earlier one still loads the terminal wins over it.
 let reviewClicks = 0;
 
-
 /// How long "Preparing…" shows before it becomes "Still loading…".
 const SLOW_PREPARING_MS = 3000;
 
