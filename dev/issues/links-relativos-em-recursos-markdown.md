@@ -1,6 +1,6 @@
 ---
 type: issue
-status: todo
+status: review
 tags: [cli, push, resources, markdown, links]
 relatedTo: [resources, questions]
 kind: bug
@@ -86,3 +86,39 @@ chamada em `codehood/cli/push.py:read_local_state`. Conferir se o mapeamento
 usado na reescrita inclui questões, além de recursos, e se resolve caminhos
 relativos à origem do Markdown. Não restringir a correção aos links do
 `calendar.md`, que já funcionam neste caso.
+
+## Implementação
+
+- `cli/codehood/push/links.py`: `rewrite_body_links` recebe também as questões
+  lidas (`questions=`) e os arquivos excluídos (`excluded=`). Um link de um
+  recurso `.md` para `questions/...`, relativo à pasta da nota (com `../`) ou à
+  raiz do curso, vira `/<disciplina>/<instrutor>_<edição>/questions/<slug>`, com
+  o mesmo slug que a publicação da questão usa (`QuestionFile.slug`, que respeita
+  `id` e rascunhos). `?query` e `#âncora` são preservados (antes só a âncora
+  era). Links externos, âncoras locais e código continuam intocados.
+- Destino sem objeto publicável é erro (`ResourceLinkError`) antes de qualquer
+  chamada de rede, com mensagem específica: arquivo inexistente em `resources/`
+  ou `questions/`, arquivo deixado de fora por `[push] exclude`, ou questão que
+  o `mdq` recusa. Nenhuma URL é fabricada.
+- `cli/codehood/cli/push.py`: `read_local_state` lê questões e excluídos antes
+  de reescrever os corpos. Os arquivos locais não mudam (a reescrita só altera o
+  `MdData` enviado).
+- URL conferida no servidor: `src/pages/[discipline]/[course]/questions/[slug].astro`
+  busca a questão por `slug` no curso.
+- **Exemplos: critério cortado.** Não há página publicada de exemplos no
+  servidor (nem rota nem tipo de objeto "exemplo"; o único "example" da CLI é a
+  questão/prova de exemplo do `ch init`, que já é questão/prova). Nada a mapear.
+- **Ressalva:** a página da questão usa `loadCourse(..., { manage: true })`,
+  então só instrutores a abrem; o aluno recebe acesso negado. Isso é decisão de
+  servidor, registrada em `links-de-recurso-para-questao-barrados-para-alunos`.
+
+Testes (`tests/test_push_links.py`): reescrita com `../` no caminho real da
+reprodução (`resources/prolog/aula-introducao-ao-prolog/notas.md` ->
+`questions/logico/sintaxe/fatos-validos.md`), a partir da raiz, com query e
+âncora, sem mexer em código/links externos; erros para questão inexistente,
+excluída e recusada pelo mdq; e um push completo contra servidor falso que
+confere o corpo do recurso enviado (URLs das questões, nenhum `../`) e que a nota
+local continua igual. `uv run pytest` em test_push_links, test_cli_push,
+test_push_resource, test_repository_links, test_readme, test_examples,
+test_push_exclude, test_push_question, test_read_local_state: 288 passed.
+ruff check/format e mypy nos arquivos tocados.

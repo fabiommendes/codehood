@@ -23,6 +23,7 @@ from codehood.cli.base import app
 from codehood.models.repo import CourseKey, RepoConfig
 from codehood.push.calendar import Event, EventKey
 from codehood.push.errors import ResourceLinkError, SlugCollisionError
+from codehood.push.exclude import ExcludedFile
 from codehood.push.links import (
     attach_resources,
     extract_resource_links,
@@ -41,6 +42,7 @@ from codehood.push.plan import (
     Write,
 )
 from codehood.push.project import RemoteEntry
+from codehood.push.question import InvalidQuestion, QuestionFile
 from codehood.push.resource import (
     MdData,
     ResourceFile,
@@ -502,9 +504,13 @@ def test_read_local_state_does_not_touch_calendar_md(tmp_path):
     assert (repo / "calendar.md").read_text(encoding="utf-8") == text
 
 
-def _install_recording_server(monkeypatch):
-    """A fresh server that records every request in order, bodies included."""
-    from test_cli_push import _fresh_server_handler
+def _install_recording_server(monkeypatch, *, questions: bool = False):
+    """
+    A fresh server that records every request in order, bodies included.
+
+    With `questions`, it also takes question upserts.
+    """
+    from test_cli_push import _fresh_server_handler, _question_json
 
     calls: list[tuple[str, str, dict | None]] = []
     inner = _fresh_server_handler([])
@@ -512,6 +518,10 @@ def _install_recording_server(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else None
         calls.append((request.method, request.url.path, body))
+        if questions and request.url.path.endswith("/question") and body:
+            return httpx.Response(
+                200, json=_question_json(body["slug"], body["version"])
+            )
         return inner(request)
 
     monkeypatch.setattr(
@@ -1056,6 +1066,111 @@ def test_rewrite_body_links_refuses_a_link_to_a_missing_resource():
     notes = _md("resources/w01/notes.md", "![gone](missing.png)\n")
     with pytest.raises(ResourceLinkError, match="missing.png"):
         rewrite_body_links([notes], ROOT, COURSE_KEY)
+
+
+#
+# Links inside an MD resource to questions go to the question's page.
+#
+NOTES = "resources/prolog/aula-introducao-ao-prolog/notas.md"
+FATOS = "questions/logico/sintaxe/fatos-validos.md"
+
+
+def _question(rel: str, slug: str) -> QuestionFile:
+    return replace(_QUESTION_TEMPLATE, slug=slug, path=ROOT / rel)
+
+
+_QUESTION_TEMPLATE = QuestionFile(
+    slug="x",
+    version="md5:0",
+    question=None,  # type: ignore[arg-type]
+    path=ROOT / "questions/x.md",
+)
+
+
+def test_rewrite_body_links_maps_a_relative_link_to_a_question_page():
+    notes = _md(
+        NOTES,
+        "* [Fatos](../../../questions/logico/sintaxe/fatos-validos.md).\n"
+        "* [Raiz](questions/logico/sintaxe/fatos-validos.md?v=2#item)\n"
+        "* [web](https://example.com) [top](#top) "
+        "`[code](../../../questions/logico/sintaxe/fatos-validos.md)`\n",
+    )
+    rewritten = rewrite_body_links(
+        [notes],
+        ROOT,
+        COURSE_KEY,
+        questions=[_question(FATOS, "logico-sintaxe-fatos-validos")],
+    )
+    url = "/cs101/ada_2026-1/questions/logico-sintaxe-fatos-validos"
+    assert rewritten[0].data == MdData(
+        content=f"* [Fatos]({url}).\n"
+        f"* [Raiz]({url}?v=2#item)\n"
+        "* [web](https://example.com) [top](#top) "
+        "`[code](../../../questions/logico/sintaxe/fatos-validos.md)`\n"
+    )
+
+
+def test_rewrite_body_links_refuses_a_link_to_a_missing_question():
+    notes = _md(NOTES, "[gone](../../../questions/logico/sintaxe/nada.md)\n")
+    with pytest.raises(ResourceLinkError, match=r"nada\.md, which is not a question"):
+        rewrite_body_links([notes], ROOT, COURSE_KEY)
+
+
+def test_rewrite_body_links_refuses_a_link_to_an_excluded_question():
+    notes = _md(NOTES, f"[x](../../../{FATOS})\n")
+    excluded = [ExcludedFile("question", "logico-sintaxe-fatos-validos", FATOS)]
+    with pytest.raises(ResourceLinkError, match="exclude"):
+        rewrite_body_links([notes], ROOT, COURSE_KEY, excluded=excluded)
+
+
+def test_rewrite_body_links_refuses_a_link_to_a_question_mdq_refused():
+    notes = _md(NOTES, f"[x](../../../{FATOS})\n")
+    invalid = InvalidQuestion("logico-sintaxe-fatos-validos", ROOT / FATOS, "no body")
+    with pytest.raises(ResourceLinkError, match="cannot be pushed: no body"):
+        rewrite_body_links([notes], ROOT, COURSE_KEY, questions=[invalid])
+
+
+def test_push_sends_question_links_as_pages_and_leaves_the_note_alone(
+    tmp_path, monkeypatch
+):
+    """
+    Regression: the note of the reproduction kept its relative links to the
+    questions on the server, which lead nowhere from the published page.
+    """
+    repo = _repo(tmp_path, _calendar("Nothing linked."), files=())
+    names = ["fatos-validos", "regra-pai"]
+    text = "## Exercícios\n\n" + "".join(
+        f"* [{name}](../../../questions/logico/sintaxe/{name}.md).\n" for name in names
+    )
+    (repo / NOTES).parent.mkdir(parents=True)
+    (repo / NOTES).write_text(text, encoding="utf-8")
+    for name in names:
+        question = repo / "questions/logico/sintaxe" / f"{name}.md"
+        question.parent.mkdir(parents=True, exist_ok=True)
+        question.write_text(
+            "---\ntitle: Q\n---\n\nWhat is 2 + 2?\n\n- [ ] 3\n- [*] 4\n",
+            encoding="utf-8",
+        )
+    calls = _install_recording_server(monkeypatch, questions=True)
+
+    result = CliRunner().invoke(app, ["push", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    [sent] = [
+        json.dumps(body, ensure_ascii=False)
+        for method, path, body in calls
+        if method == "PUT" and path.endswith("/resource")
+    ]
+    for name in names:
+        assert f"/cs101/ada_2026-1/questions/logico-sintaxe-{name}" in sent
+    assert "../" not in sent
+    questions = {
+        body["slug"]
+        for method, path, body in calls
+        if method == "PUT" and "/question" in path and body and "slug" in body
+    }
+    assert {f"logico-sintaxe-{name}" for name in names} <= questions
+    assert (repo / NOTES).read_text(encoding="utf-8") == text
 
 
 #

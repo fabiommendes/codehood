@@ -442,7 +442,9 @@ def read_local_state(path: Path, config: RepoConfig) -> LocalState:
         QuestionSourceError: A test file or an attachment linked by a question
             or an exam cannot be read or is over the upload limit.
         RepositoryError: A folder under `repositories/` cannot be pushed.
-        ResourceLinkError: A lesson links a missing resource or repository.
+        ResourceLinkError: A lesson links a missing resource or repository,
+            or a resource body links a resource or question the push does
+            not publish.
         ResourceFileError: An `info.yaml` or a `.url` file is malformed.
     """
     readme_path = path / "README.md"
@@ -472,10 +474,15 @@ def read_local_state(path: Path, config: RepoConfig) -> LocalState:
     linked = attach_repositories(allocation.events, trees)
     extras = (readme,) if readme is not None else ()
     scanned = tuple(scan_resources(path, exclude, extras))
-    resources = rewrite_body_links(attach_resources(linked, scanned, path), path, key)
-
     questions = tuple(scan_questions(path, exclude))
     excluded = tuple(scan_excluded(path, exclude))
+    resources = rewrite_body_links(
+        attach_resources(linked, scanned, path),
+        path,
+        key,
+        questions=questions,
+        excluded=excluded,
+    )
     exams = tuple(scan_exams(path, questions, excluded))
     sources = [
         source

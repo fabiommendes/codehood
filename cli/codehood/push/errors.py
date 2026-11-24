@@ -99,14 +99,16 @@ class CalendarError(Exception):
 
 class ResourceLinkError(Exception):
     """
-    A `calendar.md` lesson links to `resources/` in a way that cannot be
-    pushed.
+    A `calendar.md` lesson or a Markdown resource links to `resources/` or
+    `questions/` in a way that cannot be pushed.
 
-    Raised by `links.attach_resources` before any network call, in two
-    cases: a link targets a path under `resources/` that no scanned
-    resource has, or one resource is linked from two different lessons.
-    The message names the offending path and, for the second case, both
-    lessons.
+    Raised before any network call. `links.attach_resources` raises it when
+    a lesson links a path under `resources/` that no scanned resource has,
+    or one resource from two different lessons. `links.rewrite_body_links`
+    raises it when a resource body links a path under `resources/` or
+    `questions/` that names nothing the push publishes: a missing file, an
+    excluded one or a question `mdq` refused. The message names the
+    offending path and, for the second case, both lessons.
     """
 
 

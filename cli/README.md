@@ -164,6 +164,17 @@ resource's page on the server; your local `calendar.md` is not changed. A
 resource can belong to at most one lesson, and a link to a file that is not
 under `resources/` is an error. Push writes the calendar before the resources.
 
+### Links inside a Markdown resource
+
+A link in a `.md` resource to another resource or to a question, relative to
+the note's folder (`[Rule](../../questions/logic/rule.md)`) or to the course
+root (`questions/logic/rule.md`), points to that object's page on the server
+once pushed; `?query` and `#anchor` are kept and the local file is not
+changed. A link into `resources/` or `questions/` that names nothing the push
+publishes (a missing file, an excluded one, a question `mdq` refuses) stops the
+push with an error instead of publishing a broken link. Question pages are only
+open to the course's instructors.
+
 ### Repositories
 
 Each folder directly under `repositories/` is a git repository of the course,

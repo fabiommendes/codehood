@@ -20,6 +20,8 @@ from urllib.parse import quote, unquote
 from ..models.repo import CourseKey
 from .calendar import Event, EventKey
 from .errors import ResourceLinkError
+from .exclude import ExcludedFile
+from .question import InvalidQuestion, QuestionFile
 from .repository import RepositoryTree
 from .resource import MdData, ResourceFile, content_ref
 
@@ -161,34 +163,53 @@ def rewrite_body_links(
     resources: Sequence[ResourceFile],
     root: Path,
     key: CourseKey,
+    *,
+    questions: Sequence[QuestionFile | InvalidQuestion] = (),
+    excluded: Sequence[ExcludedFile] = (),
 ) -> tuple[ResourceFile, ...]:
     """
     Return `resources`, same order, with every link in an `MD` body that
-    names another resource rewritten to `key.url("resources", <slug>)`.
+    names another resource or a question rewritten to its page,
+    `key.url("resources", <slug>)` or `key.url("questions", <slug>)`.
 
     A target resolves against the folder of the file that holds it, as a
-    Markdown viewer reads it (`![](repl.png)`, `[rubrica](../projeto/rubrica.md)`);
-    a `resources/...` target that names no file there is tried from the
-    course root, as in a lesson. Images count: the address of a `FILE`
-    redirects to its bytes. The `ref` follows the rewritten body.
+    Markdown viewer reads it (`![](repl.png)`, `[rubrica](../projeto/rubrica.md)`,
+    `[regra](../../questions/logico/regra-pai.md)`); a `resources/...` or
+    `questions/...` target that names no file there is tried from the course
+    root, as in a lesson. Images count: the address of a `FILE` redirects to
+    its bytes. A `?query` and a `#fragment` are kept. The `ref` follows the
+    rewritten body; the files on disk are never touched.
 
     Raises:
-        ResourceLinkError: A relative target lands under `resources/` but
-            names no resource.
+        ResourceLinkError: A target lands under `resources/` or `questions/`
+            on no resource or question, on a file `[push] exclude` leaves
+            out, or on a question `mdq` refused. No URL is made up for it.
     """
-    by_path = {
-        PurePosixPath(resource.path.relative_to(root).as_posix()): resource.slug
-        for resource in resources
-    }
+    targets = LinkTargets(
+        pages={
+            _relative(resource.path, root): key.url("resources", resource.slug)
+            for resource in resources
+        }
+        | {
+            _relative(question.path, root): key.url("questions", question.slug)
+            for question in questions
+            if isinstance(question, QuestionFile)
+        },
+        refused={
+            _relative(question.path, root): question.reason
+            for question in questions
+            if isinstance(question, InvalidQuestion)
+            and question.path.is_relative_to(root)
+        },
+        excluded=frozenset(PurePosixPath(file.path) for file in excluded),
+    )
     rewritten: list[ResourceFile] = []
     for resource in resources:
         if not isinstance(resource.data, MdData):
             rewritten.append(resource)
             continue
-        source = PurePosixPath(resource.path.relative_to(root).as_posix())
-        content = _rewrite_relative(
-            resource.data.content, source, by_path, key.url("resources")
-        )
+        source = _relative(resource.path, root)
+        content = _rewrite_relative(resource.data.content, source, targets)
         if content == resource.data.content:
             rewritten.append(resource)
             continue
@@ -198,47 +219,89 @@ def rewrite_body_links(
     return tuple(rewritten)
 
 
+@dataclass(frozen=True)
+class LinkTargets:
+    """
+    What a link inside a resource body may land on, by root-relative path.
+    """
+
+    #: The published page of each resource and question.
+    pages: Mapping[PurePosixPath, str]
+    #: Questions `mdq` refused, with the reason.
+    refused: Mapping[PurePosixPath, str]
+    #: Files `[push] exclude` leaves out.
+    excluded: frozenset[PurePosixPath]
+
+
+#: The trees whose files a body link may name.
+LINKED_TREES = ("resources", "questions")
+
+
 def _rewrite_relative(
-    markdown: str,
-    source: PurePosixPath,
-    by_path: Mapping[PurePosixPath, str],
-    base_url: str,
+    markdown: str, source: PurePosixPath, targets: LinkTargets
 ) -> str:
     out = markdown
     for start, end in reversed(_link_targets(markdown)):
         raw = markdown[start:end]
-        target = _relative_target(raw, source, by_path)
-        if target is None:
+        url = _relative_target(raw, source, targets)
+        if url is None:
             continue
-        fragment = f"#{raw.split('#', 1)[1]}" if "#" in raw else ""
-        out = out[:start] + f"{base_url}/{by_path[target]}" + fragment + out[end:]
+        out = out[:start] + url + _suffix(raw) + out[end:]
     return out
 
 
 def _relative_target(
-    raw: str, source: PurePosixPath, by_path: Mapping[PurePosixPath, str]
-) -> PurePosixPath | None:
+    raw: str, source: PurePosixPath, targets: LinkTargets
+) -> str | None:
     """
-    The resource path a body link names, or `None` for a link outside
-    `resources/` (a URL, an anchor, another tree).
+    The page a body link names, or `None` for a link outside `resources/`
+    and `questions/` (a URL, an anchor, another tree).
 
     Raises:
-        ResourceLinkError: The link lands under `resources/` on no resource.
+        ResourceLinkError: The link lands in one of those trees on nothing
+            the push publishes.
     """
-    if "://" in raw or raw.startswith(("#", "/", "mailto:")):
+    if "://" in raw or raw.startswith(("#", "/", "?", "mailto:")):
         return None
     cleaned = unquote(raw.split("#", 1)[0].split("?", 1)[0])
     if not cleaned:
         return None
     resolved = PurePosixPath(posixpath.normpath((source.parent / cleaned).as_posix()))
-    if resolved in by_path:
-        return resolved
-    from_root = _resources_target(raw)
-    if from_root is not None and from_root in by_path:
-        return from_root
-    if resolved.parts[:1] == ("resources",):
+    candidates = [resolved]
+    from_root = PurePosixPath(posixpath.normpath(cleaned))
+    if from_root.parts[:1] != ("..",) and from_root != resolved:
+        candidates.append(from_root)
+    for path in candidates:
+        if path in targets.pages:
+            return targets.pages[path]
+    for path in candidates:
+        if path in targets.excluded:
+            raise ResourceLinkError(
+                f"{source} links to {cleaned}, which [push] exclude leaves out"
+            )
+        if path in targets.refused:
+            raise ResourceLinkError(
+                f"{source} links to {cleaned}, a question that cannot be pushed: "
+                f"{targets.refused[path]}"
+            )
+    tree = resolved.parts[:1]
+    if tree == ("resources",):
         raise ResourceLinkError(f"{source} links to {cleaned}, which is not a resource")
+    if tree == ("questions",):
+        raise ResourceLinkError(f"{source} links to {cleaned}, which is not a question")
     return None
+
+
+def _relative(path: Path, root: Path) -> PurePosixPath:
+    return PurePosixPath(path.relative_to(root).as_posix())
+
+
+def _suffix(raw: str) -> str:
+    """
+    The `?query` and `#fragment` of a link target, kept after its new URL.
+    """
+    cut = min((i for i in (raw.find("?"), raw.find("#")) if i >= 0), default=len(raw))
+    return raw[cut:]
 
 
 @dataclass(frozen=True)
