@@ -909,7 +909,9 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		markUnsaved(slug, true);
 		// The draft is a courtesy: queuing the answer never waits on it.
 		keepDraft(slug, type, edited);
-		if (payload === null || !isTextEntry(type)) {
+		// A typed answer waits for a pause even when it is emptied: a box that
+		// holds no answer for a keystroke must not wipe the one saved.
+		if (!isTextEntry(type)) {
 			saveNow(slug);
 			return;
 		}
@@ -1420,6 +1422,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 												return;
 											}
 											change(entry.slug, entry.question.type, null);
+											saveNow(entry.slug);
 										}}
 									>
 										<svg

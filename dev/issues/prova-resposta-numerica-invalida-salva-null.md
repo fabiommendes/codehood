@@ -1,6 +1,6 @@
 ---
 type: issue
-status: todo
+status: review
 tags: [exam, student, numeric]
 kind: bug
 priority: medium
@@ -36,3 +36,21 @@ foi apagada por um estado intermediário.
 No mdq, emitir o texto bruto ou não emitir enquanto for inválido. No cliente,
 tratar `null` de questão de texto como edição com debounce, e salvar na hora
 só quando vier do botão "Limpar".
+
+## Implementação
+
+Só o lado do cliente. Em `queueAnswer` (`src/components/exam/ExamAttempt.tsx`),
+uma questão de texto entra no debounce mesmo quando o payload é `null`: caixa
+esvaziada no teclado espera a pausa como qualquer outra edição. Questões que não
+são de texto continuam salvando na hora. O botão "Limpar" chama `saveNow` logo
+depois de `change`, então limpar pelo botão continua imediato.
+
+O lado do mdq fica pendente. O `../mdq` já tem `2bc8322` ("Do not report a
+malformed numeric text through onChange") e `4290669`, mas eles não estão no
+commit fixado em `tools/config/mdq-ref` (`5da1583`). Adotá-los é um
+`pnpm run mdq:bump`, fora deste conserto.
+
+Teste: `test/exam-attempt-saving.spec.ts` (e2e). Um caso esvazia e redigita a
+caixa numérica numa única tarefa (`12` → `1` → `` → `7`) e confere que nenhum
+envio de `exam.answer` levou `null`. Sem o conserto, o envio foi `[null, "7"]`.
+Outro caso confere que "Clear answer" envia `null` na hora.
