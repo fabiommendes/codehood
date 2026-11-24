@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [seed, attendance, check-in]
 kind: enhancement
 priority: low
@@ -33,3 +33,33 @@ Então, no dev e no tour, todo código é recusado com "This roll call is closed
   `SignUpForm` (visitante com o código certo) passam a ser renderizados. As URLs
   com o código da vez já são geradas em `test/tour/starts.ts` (`rollCallUrl`),
   que escolhe a chamada que fecha por último.
+
+## Implementação
+
+`seedRollCalls` (`src/db/bootstrap.ts`) abre uma chamada no "Office hours"
+de hoje, com `actsAsInvite: true` e `closesAt` 6 horas depois do seed. Esse
+encontro sai da lista dos encontros passados que recebem chamada fechada, para
+que o seed rodado depois das 22h não feche a chamada dele. Se o período do curso
+não tiver semana hoje, o encontro não existe e nenhuma chamada é aberta, como
+antes.
+
+Como a chamada aberta é a que fecha por último, `rollCallUrl` em
+`test/tour/starts.ts` passa a usá-la sem mudança.
+
+Teste de regressão: `test/seed-states.spec.ts` confere que a única chamada
+aberta do seed é a do `office-hours`, que ela convida e que é a que fecha por
+último. Sem a mudança no seed, o teste falha.
+
+Testado também:
+
+- specs de chamada e presença por arquivo (`roll-call-*`, `api-roll-call`,
+  `attendance-csv`, `pending-check-in`, `instructor-home`, `grades-page`,
+  `course-schedule*`, `stories/student-attendance`,
+  `stories/instructor-attendance`, entre outros): 113 unit e 56 e2e passam. A
+  única falha, `url-registry.spec.ts` (um `<a>` em
+  `src/components/ui/TitleNav.tsx`), já existe na main e não tem relação.
+- `pnpm run test:tour`: "0 components never rendered". O aluno vê
+  "present!" em `/c/<id>/<code>` e o visitante vê o cadastro. O tour ainda sai
+  com 1 por uma rota que nenhum papel alcança
+  (`exams/[slug]/replay/[attempt]/[question]`), que também já está assim na
+  main.

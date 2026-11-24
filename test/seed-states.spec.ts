@@ -824,3 +824,20 @@ test("the dev instructor's home is empty", () => {
 		expect(home[key], key).toEqual([]);
 	}
 });
+
+// Attendance
+
+test("today's office hours keep an open roll call that invites, and it is the one that closes last", async () => {
+	const open = await prisma.rollCall.findMany({
+		where: { closesAt: { gt: new Date() }, event: { course: seededCourses } },
+		include: { event: { include: { timeSlot: true } } },
+	});
+	expect(
+		open.map((r) => ({ slot: r.event.timeSlot.slug, invite: r.actsAsInvite })),
+	).toEqual([{ slot: "office-hours", invite: true }]);
+	// `test/tour/starts.ts` mints its check-in links from that one.
+	const last = await prisma.rollCall.findFirstOrThrow({
+		orderBy: { closesAt: "desc" },
+	});
+	expect(last.id).toBe(open[0]?.id);
+});

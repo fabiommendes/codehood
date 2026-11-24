@@ -1588,7 +1588,7 @@ function mondayOfWeek(date: Date, weeks: number): IsoDate {
 	return monday.toISOString().slice(0, 10) as IsoDate;
 }
 
-/// Roll calls on three past cs101 meetings, covering the attendance states the grid shows.
+/// Roll calls on the past cs101 meetings, covering the attendance states the grid shows, and an open one on today's office hours.
 ///
 /// Enrollment dates and attendance sources are set directly, because the services
 /// only create enrollments at the current time and only record manual entries.
@@ -1702,7 +1702,14 @@ async function seedRollCalls(
 	// The remaining past meetings that actually took place get a closed roll
 	// call with a varying crowd: hopper never misses, the others now and then,
 	// and only students already enrolled at the time can check in.
-	const special = new Set([first.id, second.id, third.id]);
+	// Today's office hours keep theirs open even once the meeting started, so
+	// a check-in, and the sign-up of a visitor, succeed in dev and in the tour.
+	const today = await todaysOfficeHours(course);
+	if (today) await seedOpenRollCall(today.id);
+
+	const special = new Set(
+		[first.id, second.id, third.id, today?.id].filter((id) => id !== undefined),
+	);
 	const meetings = await db.calendarEvent.findMany({ course }, FULL_ACCESS);
 	const enrolledSince: Record<string, Date | undefined> = {
 		hopper: opening.startAt,
@@ -1956,6 +1963,35 @@ async function setEnrollmentDate(
 	await prisma.enrollment.update({
 		where: { username_courseId: { username, courseId: course } },
 		data: { createdAt },
+	});
+}
+
+/// The office hours the seed puts on the day it runs, if the term has a week there.
+function todaysOfficeHours(course: Course["id"]) {
+	return prisma.calendarEvent
+		.findMany({
+			where: { courseId: course, timeSlot: { slug: "office-hours" } },
+			select: { id: true, startAt: true },
+		})
+		.then((events) =>
+			events.find(
+				(event) => localDateOf(event.startAt) === localDateOf(new Date()),
+			),
+		);
+}
+
+/// How long the roll call the seed leaves open stays open after the seed runs.
+const OPEN_ROLL_CALL_MS = 6 * 3600 * 1000;
+
+/// Opens a roll call that also invites, on event `id`, closing {@link OPEN_ROLL_CALL_MS} after now.
+async function seedOpenRollCall(id: CalendarEvent["id"]): Promise<void> {
+	const rollCall = await db.rollCall.create(
+		{ event: { id }, actsAsInvite: true },
+		FULL_ACCESS,
+	);
+	await prisma.rollCall.update({
+		where: { id: rollCall.id },
+		data: { closesAt: new Date(Date.now() + OPEN_ROLL_CALL_MS) },
 	});
 }
 
