@@ -13,7 +13,7 @@ import { requestRegrade } from "./regrade-setup";
 /// The messages of the locale the test server is built for; the default test build is English.
 const LOCALE = process.env.CODEHOOD_LOCALE === "pt-BR" ? "pt-BR" : "en";
 const CATALOG: Record<string, string> = JSON.parse(
-	readFileSync(`./messages/${LOCALE}/grades.json`, "utf8"),
+	readFileSync(`./i18n/messages/${LOCALE}/grades.json`, "utf8"),
 );
 
 /// What the page calls its buttons and flags: the `grades_objective_*` messages, so the tests do not depend on the wording.
