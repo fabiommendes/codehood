@@ -17,6 +17,7 @@ import {
 	examPhase,
 	examSchedule,
 	hiddenFromStudents,
+	isEmptyAttempt,
 	isFinished,
 	lastWindowEnd,
 	openWindowAuthors,
@@ -33,8 +34,13 @@ export interface TaughtExam {
 	enrolled: number;
 	/// Every student's graded attempt, each with its result as the instructor sees it (all feedback, released or not).
 	/// `author` picks the student's exception; an attempt without one is judged by the exam's own timing.
+	/// `createdBy` and `submissions` tell the empty attempt ({@link isEmptyAttempt}), which no counter counts.
 	attempts: {
-		attempt: AttemptTiming & { author?: string };
+		attempt: AttemptTiming & {
+			author?: string;
+			createdBy?: string | null;
+			submissions?: readonly { createdBy?: string | null }[];
+		};
 		result: ExamResult;
 	}[];
 	/// The exam's exceptions, by username. Absent means none.
@@ -82,7 +88,7 @@ export interface InstructorHome {
 		exam: Exam;
 		/// Attempts still being answered.
 		started: number;
-		/// Attempts closed to answers (submitted, or past their deadline).
+		/// Attempts closed to answers (submitted, or past their deadline), the empty attempt left out.
 		submitted: number;
 		enrolled: number;
 		/// Once the exam's own window has closed, the students whose personal window is still upcoming or open; `0` before.
@@ -92,7 +98,7 @@ export interface InstructorHome {
 	}[];
 	/// Exams with submitted attempts that still have answers without a verdict, most pending first.
 	toGrade: { course: HomeCourse; exam: Exam; pending: number }[];
-	/// Exams with at least one attempt whose grades the instructor may release now.
+	/// Exams with at least one attempt whose grades the instructor may release now; `attempts` leaves the empty attempt out.
 	toRelease: { course: HomeCourse; exam: Exam; attempts: number }[];
 	/// Courses whose question bank has validation problems.
 	problems: { course: HomeCourse; questions: number }[];
@@ -152,14 +158,18 @@ export function instructorHome(
 				),
 		)
 		.map(({ course, exam, enrolled, attempts, schedule, personalWindows }) => {
-			const states = attempts.map(({ attempt }) =>
-				attemptOf(schedule, attempt.author ?? null, attempt, now),
-			);
+			const states = attempts.map(({ attempt }) => ({
+				state: attemptOf(schedule, attempt.author ?? null, attempt, now),
+				empty: isEmptyAttempt(attempt),
+			}));
 			return {
 				course,
 				exam,
-				started: states.filter((state) => state.kind === "in-progress").length,
-				submitted: states.filter(isFinished).length,
+				started: states.filter(({ state }) => state.kind === "in-progress")
+					.length,
+				submitted: states.filter(
+					({ state, empty }) => isFinished(state) && !empty,
+				).length,
 				enrolled,
 				personalWindows,
 				closesAt: lastWindowEnd(schedule),
@@ -198,7 +208,8 @@ export function instructorHome(
 		.map(({ course, exam, attempts }) => ({
 			course,
 			exam,
-			attempts: attempts.length,
+			attempts: attempts.filter(({ attempt }) => !isEmptyAttempt(attempt))
+				.length,
 		}));
 
 	const problems = courses

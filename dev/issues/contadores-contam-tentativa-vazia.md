@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exams, grading]
 kind: bug
 priority: low
@@ -34,3 +34,21 @@ fizeram a prova. Só aparece depois que o professor cria a tentativa vazia.
 
 Excluir `createdBy` não nulo sem submissão do aluno nesses contadores, com o
 mesmo critério de `question-stats.ts`.
+
+## Implementação
+
+`isEmptyAttempt` (`src/services/exam-state.ts`) reconhece a tentativa vazia:
+`createdBy` preenchido e nenhuma submissão do aluno (as que o professor criou,
+como a nota numa questão em branco, não contam). É o critério de
+`attemptRoster` em `grading.ts`, olhando o autor de cada submissão em vez da
+contagem de questões respondidas.
+
+`instructorHome` deixa a tentativa vazia fora de `submitted` em
+`inProgress` e de `attempts` em `toRelease`. Uma prova cujas únicas
+tentativas são vazias continua em `toRelease` (há nota a liberar), com 0
+tentativas. A busca por outros contadores de "N tentativas" nas listas de provas
+não achou nenhum além desses dois.
+
+Testes em `test/instructor-home.spec.ts`: a tentativa vazia fica fora dos
+dois contadores, e uma tentativa criada pelo professor com submissão do aluno
+continua contando.

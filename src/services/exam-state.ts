@@ -48,6 +48,21 @@ export interface AttemptTiming {
 }
 
 /**
+ * Whether the instructor created the attempt and the student sent nothing to it: the empty attempt, not a real delivery.
+ *
+ * Submissions the instructor created on it (a grade on a blank question) do not count as the student's.
+ */
+export function isEmptyAttempt(attempt: {
+	createdBy?: string | null;
+	submissions?: readonly { createdBy?: string | null }[];
+}): boolean {
+	if (!attempt.createdBy) return false;
+	return !(attempt.submissions ?? []).some(
+		(submission) => !submission.createdBy,
+	);
+}
+
+/**
  * When `attempt` was closed, or `null` while it takes submissions.
  *
  * A closed row from before `closedAt` existed falls back to `updatedAt`.

@@ -683,3 +683,56 @@ test("reports: courses with open content reports", () => {
 	expect(home.reports).toEqual([{ course: algebra, open: 2 }]);
 	expect(home.next).toBeNull();
 });
+
+/// The empty attempt: created by the instructor, closed, with no submission of the student.
+function empty(
+	submissions: { createdBy: string | null }[] = [],
+): TaughtExam["attempts"][number] {
+	return {
+		attempt: {
+			createdAt: at(-30 * MINUTE),
+			acceptingSubmissions: false,
+			createdBy: "teacher",
+			submissions,
+		},
+		result: result(0),
+	};
+}
+
+test("inProgress: the empty attempt is not counted as submitted", () => {
+	const midterm = openExam({ title: "Midterm" });
+
+	const home = instructorHome(
+		[taught(midterm, [working(), done(), empty([{ createdBy: "teacher" }])])],
+		[],
+		NOW,
+	);
+
+	expect(home.inProgress[0]).toMatchObject({ started: 1, submitted: 1 });
+});
+
+test("toRelease: the attempt count leaves the empty attempt out", () => {
+	const final = closedExam({ title: "Final" });
+
+	const home = instructorHome(
+		[taught(final, [done(0), done(0), empty()])],
+		[],
+		NOW,
+	);
+
+	expect(home.toRelease).toEqual([
+		{ course: algebra, exam: final, attempts: 2 },
+	]);
+});
+
+test("an attempt the instructor created that holds a submission of the student counts", () => {
+	const final = closedExam({ title: "Final" });
+
+	const home = instructorHome(
+		[taught(final, [empty([{ createdBy: null }])])],
+		[],
+		NOW,
+	);
+
+	expect(home.toRelease[0]?.attempts).toBe(1);
+});
