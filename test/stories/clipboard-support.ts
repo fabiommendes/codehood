@@ -110,6 +110,25 @@ export async function pasteInto(page: Page, field: Locator): Promise<void> {
 	await page.keyboard.press("ControlOrMeta+v");
 }
 
+/// Drops `text` on `field` the way a drag from another window does, with no clipboard involved.
+export async function dropInto(field: Locator, text: string): Promise<void> {
+	await field.evaluate((node, value) => {
+		const data = new DataTransfer();
+		data.setData("text/plain", value);
+		const box = node.getBoundingClientRect();
+		const init = {
+			bubbles: true,
+			cancelable: true,
+			dataTransfer: data,
+			clientX: box.left + 4,
+			clientY: box.top + 4,
+		};
+		for (const type of ["dragenter", "dragover", "drop"]) {
+			node.dispatchEvent(new DragEvent(type, init));
+		}
+	}, text);
+}
+
 /// The last answer the student saved to `question`, or `null`.
 export async function savedAnswer(
 	course: schema.CourseId,

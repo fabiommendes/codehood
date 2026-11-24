@@ -7,12 +7,14 @@ import {
 	capitalChoice,
 	capitalShortAnswer,
 	capitalShortAnswerManual,
+	sumCode,
 } from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
 import { expect, type Page, test } from "../fixtures";
 import {
 	clipboardText,
 	copyFrom,
+	dropInto,
 	fillClipboard,
 	injected,
 	markerOf,
@@ -1631,6 +1633,16 @@ test("student: answer an exam that blocks copying and pasting", async ({
 	});
 	const stem = "Explain why the sky is blue.";
 	await typedQuestion(course.id, "sky", "Sky", stem);
+	await db.question.create(
+		{
+			course: course.id,
+			slug: "sum",
+			status: "PUBLISHED",
+			version: "1",
+			question: sumCode,
+		},
+		FULL_ACCESS,
+	);
 	const exam = await persistedExamFactory.create({
 		course: course.id,
 		slug: "locked-quiz",
@@ -1639,7 +1651,7 @@ test("student: answer an exam that blocks copying and pasting", async ({
 		status: "ONGOING",
 		blockCopy: true,
 		blockPaste: true,
-		questions: [{ slug: "sky" }],
+		questions: [{ slug: "sky" }, { slug: "sum" }],
 	});
 	// The instructor released the paste for one student; the copy stays blocked for them.
 	await db.examException.create(
@@ -1651,7 +1663,12 @@ test("student: answer an exam that blocks copying and pasting", async ({
 		},
 		FULL_ACCESS,
 	);
-	const answer = page.getByRole("textbox");
+	const answer = page
+		.getByRole("region", { name: "Question 1" })
+		.getByRole("textbox");
+	const editor = page
+		.getByRole("region", { name: "Question 2" })
+		.locator(".cm-content");
 	const statement = page.getByText(stem, { exact: true });
 
 	await logInAs(page, student);
@@ -1681,6 +1698,32 @@ test("student: answer an exam that blocks copying and pasting", async ({
 			page.getByText(TEXT.toastPaste, { exact: true }),
 		).toBeVisible();
 		await expect(answer).toHaveValue("");
+	});
+
+	await test.step("pasting into a code answer is refused and the editor keeps its template", async () => {
+		await expect(page.getByText(TEXT.toastPaste)).toHaveCount(0, {
+			timeout: 10_000,
+		});
+		await fillClipboard(page, "return 42");
+		await pasteInto(page, editor);
+
+		await expect(
+			page.getByText(TEXT.toastPaste, { exact: true }),
+		).toBeVisible();
+		await expect(editor).toContainText("pass");
+		await expect(editor).not.toContainText("return 42");
+	});
+
+	await test.step("dropping text dragged from another window is refused, in a text box and in a code editor", async () => {
+		const toast = page.getByText(TEXT.toastPaste, { exact: true });
+		for (const field of [answer, editor]) {
+			// The toast of the step before must be gone, so this one is new.
+			await expect(toast).toHaveCount(0, { timeout: 10_000 });
+			await dropInto(field, "text from another window");
+			await expect(toast).toBeVisible();
+		}
+		await expect(answer).toHaveValue("");
+		await expect(editor).not.toContainText("text from another window");
 	});
 
 	await test.step("typing by hand still works and is saved", async () => {
@@ -1767,6 +1810,29 @@ test("student: copy a question from an exam", async ({ page, context }) => {
 			.poll(() => clipboardText(page))
 			.toBe(injected(skyStem, markerOf(quiz, sky, student.username)));
 		await expect(page.getByText(/disabled on this exam/)).toHaveCount(0);
+	});
+
+	await test.step("a copy with nothing selected leaves the clipboard as it was", async () => {
+		// Chromium sends no copy for an empty selection; other browsers may.
+		const copied = await page
+			.getByText(skyStem, { exact: true })
+			.evaluate((node) => {
+				window.getSelection()?.removeAllRanges();
+				const data = new DataTransfer();
+				data.setData("text/plain", "untouched");
+				const event = new ClipboardEvent("copy", {
+					bubbles: true,
+					cancelable: true,
+					clipboardData: data,
+				});
+				node.dispatchEvent(event);
+				return {
+					prevented: event.defaultPrevented,
+					text: data.getData("text/plain"),
+				};
+			});
+
+		expect(copied).toEqual({ prevented: false, text: "untouched" });
 	});
 
 	await test.step("another question of the same exam gets its own marker", async () => {

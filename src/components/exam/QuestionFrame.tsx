@@ -6,6 +6,9 @@ import QuestionNumber from "./QuestionNumber";
 /// Tailwind scroll margin of a question, so a jump to it clears the attempt bar.
 export const QUESTION_SCROLL_MARGIN = "scroll-mt-48";
 
+/// What reaches a question through the clipboard or a drag: a drop brings text in like a paste.
+export type ClipboardKind = "copy" | "paste" | "drop";
+
 /// Selects the frame of every question on the page.
 export const QUESTION_FRAME_SELECTOR = "section[id^='question-']";
 
@@ -27,8 +30,11 @@ export interface QuestionFrameProps {
 	/// Handlers on the card body, which every control of the question bubbles to.
 	onFocusOut?: () => void;
 	onBeforeInput?: (event: InputEvent) => void;
-	/// Hears every copy and paste of the question before its own controls do, and may cancel it.
-	onClipboard?: (kind: "copy" | "paste", event: ClipboardEvent) => void;
+	/// Hears every copy, paste and drop of the question before its own controls do, and may cancel it.
+	onClipboard?: (
+		kind: ClipboardKind,
+		event: ClipboardEvent | DragEvent,
+	) => void;
 	children: JSX.Element;
 }
 
@@ -37,12 +43,13 @@ export interface QuestionFrameProps {
  * title on a file-folder tab, and the answer inside a card.
  */
 export function QuestionFrame(props: QuestionFrameProps): JSX.Element {
-	/// Listens while capturing, so a paste is cancelled before the editor inside reads it.
+	/// Listens while capturing, so a paste or a drop is cancelled before the editor inside reads it.
 	const listenClipboard = (body: HTMLElement) => {
-		for (const kind of ["copy", "paste"] as const) {
+		for (const kind of ["copy", "paste", "drop"] as const) {
 			body.addEventListener(
 				kind,
-				(event) => props.onClipboard?.(kind, event as ClipboardEvent),
+				(event) =>
+					props.onClipboard?.(kind, event as ClipboardEvent | DragEvent),
 				true,
 			);
 		}

@@ -71,7 +71,11 @@ import {
 } from "./code-draft";
 import { type CodeSends, hasPendingSend, sendsOf } from "./code-sends";
 import { collectEarlyInput, replayEarlyInput } from "./early-input";
-import { QUESTION_FRAME_SELECTOR, QuestionFrame } from "./QuestionFrame";
+import {
+	type ClipboardKind,
+	QUESTION_FRAME_SELECTOR,
+	QuestionFrame,
+} from "./QuestionFrame";
 import { formatPoints } from "./question-points";
 import RegradeControls, { type QuestionRegrade } from "./RegradeControls";
 import { retryDelay } from "./save-retry";
@@ -711,10 +715,12 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 	}
 
 	/// Applies the exam's copy and paste rules to an event of the question `slug` and records it for the telemetry; never throws.
+	///
+	/// A drop into an answer is a paste: text dragged from another window, or from the statement, comes in without the clipboard.
 	function onClipboard(
 		slug: string,
-		kind: "copy" | "paste",
-		event: ClipboardEvent,
+		kind: ClipboardKind,
+		event: ClipboardEvent | DragEvent,
 	): void {
 		if (event.defaultPrevented) return;
 		try {
@@ -724,9 +730,11 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 			const blockPaste = props.clipboard?.blockPaste ?? false;
 			let blocked = false;
 			let length = 0;
-			if (kind === "paste") {
+			if (kind === "paste" || kind === "drop") {
 				if (!inAnswer) return;
-				length = event.clipboardData?.getData("text/plain").length ?? 0;
+				const data =
+					"clipboardData" in event ? event.clipboardData : event.dataTransfer;
+				length = data?.getData("text/plain").length ?? 0;
 				blocked = blockPaste;
 				if (blocked) {
 					event.preventDefault();
@@ -737,25 +745,25 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 				length = window.getSelection()?.toString().length ?? 0;
 			} else {
 				const selected = window.getSelection()?.toString() ?? "";
+				// Nothing selected copies nothing: the clipboard keeps what it held.
+				if (selected === "") return;
 				length = selected.length;
 				const marker = props.copyMarkers?.[slug];
+				const clipboard = "clipboardData" in event ? event.clipboardData : null;
 				if (blockCopy) {
 					blocked = true;
-					event.clipboardData?.setData(
-						"text/plain",
-						copyWarnings(marker ?? "").start,
-					);
+					clipboard?.setData("text/plain", copyWarnings(marker ?? "").start);
 					event.preventDefault();
 					showClipboardToast(m.exams_attempt_copy_disabled());
-				} else if (marker !== undefined && event.clipboardData) {
-					event.clipboardData.setData(
-						"text/plain",
-						injectedCopyText(selected, marker),
-					);
-					event.preventDefault();
+				} else if (marker !== undefined && clipboard) {
+					const text = injectedCopyText(selected, marker);
+					if (text !== "") {
+						clipboard.setData("text/plain", text);
+						event.preventDefault();
+					}
 				}
 			}
-			history?.recordClipboard(kind, {
+			history?.recordClipboard(kind === "drop" ? "paste" : kind, {
 				question: slug,
 				source: inAnswer ? "answer" : "statement",
 				length,
