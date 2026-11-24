@@ -26,3 +26,22 @@ acusa o aluno sem prova.
   na questão.
 
 Achado na revisão de `telemetria-e-copiar-colar` (2026-11-23).
+
+## Implementação parcial
+
+Decidido: não avaliar em `PRACTICE` e só alertar o marcador quando houver
+evento `copy` na questão.
+
+Feito: `answerCopyFinding` (`src/services/copy-marker.ts`) devolve `null` em
+`PRACTICE`, e `CopyAlert.astro` passa a receber a prova inteira
+(`exam={exam}`) para decidir. Testes em `test/clipboard.spec.ts`; a história
+`instructor: find answers that came from a copied question` continua verde.
+
+Falta a colisão. A página da tentativa (`attempts/[username].astro`) tem os
+eventos de cópia à mão (`telemetry.clipboard`), mas a correção por questão
+(`grading/[question].astro`, as duas chamadas de `CopyAlert`) não: os eventos
+só saem de `db.answerEdit.events`, uma tentativa por chamada, com leitura de
+blob. Filtrar só na página da tentativa faria as duas telas discordarem sobre a
+mesma resposta. Para fechar: uma operação que leia, para uma questão, se cada
+tentativa tem evento `copy` (ou a contagem), e passar isso a `CopyAlert` nas
+três chamadas.

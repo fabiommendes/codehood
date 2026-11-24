@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { type MarkerFinding, markerFinding } from "./clipboard";
 
 /**
  * Returns four lowercase hex digits derived from the exam, question and username, stable and secret-free.
@@ -34,4 +35,21 @@ export function copyMarkersOf(
 			copyMarker({ examId: exam.id, questionId: entry.id, username }),
 		]),
 	);
+}
+
+/**
+ * What the grader is warned about in one answer: the copy marker, or only the pasted warnings, with the marker; `null` for nothing.
+ *
+ * A PRACTICE exam injects no marker, so its answers are never checked.
+ */
+export function answerCopyFinding(
+	exam: { id: number; type: string },
+	questionId: number,
+	username: string,
+	payload: unknown,
+): { finding: MarkerFinding; marker: string } | null {
+	if (exam.type === "PRACTICE" || typeof payload !== "string") return null;
+	const marker = copyMarker({ examId: exam.id, questionId, username });
+	const finding = markerFinding(payload, marker);
+	return finding ? { finding, marker } : null;
 }

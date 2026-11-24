@@ -372,7 +372,7 @@ const review = auto
                   <span class="badge badge-error badge-sm">{m.grades_question_suspicious()}</span>
                 )}
                 {names && <p class="font-medium">{studentNames.get(answer.author) ?? answer.author}</p>}
-                <CopyAlert payload={answer.payload} examId={exam.id} questionId={stored.id} username={answer.author} />
+                <CopyAlert payload={answer.payload} exam={exam} questionId={stored.id} username={answer.author} />
                 <Answer question={asked} codeBlocks={askedBlocks} payload={answer.payload as AnswerPayload} answerKey={doc.type === "upload" ? doc.answerKey : undefined} result={result} submission={answer.submission} />
                 {worker && sendsOf.has(answer.submission) && <CodeSends sends={sendsOf.get(answer.submission)!} question={worker} />}
                 {answer.passes
@@ -420,7 +420,7 @@ const review = auto
                 <span class="badge badge-error badge-sm">{m.grades_question_suspicious()}</span>
               )}
               {names && <p class="font-medium">{studentNames.get(answer.author) ?? answer.author}</p>}
-              <CopyAlert payload={answer.payload} examId={exam.id} questionId={stored.id} username={answer.author} />
+              <CopyAlert payload={answer.payload} exam={exam} questionId={stored.id} username={answer.author} />
               <Answer question={asked} codeBlocks={askedBlocks} payload={answer.payload as AnswerPayload} answerKey={doc.type === "upload" ? doc.answerKey : undefined} result={result} submission={answer.submission} reviewLabel={names ? (studentNames.get(answer.author) ?? answer.author) : label} />
               {worker && sendsOf.has(answer.submission) && <CodeSends sends={sendsOf.get(answer.submission)!} question={worker} />}
 
