@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exams, telemetry]
 kind: bug
 priority: high
@@ -35,3 +35,19 @@ sem total e sem teto (até 20.000 itens). A spec pedia quantidade e lista
 curta.
 
 Achado na revisão de `telemetria-e-copiar-colar` (2026-11-23).
+
+## Implementação
+
+`attemptTelemetry` guarda o `pageId` do `hidden` aberto, e um `load` de outro
+`pageId` fecha o intervalo no instante da carga. Um `load` do mesmo `pageId`
+não muda nada. O caso da issue (carga em `a`, `hidden` em 60 s, carga em `b`
+em 90 s) dá 30 s.
+
+`ClipboardEvents.astro` mostra a contagem de cópias e colagens e lista só as 10
+primeiras, com "e mais N" no fim. A conta sai de `clipboardSummary`
+(`src/services/attempt-telemetry.ts`); as mensagens novas estão em
+`i18n/messages/<locale>/grades.json`.
+
+Testes: `test/attempt-telemetry.spec.ts` ganhou o caso das duas cargas, o da
+recarga do mesmo `pageId` e dois de `clipboardSummary`. O passo de cópias e
+colagens em `test/stories/instructor-grading.test.ts` confere a contagem.

@@ -517,6 +517,8 @@
 	"grades_clipboard_paste": "Colagem",
 	"grades_clipboard_item": "{kind} de {length} caracteres às {when}",
 	"grades_clipboard_blocked": "bloqueada",
+	"grades_clipboard_counts": "Cópias: {copies} · Colagens: {pastes}",
+	"grades_clipboard_more": "e mais {count}",
 	"grades_telemetry_title": "Telemetria",
 	"grades_telemetry_off": "Telemetria não coletada",
 	"grades_telemetry_hidden": "Tempo com a página oculta",

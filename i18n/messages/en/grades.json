@@ -517,6 +517,8 @@
 	"grades_clipboard_paste": "Paste",
 	"grades_clipboard_item": "{kind} of {length} characters at {when}",
 	"grades_clipboard_blocked": "blocked",
+	"grades_clipboard_counts": "Copies: {copies} · Pastes: {pastes}",
+	"grades_clipboard_more": "and {count} more",
 	"grades_telemetry_title": "Telemetry",
 	"grades_telemetry_off": "Telemetry not collected",
 	"grades_telemetry_hidden": "Time with the page hidden",

@@ -1,11 +1,14 @@
 ---
 import { m } from "@/i18n";
 /**
- * The copies and pastes a student made while answering one question.
+ * The copies and pastes a student made while answering one question: how many of each and the first few.
  *
  * Renders nothing when there are none. Times are on the server clock.
  */
-import type { QuestionClipboardEvent } from "@/services/attempt-telemetry";
+import {
+	clipboardSummary,
+	type QuestionClipboardEvent,
+} from "@/services/attempt-telemetry";
 import { formatDateTime } from "@/utils/schedule-time";
 
 interface Props {
@@ -13,6 +16,7 @@ interface Props {
 }
 
 const { events } = Astro.props;
+const summary = clipboardSummary(events);
 const kindLabels = {
 	copy: m.grades_clipboard_copy(),
 	paste: m.grades_clipboard_paste(),
@@ -21,17 +25,21 @@ const kindLabels = {
 
 {
   events.length > 0 && (
-    <ul class="list-disc pl-5 text-sm" aria-label={m.grades_clipboard_title()}>
-      {events.map((event) => (
-        <li data-testid="clipboard-event" data-kind={event.kind} data-length={event.length} data-blocked={String(event.blocked)}>
-          {m.grades_clipboard_item({
-            kind: kindLabels[event.kind],
-            length: event.length,
-            when: formatDateTime(new Date(event.serverMs), { year: "numeric" }),
-          })}
-          {event.blocked && <span class="badge badge-warning badge-sm ml-2">{m.grades_clipboard_blocked()}</span>}
-        </li>
-      ))}
-    </ul>
+    <div class="text-sm">
+      <p data-testid="clipboard-counts">{m.grades_clipboard_counts({ copies: summary.copies, pastes: summary.pastes })}</p>
+      <ul class="list-disc pl-5" aria-label={m.grades_clipboard_title()}>
+        {summary.shown.map((event) => (
+          <li data-testid="clipboard-event" data-kind={event.kind} data-length={event.length} data-blocked={String(event.blocked)}>
+            {m.grades_clipboard_item({
+              kind: kindLabels[event.kind],
+              length: event.length,
+              when: formatDateTime(new Date(event.serverMs), { year: "numeric" }),
+            })}
+            {event.blocked && <span class="badge badge-warning badge-sm ml-2">{m.grades_clipboard_blocked()}</span>}
+          </li>
+        ))}
+      </ul>
+      {summary.more > 0 && <p class="text-muted" data-testid="clipboard-more">{m.grades_clipboard_more({ count: summary.more })}</p>}
+    </div>
   )
 }

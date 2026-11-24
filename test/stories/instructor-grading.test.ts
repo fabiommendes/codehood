@@ -2323,6 +2323,9 @@ test("instructor: find answers that came from a copied question", async ({
 		await expect(events.nth(2)).toHaveAttribute("data-kind", "paste");
 		await expect(events.nth(2)).toHaveAttribute("data-blocked", "true");
 		await expect(
+			question("Sky question").getByTestId("clipboard-counts"),
+		).toHaveText("Copies: 1 · Pastes: 2");
+		await expect(
 			question("Sea question").getByRole("list", { name: "Copies and pastes" }),
 		).toHaveCount(0);
 	});

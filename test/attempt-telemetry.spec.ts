@@ -1,14 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { attemptTelemetry } from "@/services/attempt-telemetry";
+import {
+	attemptTelemetry,
+	clipboardSummary,
+	type QuestionClipboardEvent,
+} from "@/services/attempt-telemetry";
 
 const at = (
 	kind: string,
 	serverMs: number,
 	data: unknown = null,
+	pageId = "p",
 ): Parameters<typeof attemptTelemetry>[0][number] => ({
 	kind,
 	perfMs: serverMs,
-	pageId: "p",
+	pageId,
 	serverMs,
 	precision: "exact",
 	maxErrorMs: 0,
@@ -122,5 +127,65 @@ test("no events give a zeroed result", () => {
 		fullscreenEntries: 0,
 		resizes: 0,
 		clipboard: new Map(),
+	});
+});
+
+test("a load of another page closes the hidden time of the page before it", () => {
+	const result = attemptTelemetry(
+		[
+			at("load", 0, null, "a"),
+			at("hidden", 60_000, null, "a"),
+			at("load", 90_000, null, "b"),
+		],
+		3_600_000,
+	);
+
+	expect(result.hiddenMs).toBe(30_000);
+});
+
+test("a load of the same page leaves the hidden time open", () => {
+	const result = attemptTelemetry(
+		[
+			at("hidden", 1_000, null, "a"),
+			at("load", 2_000, null, "a"),
+			at("visible", 5_000, null, "a"),
+		],
+		null,
+	);
+
+	expect(result.hiddenMs).toBe(4_000);
+});
+
+test("the clipboard summary counts every event and lists only the first ones", () => {
+	const events: QuestionClipboardEvent[] = Array.from(
+		{ length: 25 },
+		(_, i) => ({
+			kind: i % 5 === 0 ? "copy" : "paste",
+			length: i,
+			blocked: false,
+			serverMs: i,
+		}),
+	);
+
+	const summary = clipboardSummary(events, 10);
+
+	expect(summary.copies).toBe(5);
+	expect(summary.pastes).toBe(20);
+	expect(summary.shown.map((event) => event.serverMs)).toEqual([
+		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+	]);
+	expect(summary.more).toBe(15);
+});
+
+test("a short clipboard list is shown whole", () => {
+	const events: QuestionClipboardEvent[] = [
+		{ kind: "copy", length: 1, blocked: false, serverMs: 1 },
+	];
+
+	expect(clipboardSummary(events)).toEqual({
+		copies: 1,
+		pastes: 0,
+		shown: events,
+		more: 0,
 	});
 });

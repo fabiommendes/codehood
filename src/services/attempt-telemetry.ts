@@ -30,6 +30,7 @@ export interface AttemptTelemetry {
  * Totals the events of an attempt: time hidden, focus losses, full screen entries, resizes and the copies and pastes of each question.
  *
  * A `hidden` without a later `visible` lasts until `endMs`, the end of the attempt; without one it counts as zero.
+ * A `load` of another page closes it too, since a reloaded or reopened page emits no `visible`.
  * A second `hidden` before a `visible` does not restart the count.
  */
 export function attemptTelemetry(
@@ -45,10 +46,20 @@ export function attemptTelemetry(
 		clipboard: new Map(),
 	};
 	let hiddenSince: number | null = null;
+	let hiddenPage: string | null = null;
 	for (const event of sorted) {
 		switch (event.kind) {
 			case "hidden":
-				hiddenSince ??= event.serverMs;
+				if (hiddenSince === null) {
+					hiddenSince = event.serverMs;
+					hiddenPage = event.pageId;
+				}
+				break;
+			case "load":
+				if (hiddenSince !== null && event.pageId !== hiddenPage) {
+					telemetry.hiddenMs += Math.max(0, event.serverMs - hiddenSince);
+					hiddenSince = null;
+				}
 				break;
 			case "visible":
 				if (hiddenSince !== null) {
@@ -86,4 +97,27 @@ export function attemptTelemetry(
 		telemetry.hiddenMs += Math.max(0, endMs - hiddenSince);
 	}
 	return telemetry;
+}
+
+/** The counts of a question's copies and pastes and the first few of them, for a list that stays short. */
+export interface ClipboardSummary {
+	copies: number;
+	pastes: number;
+	shown: readonly QuestionClipboardEvent[];
+	/// Events left out of `shown`.
+	more: number;
+}
+
+/** Counts a question's copies and pastes and keeps the first `limit` of them to list. */
+export function clipboardSummary(
+	events: readonly QuestionClipboardEvent[],
+	limit = 10,
+): ClipboardSummary {
+	const copies = events.filter((event) => event.kind === "copy").length;
+	return {
+		copies,
+		pastes: events.length - copies,
+		shown: events.slice(0, limit),
+		more: Math.max(0, events.length - limit),
+	};
 }
