@@ -3,7 +3,7 @@ type: issue
 status: todo
 tags: [exam, student, api, ordering]
 kind: bug
-priority: medium
+priority: high
 created: 2026-11-10
 creator: claude
 ---
@@ -19,6 +19,18 @@ As submissões são append-only e vale a mais recente por ordem de chegada ao
 servidor. Quando um request de salvamento estoura o timeout do cliente (15 s)
 e o cliente envia uma resposta mais nova, o request antigo ainda pode chegar
 depois e passa a ser a resposta que conta.
+
+## Agravado pelo reaproveitamento de autosaves
+
+Desde o registro de autosaves, um autosave reaproveita a linha do autosave
+anterior do aluno (`appendSubmission` em `src/db/services/response.service.ts`
+faz `update` com `createdAt = now`). As submissões deixaram de ser
+append-only: o request atrasado de A reescreve a linha que guardava B, e B
+some do banco. Só sobra no registro em arquivo (`storage.autosaveRoot`), de
+onde o professor pode recuperá-la à mão.
+
+A direção abaixo continua valendo, mas o número de sequência precisa ser
+comparado antes do reaproveitamento, e não só na escolha da mais nova.
 
 ## Passos
 

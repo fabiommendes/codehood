@@ -17,6 +17,8 @@ com REST API.
 
 Sem pasta em `test/bruno/`: api-key (`src/api/index.ts:18`), report (`:283`),
 repository (`:305`), `blob/missing` (`:408`), `submit` (`:602`).
+Também: `GET .../exam/{exam}/autosaves` (registro de autosaves),
+`responseFileAdd` e `responseFileRemove` (questão de upload).
 
 ## Critérios de aceitação
 

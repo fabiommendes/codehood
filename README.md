@@ -77,6 +77,7 @@ An instance is described by `codehood.config.ts` at the root, validated by
 | `storage.quota.instructor`    | `1gb`                 | Upload quota per instructor.                                             |
 | `storage.quota.student`       | `200mb`               | Upload quota per student.                                                |
 | `storage.repositoryRoot`      | `./storage/repos`     | Where the git repositories of teams are kept. Never served by the proxy. |
+| `storage.autosaveRoot`        | `./storage/autosaves` | Where the autosave log of each exam is appended. Private, never served by the proxy; may not sit inside `resourceRoot`. |
 | `storage.assignment.maxRepoBytes` | `50mb`            | Most a team repository may hold. An assignment may lower it.             |
 | `storage.assignment.maxFileBytes` | `10mb`            | Largest file a push to a team repository may add.                        |
 | `exam.autosaveIntervalMs`     | `30000`               | Longest a typed exam answer waits to be saved while the student keeps typing. Leaving the field, hiding the tab, the deadline and the submit save at once. |
@@ -90,7 +91,7 @@ read again at every boot, so the default file takes them from the
 environment with `env("NAME", fallback)`, which treats a blank variable as
 unset (`SCHOOL_ID_PATTERN`, `RESOURCE_ROOT`, `ATTACHMENT_LINK_MODE`,
 `BLOB_QUOTA_INSTRUCTOR`, `BLOB_QUOTA_STUDENT`, `REPOSITORY_ROOT`,
-`ASSIGNMENT_MAX_REPO`, `ASSIGNMENT_MAX_FILE`).
+`AUTOSAVE_ROOT`, `ASSIGNMENT_MAX_REPO`, `ASSIGNMENT_MAX_FILE`).
 
 The time zone is not read from `TZ`: that variable also changes the Node
 process's own default zone, for anything that skips an explicit `timeZone`.
@@ -239,6 +240,9 @@ Assignments keep one bare git repository per team in
   `WWW-Authenticate` header.
 - `node dist/manage.mjs prune-team-repositories [--dry-run]` removes
   repository folders whose team is gone from the database.
+
+Back up `storage.autosaveRoot` too: once `manage export-autosaves` moves the
+old autosaves out of the database, the log there is their only copy.
 
 ### Performance log
 
