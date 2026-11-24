@@ -24,9 +24,12 @@ Type: platform
 Code: `codehood/push/base.py`
 
 What the last successful sync left on the server: per entity, the payload sent
-plus the `rev` and `updatedAt` the server reported. It lives in
-`.local/codehood/base/`, which holds a `.gitignore` of its own that every write
-creates when missing, and can be deleted: the next [Push](#push) rebuilds it
+plus the `rev` and `updatedAt` the server reported. Each target (server URL
+and course) has its own, in
+`.local/codehood/base/<host[_port]>/<discipline>/<instructor>_<edition>/`, and
+every file records the target it belongs to. `.local/codehood/` holds a
+`.gitignore` of its own that every write creates when missing. The base can be
+deleted: the next [Push](#push) rebuilds it
 from entities that match on both sides or carry the hash it last sent. The rest
 shows as [Conflict](#conflict), [Pull](#pull) or [Other CLI](#other-cli).
 

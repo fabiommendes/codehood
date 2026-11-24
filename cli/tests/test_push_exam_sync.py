@@ -17,7 +17,14 @@ from pydantic import JsonValue
 
 from codehood.api import generated
 from codehood.models.repo import CourseKey
-from codehood.push.base import COLLECTIONS, BaseEntry, BaseState, load_base, save_base
+from codehood.push.base import (
+    COLLECTIONS,
+    BaseEntry,
+    BaseState,
+    BaseTarget,
+    load_base,
+    save_base,
+)
 from codehood.push.exam import ExamFile, InvalidExam, exam_rev
 from codehood.push.plan import (
     DeleteExam,
@@ -522,9 +529,10 @@ def test_the_exams_of_the_base_are_stored_in_their_own_collection(tmp_path):
     assert "exams" in COLLECTIONS
     state = BaseState(exams={"mid": BaseEntry({"slug": "mid"}, "v1:x", STAMP)})
 
-    save_base(tmp_path, state)
+    target = BaseTarget("https://codehood.dev", KEY)
+    save_base(tmp_path, state, target)
 
-    assert load_base(tmp_path).exams == state.exams
+    assert load_base(tmp_path, target).exams == state.exams
 
 
 #

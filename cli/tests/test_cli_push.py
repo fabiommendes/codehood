@@ -24,7 +24,8 @@ from typer.testing import CliRunner
 from codehood.api import base as base_module
 from codehood.api import generated
 from codehood.cli.base import app
-from codehood.push.base import BaseEntry, BaseState, save_base
+from codehood.models.repo import CourseKey
+from codehood.push.base import BaseEntry, BaseState, BaseTarget, base_dir, save_base
 from codehood.push.plan import event_key
 from codehood.push.project import (
     project_calendar_event,
@@ -43,6 +44,9 @@ SERVER = "http://localhost:4321"
 BASE = f"/api/course/{DISCIPLINE}/{COURSE}"
 #: `upsertCourse` is mounted on the collection, not on the course itself.
 COURSE_COLLECTION = "/api/course"
+
+#: The target every `repo`-based push records its base for.
+TARGET = BaseTarget(SERVER, CourseKey(DISCIPLINE, "ada", EDITION))
 
 TOML = (
     '[course]\ndiscipline = "cs101"\ninstructor = "ada"\nedition = "2026-1"\n'
@@ -266,6 +270,7 @@ def _seed_base(repo, *, resources=(), questions=(), events=()) -> None:
                 for j in events
             },
         ),
+        TARGET,
     )
 
 
@@ -1165,7 +1170,7 @@ def _push(repo, monkeypatch, server: FakeCourseServer, *args: str):
 
 
 def _stored_base(repo, name: str) -> dict:
-    path = repo / ".local" / "codehood" / "base" / f"{name}.json"
+    path = base_dir(repo, TARGET) / f"{name}.json"
     return json.loads(path.read_text(encoding="utf-8"))["entries"]
 
 
@@ -1212,8 +1217,7 @@ def test_a_push_without_a_base_adopts_a_server_in_sync_and_writes_nothing(
 ):
     server = FakeCourseServer()
     assert _push(repo, monkeypatch, server).exit_code == 0
-    base_dir = repo / ".local" / "codehood" / "base"
-    for file in base_dir.iterdir():
+    for file in base_dir(repo, TARGET).iterdir():
         file.unlink()
 
     server.calls.clear()
@@ -1222,6 +1226,51 @@ def test_a_push_without_a_base_adopts_a_server_in_sync_and_writes_nothing(
     assert result.exit_code == 0, result.output
     assert server.writes == []
     assert _stored_base(repo, "resources")["week1-slides"]["rev"] is not None
+
+
+def test_a_push_to_another_server_keeps_its_own_base(repo, monkeypatch):
+    """
+    Regression: pushing one repository to production and to a dev server
+    shared one base, so each push compared its server with the other's.
+    """
+    server = FakeCourseServer()
+    assert _push(repo, monkeypatch, server).exit_code == 0
+    first = {p.name: p.read_text() for p in base_dir(repo, TARGET).iterdir()}
+
+    other = "http://127.0.0.1:4321"
+    base_module.save_token(other, "test-token")
+    (repo / "codehood.toml").write_text(TOML.replace(SERVER, other), encoding="utf-8")
+    server.calls.clear()
+    result = _push(repo, monkeypatch, server)
+
+    assert result.exit_code == 0, result.output
+    assert server.writes == []
+    assert {p.name: p.read_text() for p in base_dir(repo, TARGET).iterdir()} == first
+    second = base_dir(repo, BaseTarget(other, TARGET.course))
+    assert (
+        "week1-slides" in json.loads((second / "resources.json").read_text())["entries"]
+    )
+
+
+def test_a_base_left_without_a_target_is_ignored_with_a_warning(repo, monkeypatch):
+    server = FakeCourseServer()
+    assert _push(repo, monkeypatch, server).exit_code == 0
+    legacy = repo / ".local" / "codehood" / "base"
+    for file in base_dir(repo, TARGET).iterdir():
+        document = json.loads(file.read_text())
+        del document["target"]
+        document["version"] = 1
+        document["entries"] = {}
+        (legacy / file.name).write_text(json.dumps(document), encoding="utf-8")
+        file.unlink()
+
+    server.calls.clear()
+    result = _push(repo, monkeypatch, server)
+
+    assert result.exit_code == 0, result.output
+    assert "records no server or course and was ignored" in result.output
+    assert server.writes == []
+    assert "week1-slides" in _stored_base(repo, "resources")
 
 
 def test_an_entity_changed_on_the_server_keeping_its_rev_is_pulled_not_pushed(
@@ -1302,7 +1351,7 @@ def test_a_dry_run_records_no_base(repo, monkeypatch):
 def test_an_unreadable_base_file_is_reported_and_treated_as_absent(repo, monkeypatch):
     server = FakeCourseServer()
     assert _push(repo, monkeypatch, server).exit_code == 0
-    path = repo / ".local" / "codehood" / "base" / "resources.json"
+    path = base_dir(repo, TARGET) / "resources.json"
     path.write_text("{not json", encoding="utf-8")
 
     server.calls.clear()

@@ -108,7 +108,12 @@ changed on the server since. It lists those entities and leaves them alone:
 
 The record of the last sync lives in `.local/codehood/`. Push creates it, with
 its own `.gitignore`, when it is missing, so Git never lists it, even in a
-fresh clone. It is safe to delete: the next push rebuilds it without writing
+fresh clone. Each server and course keeps its own record, under
+`.local/codehood/base/<host>/<discipline>/<instructor>_<edition>/`, so pushing
+the same repository to production and to a dev server (`codehood -c
+codehood-dev.toml push`) never mixes their histories. A record left directly in
+`.local/codehood/base/` by an older CLI names no server; push ignores it with a
+warning, and you can delete its `*.json` files. It is safe to delete: the next push rebuilds it without writing
 anything for what matches the server (or carries the hash it last sent). What
 differs and has no record is a `conflict`, or a `pull` when only the server
 changed it. An entity that exists only on the server and carries a `rev`

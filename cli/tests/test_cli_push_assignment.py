@@ -11,12 +11,13 @@ import json
 
 import pytest
 from fake_course_server import BASE, FakeCourseServer, team_json
-from test_cli_push import CALENDAR_MD, SERVER, TOML, _install_transport
+from test_cli_push import CALENDAR_MD, SERVER, TARGET, TOML, _install_transport
 from typer.testing import CliRunner
 
 from codehood.api import base as base_module
 from codehood.api import generated
 from codehood.cli.base import app
+from codehood.push.base import base_dir
 
 push_module = importlib.import_module("codehood.cli.push")
 runner = CliRunner()
@@ -70,7 +71,7 @@ def assignment_writes(server, method=None):
 
 
 def stored_base(course) -> dict:
-    path = course / ".local" / "codehood" / "base" / "assignments.json"
+    path = base_dir(course, TARGET) / "assignments.json"
     return json.loads(path.read_text(encoding="utf-8"))["entries"]
 
 

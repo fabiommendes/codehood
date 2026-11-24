@@ -19,7 +19,7 @@ from .. import repo
 from ..api.base import get_client
 from ..models.repo import RepoConfig
 from ..push.assignment import scan_assignments
-from ..push.base import BaseState, load_base, save_base
+from ..push.base import BaseState, BaseTarget, load_base, save_base
 from ..push.calendar import allocate, parse_calendar
 from ..push.errors import (
     CalendarError,
@@ -271,7 +271,8 @@ def sync(
             typer.echo(f"warning  {warning}", err=True)
         local = replace(local, grade_columns=sheet.columns)
 
-    base = load_base(path)
+    target = BaseTarget.of(config)
+    base = load_base(path, target)
     for warning in base.warnings:
         typer.echo(f"warning  {warning}", err=True)
 
@@ -338,7 +339,7 @@ def sync(
             status = "ok" if result.ok else "failed"
             typer.echo(f"{status:>6}  {describe(result.op)}: {result.message}")
     finally:
-        record_base(path, base, plan, results)
+        record_base(path, target, base, plan, results)
 
     failures = [result for result in results if not result.ok and not result.skipped]
     typer.echo(run_summary(plan, results, skipped=len(skipped)) + excluded_note)
@@ -354,7 +355,11 @@ def sync(
 
 
 def record_base(
-    path: Path, base: BaseState, plan: Plan, results: list[OpResult]
+    path: Path,
+    target: BaseTarget,
+    base: BaseState,
+    plan: Plan,
+    results: list[OpResult],
 ) -> None:
     """
     Write the base the push leaves behind, and say so when it cannot.
@@ -367,7 +372,7 @@ def record_base(
     if state == base and not base.warnings:
         return
     try:
-        save_base(path, state)
+        save_base(path, state, target)
     except OSError as exc:
         typer.echo(f"warning  could not record the base: {exc}", err=True)
 

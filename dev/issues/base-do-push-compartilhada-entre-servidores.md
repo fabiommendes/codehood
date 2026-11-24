@@ -1,6 +1,6 @@
 ---
 type: issue
-status: todo
+status: review
 tags: [cli, push, sync]
 kind: bug
 priority: high
@@ -51,3 +51,27 @@ devolvê-la. Sem base, o plano usa os hashes que o servidor guarda
   arquivos da base, e recusar uma base que não corresponda a ela.
 - Teste de regressão: dois pushes para destinos diferentes no mesmo repositório
   não podem alterar a base um do outro.
+
+## Implementação
+
+- `cli/codehood/push/base.py`: novo `BaseTarget` (URL do servidor + `CourseKey`).
+  A base fica em `.local/codehood/base/<host[_porta]>/<disciplina>/<instrutor>_<edição>/`
+  (a porta entra com `_`, porque `:` não vale em nome de pasta no Windows).
+  Cada arquivo grava `"target": {"server", "course"}` e o formato passou para a
+  versão 2. Um arquivo gravado para outro destino é tratado como ausente, com
+  aviso. `load_base`/`save_base` recebem o destino.
+- Base antiga em `.local/codehood/base/*.json` (sem destino) é ignorada com um
+  aviso único e não é migrada nem apagada.
+- `cli/codehood/cli/push.py` monta o destino a partir do `codehood.toml` em uso
+  (respeita `-c`). `plan.py` não precisou mudar: sem base, o plano já cai nos
+  hashes que o servidor guarda.
+- README e GLOSSARY da CLI documentam o novo caminho.
+
+Testes: `tests/test_push_base.py` (pastas por destino, dois destinos que não
+alteram a base um do outro, mesmo curso em outro servidor, arquivo de outro
+destino, base antiga ignorada) e `tests/test_cli_push.py`
+(`test_a_push_to_another_server_keeps_its_own_base`,
+`test_a_base_left_without_a_target_is_ignored_with_a_warning`). Rodado
+`uv run pytest` em test_push_base, test_cli_push, test_cli_push_assignment,
+test_push_exam_sync, test_push_unconsumed, test_push_apply e test_push_sync
+(6671 passed), ruff check/format e mypy nos arquivos tocados.
