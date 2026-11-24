@@ -1,0 +1,28 @@
+language js
+
+// Code that ships to the browser must not pull server modules: `@/core/constants`
+// reads the instance config (and `node:path` through the runner config), `@/db`
+// reaches Prisma, and `node:*` does not exist in the browser. Vite builds such
+// an import without complaint and the island breaks only at runtime. Type-only
+// imports are erased and allowed. `biome.json` applies this rule to
+// `src/components/**/*.tsx` and `src/services/answer-edits/`.
+or {
+	JsImport() as $found where {
+		$found <: not r"import\s+type\s[\s\S]*",
+		$found <: contains JsModuleSource() as $src
+	},
+	JsExport() as $found where {
+		$found <: not r"export\s+type\s[\s\S]*",
+		$found <: contains JsModuleSource() as $src
+	},
+	JsImportCallExpression() as $found where {
+		$found <: contains JsStringLiteralExpression() as $src
+	}
+} where {
+	$src <: or {
+		r"[\"']@/core/constants[\"'/][\s\S]*",
+		r"[\"']node:[\s\S]*",
+		r"[\"']@/db[\"'/][\s\S]*"
+	},
+	register_diagnostic(span=$found, message="Browser code must not import `@/core/constants`, `@/db` or `node:*` (only `import type` is allowed). Move the value to a module without server dependencies.", severity="error")
+}

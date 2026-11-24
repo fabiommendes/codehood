@@ -128,6 +128,14 @@
 			}
 		},
 		{
+			"includes": [
+				"src/components/**/*.tsx",
+				"src/services/answer-edits/**",
+				"!src/services/answer-edits/server-batch.ts"
+			],
+			"plugins": ["./lint/browser-imports.grit"]
+		},
+		{
 			"includes": ["**/*.astro"],
 			"linter": {
 				"rules": {
