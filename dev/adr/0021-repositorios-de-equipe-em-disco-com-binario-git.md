@@ -40,7 +40,9 @@ receber push.
   `-c core.hooksPath=`. Os parâmetros chegam por variáveis de ambiente. O hook
   recusa ref que não seja `refs/heads/main`, push depois do encerramento,
   arquivo acima do limite, caminho proibido e aluno sem matrícula ativa. A
-  mensagem sai como `remote: ...`, no locale da instância.
+  mensagem sai como `remote: ...`, no locale da instância. Caminho proibido
+  vale para caminho novo e para caminho modificado, mesmo herdado do
+  template; o limite de tamanho, ao contrário, só vale para arquivo novo.
 - **Limites.** `receive.maxInputSize` é o que falta para a equipe chegar no
   limite do repositório. Cada chamada do binário dura no máximo 60 s. Há no
   máximo 4 operações git simultâneas no servidor e 1 por token; acima disso,
