@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [assignments, cli, security]
 kind: bug
 priority: medium
@@ -23,3 +23,17 @@ Recusar caracteres de controle em `teamName` e escapar o nome nas saídas
 cruas da CLI. Teste nos dois lados.
 
 Achado na revisão de `trabalhos-com-repositorio` (2026-11-23).
+
+## Implementação
+
+- Servidor: `teamName` (`src/core/schemas/team.ts`) recusa qualquer caractere
+  `\p{Cc}` (C0, DEL e C1) com um `.refine`, mensagem nova
+  `forms_schema_team_name_control` em `i18n/messages/*/forms.json`. O snapshot
+  OpenAPI não mudou (`test/openapi-snapshot.spec.ts` passa).
+- CLI: `printable()` em `cli/codehood/cli/assignment.py` escreve cada caractere
+  de controle como `\xNN`; vale nos dois `typer.echo` de `extend` e `move` e
+  nas mensagens de erro desses comandos que citam o nome da equipe.
+
+Testes: `test/assignment-schema.spec.ts` › "refuses control characters
+anywhere in the name" (unit) e
+`cli/tests/test_cli_assignment.py::test_extend_and_move_escape_control_characters_in_the_team_name`.

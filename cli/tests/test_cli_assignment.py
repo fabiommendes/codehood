@@ -564,6 +564,18 @@ def test_move_puts_the_student_in_the_team(world):
     assert "bob is now in Alpha" in result.output
 
 
+def test_extend_and_move_escape_control_characters_in_the_team_name(world):
+    world.team("a", "Alpha\x1b[2J\x9b", ("ana",))
+    world.team("b", "Bravo", ("bob",))
+    extended = world.run("extend", "lab", "ana", "2026-12-12 18:00")
+    moved = world.run("move", "lab", "bob", "ana")
+    for result in (extended, moved):
+        assert result.exit_code == 0, result.output
+        assert "\x1b" not in result.output
+        assert "\x9b" not in result.output
+        assert "Alpha\\x1b[2J\\x9b" in result.output
+
+
 def test_move_shows_the_servers_refusal(world):
     world.team("a", "Alpha", ("ana",))
     world.rest.member_error = (400, "the team is already at its maximum size")

@@ -263,4 +263,20 @@ test.describe("teamName", () => {
 		expect(teamName.safeParse(`  ${"a".repeat(60)}  `).success).toBe(true);
 		expect(teamName.safeParse("a".repeat(61)).success).toBe(false);
 	});
+
+	test("refuses control characters anywhere in the name", () => {
+		for (const name of [
+			"Alpha\u001b[2J",
+			"Al\u0007pha",
+			"Al\npha",
+			"Al\tpha",
+			"Al\u007fpha",
+			"Al\u009bpha",
+		]) {
+			expect(teamName.safeParse(name).success, JSON.stringify(name)).toBe(
+				false,
+			);
+		}
+		expect(teamName.safeParse("Équipe Ação ☕").success).toBe(true);
+	});
 });

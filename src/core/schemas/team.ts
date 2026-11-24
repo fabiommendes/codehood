@@ -1,10 +1,22 @@
 import { z } from "zod";
+import { m } from "@/i18n";
 import { assignmentId, instant, publicId, teamId, username } from "./base";
 
+/// C0 and C1 control characters and DEL: a name holding them could drive the
+/// terminal that prints it.
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
 /// A team's name, unique in its assignment.
-export const teamName = z.string().trim().min(1).max(60).openapi({
-	example: "Alpha",
-});
+export const teamName = z
+	.string()
+	.trim()
+	.min(1)
+	.max(60)
+	.refine(
+		(name) => !CONTROL_CHARACTER.test(name),
+		m.forms_schema_team_name_control(),
+	)
+	.openapi({ example: "Alpha" });
 
 export const teamPK = z.union([
 	z.object({ id: teamId }),

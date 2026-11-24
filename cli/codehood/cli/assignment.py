@@ -8,6 +8,7 @@ The assignments themselves are pushed from `assignments/` by `codehood push`.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -48,6 +49,9 @@ assignment = typer.Typer(
     name="assignment", help="Look at and adjust the teams of an assignment."
 )
 app.add_typer(assignment)
+
+#: C0 and C1 control characters and DEL.
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 #: What a team's size exception says in the status table.
 SIZE_TEXTS = {
@@ -236,9 +240,9 @@ def extend(
         )
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
-        fail(f"could not extend {found.name}: {describe_failure(exc)}")
+        fail(f"could not extend {printable(found.name)}: {describe_failure(exc)}")
     updated = generated.Team.model_validate(response.json())
-    typer.echo(f"{updated.name}: due {local_time(updated.due_at)}")
+    typer.echo(f"{printable(updated.name)}: due {local_time(updated.due_at)}")
 
 
 @assignment.command()
@@ -265,9 +269,12 @@ def move(
             client=course.client,
         )
     except httpx.HTTPStatusError as exc:
-        fail(f"could not move {student} to {found.name}: {describe_failure(exc)}")
+        fail(
+            f"could not move {student} to {printable(found.name)}: "
+            f"{describe_failure(exc)}"
+        )
     members = ", ".join(member.username for member in updated.members)
-    typer.echo(f"{student} is now in {updated.name} ({members})")
+    typer.echo(f"{student} is now in {printable(updated.name)} ({members})")
 
 
 #
@@ -289,6 +296,16 @@ class Course:
     @property
     def course(self) -> str:
         return f"{self.config.course.instructor}_{self.config.course.edition}"
+
+
+def printable(text: str) -> str:
+    """
+    `text` with each control character written as a `\\xNN` escape.
+
+    Team names come from students; printed raw, an escape sequence in one
+    would reach the terminal.
+    """
+    return _CONTROL.sub(lambda match: f"\\x{ord(match.group()):02x}", text)
 
 
 def fail(message: str) -> NoReturn:
