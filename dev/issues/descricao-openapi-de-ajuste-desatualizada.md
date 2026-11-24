@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [api, grading, docs]
 kind: bug
 priority: low
@@ -23,3 +23,19 @@ O texto errado está também no snapshot da CLI
 Corrigir o texto, renomear o teste e rodar `pnpm run openapi:cli`.
 
 Achado na revisão de `sancao-de-nota` (2026-11-23).
+
+## Implementação
+
+- `src/api/index.ts`: a descrição agora diz que o aluno sem tentativa ganha
+  uma tentativa vazia quando a prova já está fechada para ele, e lista os 400
+  por campo: `usernames` (prova ainda aberta para o aluno, sem matrícula
+  ativa, aluno repetido, `SET` ativo ou ajuste ativo na mesma questão),
+  `exam` (prova `PRACTICE`), `question` (questão fora da prova), `op`
+  (operação diferente de `FACTOR` numa questão) e `value`.
+- `test/exam-adjustment-service.spec.ts`: o teste virou "while the exam is
+  open, a student without an attempt refuses the whole batch and writes
+  nothing". Teste novo confere que a descrição gerada fala da tentativa vazia
+  e não diz mais "without a real attempt".
+- Snapshot da CLI regerado com `pnpm run openapi:cli`.
+- Testado com `test/exam-adjustment-service.spec.ts` e
+  `test/openapi-snapshot.spec.ts` (unit).

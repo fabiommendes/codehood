@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { buildOpenApiDocument } from "@/api/registry/openapi-document";
 import { FULL_ACCESS } from "@/auth/actor";
 import {
 	InvalidData,
@@ -164,7 +165,7 @@ test("create: sanctions two students at once, readable back with createdBy and a
 	).toHaveLength(2);
 });
 
-test("create: a student without an attempt refuses the whole batch and writes nothing", async () => {
+test("create: while the exam is open, a student without an attempt refuses the whole batch and writes nothing", async () => {
 	const ctx = await setup();
 	const ana = await attempt(ctx);
 	const bia = await enroll(ctx.course.id);
@@ -175,6 +176,18 @@ test("create: a student without an attempt refuses the whole batch and writes no
 
 	expect(error.errors.usernames?.[0]?.code).toBe("invalid");
 	expect(await stored(ctx)).toBe(0);
+});
+
+test("REST: the create description gives an empty attempt to a student without one, once the exam is closed", () => {
+	const post =
+		buildOpenApiDocument().paths?.[
+			"/api/course/{discipline}/{course}/exam/{slug}/adjustment"
+		]?.post;
+
+	expect(post?.description).toContain(
+		"A student without an attempt gets an empty one",
+	);
+	expect(post?.description).not.toContain("without a real attempt");
 });
 
 test("create: a preview attempt is refused", async () => {
