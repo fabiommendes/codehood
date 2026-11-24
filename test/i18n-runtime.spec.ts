@@ -4,7 +4,7 @@ import { z } from "zod";
 import { locale, zodLocales } from "@/i18n";
 
 const settings = JSON.parse(
-	fs.readFileSync("project.inlang/settings.json", "utf8"),
+	fs.readFileSync("i18n/project.inlang/settings.json", "utf8"),
 ) as { locales: string[] };
 
 test.describe("AC9 runtime", () => {

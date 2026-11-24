@@ -7,7 +7,7 @@ import {
 	type CompilerOptions,
 	paraglideVitePlugin,
 } from "@inlang/paraglide-js";
-import { loadCatalog, resolveBuildLocale } from "./i18n-catalog";
+import { i18nDir, loadCatalog, resolveBuildLocale } from "./i18n-catalog";
 
 /// A single Vite plugin, as returned by Paraglide (`vite` is not a direct dependency).
 type Plugin = Exclude<ReturnType<typeof paraglideVitePlugin>, unknown[]>;
@@ -24,7 +24,7 @@ export const LOCALE_GLOBAL = "__CODEHOOD_LOCALE__";
 export function paraglideOptions(root: string): CompilerOptions {
 	const { baseLocale } = loadCatalog(root);
 	return {
-		project: path.join(root, "project.inlang"),
+		project: path.join(i18nDir(root), "project.inlang"),
 		outdir: path.join(root, "src", "generated", "paraglide"),
 		strategy: ["baseLocale"],
 		emitTsDeclarations: true,
@@ -49,7 +49,7 @@ export function paraglidePlugin(root: string): Plugin {
 	const plugin = paraglideVitePlugin(options) as Plugin;
 	const watchChange = plugin.watchChange;
 	if (typeof watchChange !== "function") return plugin;
-	const inputs = [path.join(root, "messages"), options.project].map(
+	const inputs = [path.join(i18nDir(root), "messages"), options.project].map(
 		(dir) => `${dir}${path.sep}`,
 	);
 	plugin.watchChange = function (id, change) {

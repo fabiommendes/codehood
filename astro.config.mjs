@@ -116,7 +116,7 @@ export default defineConfig({
 				ignored: [
 					"cli",
 					"test/.tmp",
-					"test-results",
+					"tmp",
 					"playwright-report",
 					"coverage",
 					"dist",

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -7,6 +7,17 @@ import path from "node:path";
  * Paraglide falls back to the base locale when a translation is missing, without
  * a warning, so completeness is checked here instead of at runtime.
  */
+
+/**
+ * The directory that holds `project.inlang/` and `messages/` in the project
+ * rooted at `root`.
+ *
+ * Trees older than the `i18n/` folder keep both at the root.
+ */
+export function i18nDir(root: string): string {
+	const dir = path.join(root, "i18n");
+	return existsSync(path.join(dir, "project.inlang")) ? dir : root;
+}
 
 /** The parts of `project.inlang/settings.json` the checks read. */
 export interface CatalogSettings {
@@ -146,7 +157,8 @@ function compareKeys(
  * not valid JSON.
  */
 export function loadCatalog(root: string): Catalog {
-	const settingsPath = path.join(root, "project.inlang", "settings.json");
+	const dir = i18nDir(root);
+	const settingsPath = path.join(dir, "project.inlang", "settings.json");
 	const raw = readJson(settingsPath) as Record<string, unknown>;
 	const pattern = (
 		raw["plugin.inlang.messageFormat"] as { pathPattern?: string | string[] }
@@ -157,8 +169,8 @@ export function loadCatalog(root: string): Catalog {
 		pathPatterns: pattern === undefined ? [] : [pattern].flat(),
 	};
 	const files: Record<string, unknown> = {};
-	for (const rel of listJson(path.join(root, "messages"), "./messages")) {
-		files[rel] = readJson(path.join(root, rel));
+	for (const rel of listJson(path.join(dir, "messages"), "./messages")) {
+		files[rel] = readJson(path.join(dir, rel));
 	}
 	return { ...settings, files };
 }

@@ -10,7 +10,7 @@
  * 2. `pnpm run db:migrate`: writes the migration for the schema changes since
  *    the last release and checks it for data loss.
  *    It also runs `scripts/check-siblings.ts --strict --fetch` (`../mdq` is the
- *    commit in `.mdq-ref`, clean and pushed) and requires the `mdq` release
+ *    commit in `tools/config/mdq-ref`, clean and pushed) and requires the `mdq` release
  *    the CLI asks for to be on PyPI.
  * 3. The gate: `pnpm run lint`, `pnpm test`, and the CLI's tests against the
  *    PyPI releases of its dependencies (what the published package gets).

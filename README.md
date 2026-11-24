@@ -69,7 +69,7 @@ An instance is described by `codehood.config.ts` at the root, validated by
 | Key                           | Default               | Meaning                                                                 |
 | :---------------------------- | :-------------------- | :---------------------------------------------------------------------- |
 | `instance.publicUrl`          | `http://localhost:4321` | Build-time constant. Address of the instance, see [Deploying](#deploying). |
-| `instance.locale`             | `en`                  | Build-time constant. One of the `locales` of `project.inlang/settings.json`. |
+| `instance.locale`             | `en`                  | Build-time constant. One of the `locales` of `i18n/project.inlang/settings.json`. |
 | `instance.timeZone`           | `America/Sao_Paulo`   | Build-time constant. Zone every instant is rendered in.                  |
 | `instance.schoolIdPattern`    | empty (any id)        | Regex over the whole school id, e.g. `[0-9]{9}`.                         |
 | `storage.resourceRoot`        | `./storage/resources` | Where resource blobs are written.                                        |
@@ -179,7 +179,7 @@ pnpm run package v0.2.0 --out build/ --config deploy/codehood.config.ts \
   version, dates the "Unreleased" section of `CHANGELOG.md` and
   `cli/CHANGELOG.md`, then commits and tags `vX.Y.Z`, with the mdq commit in
   the tag message. Before the gate it requires `../mdq` to be the commit in
-  `.mdq-ref`, clean and pushed (`pnpm run mdq:bump` adopts a new one), and the
+  `tools/config/mdq-ref`, clean and pushed (`pnpm run mdq:bump` adopts a new one), and the
   `mdq` release the CLI needs to be on PyPI. Pushing the tag publishes the CLI
   and then the worker to PyPI. It stops
   when a migration drops tables or columns; edit the migration to keep the
@@ -404,8 +404,8 @@ See the "Project layout" table in `AGENTS.md` for a complete breakdown of direct
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in
-[SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Report security problems as described in
+[SECURITY.md](.github/SECURITY.md).
 
 
 ## License

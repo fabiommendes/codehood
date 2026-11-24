@@ -15,7 +15,7 @@ const t: Record<
 > = JSON.parse(
 	readFileSync(
 		new URL(
-			`../messages/${process.env.CODEHOOD_LOCALE === "pt-BR" ? "pt-BR" : "en"}/runner.json`,
+			`../i18n/messages/${process.env.CODEHOOD_LOCALE === "pt-BR" ? "pt-BR" : "en"}/runner.json`,
 			import.meta.url,
 		),
 		"utf8",

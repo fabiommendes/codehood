@@ -33,7 +33,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "../src/config/integration";
-import { loadCatalog, resolveBuildLocale } from "./lib/i18n-catalog";
+import { i18nDir, loadCatalog, resolveBuildLocale } from "./lib/i18n-catalog";
 
 const SHIPPED = [
 	"dist",
@@ -134,7 +134,7 @@ try {
 	// Checked against the tag's own catalogue, before the slow install. Tags
 	// older than the translations have no catalogue and build in English.
 	let locale = "en";
-	if (existsSync(join(work, "project.inlang"))) {
+	if (existsSync(join(i18nDir(work), "project.inlang"))) {
 		try {
 			locale = resolveBuildLocale(requestedLocale, loadCatalog(work));
 		} catch (error) {

@@ -9,9 +9,9 @@ pnpm run load --students 100 --duration 10m --scenario all
 ```
 
 Precisa de `uv`, `elm`, `elm-test` e `node` para o worker (ver
-`workers/chalk-worker/README.md`). Tudo o que a rodada produz fica em `.load/`
-(ignorado pelo git): o build em `.load/dist`, o cache dos workers em
-`.load/worker-cache/<n>` e cada rodada em `.load/reports/<data>/`.
+`workers/chalk-worker/README.md`). Tudo o que a rodada produz fica em `tmp/load/`
+(ignorado pelo git): o build em `tmp/load/dist`, o cache dos workers em
+`tmp/load/worker-cache/<n>` e cada rodada em `tmp/load/reports/<data>/`.
 
 ## O que acontece
 
@@ -23,7 +23,7 @@ Para cada cenário:
    `load-password`) e a chave `BOT` `load-bot-key`. As questões estão em
    `questions.ts`, com 4 respostas cada: correta, falha num pré-teste, falha num
    teste escondido e não compila.
-2. Sobe o servidor (`node .load/dist/server/entry.mjs`) com o `probe.mjs`
+2. Sobe o servidor (`node tmp/load/dist/server/entry.mjs`) com o `probe.mjs`
    pré-carregado: a cada segundo ele grava memória, CPU e atraso do event loop
    do processo, sem mudar o código do servidor. Ele também liga o profiler de
    CPU do V8 (amostra a cada 1 ms) e grava um `.cpuprofile` por minuto em
@@ -69,7 +69,7 @@ morreu e em que segundo.
 | `--wal`             | on     | `off`, `on` ou `both`; `off` sobe o servidor com `DATABASE_JOURNAL_MODE=delete` |
 | `--memory`, `--cpu` | —      | Limites do servidor, como `--memory 1G --cpu 100%` (ver abaixo)   |
 | `--seed`            | 1      | Semente dos sorteios; a mesma semente repete a mesma turma        |
-| `--skip-build`      | —      | Reaproveita o build de `.load/dist`                               |
+| `--skip-build`      | —      | Reaproveita o build de `tmp/load/dist`                               |
 | `--resume <dir>`    | —      | Continua uma rodada interrompida: pula os cenários já gravados    |
 | `--no-profile`      | —      | Desliga o profiler de CPU do servidor (para medir o custo dele)   |
 | `--environment`     | prod   | `ENVIRONMENT` do servidor                                         |
@@ -121,7 +121,7 @@ navegador (que roda os pré-testes no cliente, sem tocar o servidor).
 `request` do log de performance) com o de uma rodada:
 
 ```sh
-pnpm exec tsx test/load/calibrate.ts --log prova.jsonl --report .load/reports/<data>/report.json
+pnpm exec tsx test/load/calibrate.ts --log prova.jsonl --report tmp/load/reports/<data>/report.json
 ```
 
 Ele mostra, por aluno, os saves por minuto, a fração dos minutos com algum
@@ -197,7 +197,7 @@ Rode com a máquina parada: uma suíte de testes rodando junto muda os números
 
 Uma rodada interrompida (Ctrl-C, máquina suspensa) perde só o cenário em
 andamento: cada cenário grava `result.json` ao terminar. Retome com as mesmas
-opções e `--resume .load/reports/<data>`. Não suspenda a máquina no meio de
+opções e `--resume tmp/load/reports/<data>`. Não suspenda a máquina no meio de
 um cenário: os alunos seguem o relógio, e o cenário sai distorcido.
 
 ## Como ler o relatório

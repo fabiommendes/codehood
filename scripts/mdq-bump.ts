@@ -5,7 +5,7 @@
  *
  * Refuses when mdq-js, mdq-py or schema have uncommitted changes or HEAD is
  * not on a remote branch (it runs `git fetch origin` first). Otherwise writes
- * the SHA to `.mdq-ref` and rebuilds `mdq-js`. Commit `.mdq-ref` afterwards.
+ * the SHA to `tools/config/mdq-ref` and rebuilds `mdq-js`. Commit `tools/config/mdq-ref` afterwards.
  */
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -46,4 +46,4 @@ for (const command of [["install", "--frozen-lockfile"], ["build"]]) {
 }
 
 writeFileSync(MDQ_REF_FILE, `${head}\n`);
-console.log(`.mdq-ref: ${head}`);
+console.log(`tools/config/mdq-ref: ${head}`);

@@ -6,11 +6,11 @@ created: 2026-11-17
 creator: claude
 ---
 
-# Versão única e mdq fixado por `.mdq-ref`
+# Versão única e mdq fixado por `tools/config/mdq-ref`
 
 O servidor, a CLI e o chalk-worker saem deste repositório com uma versão só.
 O mdq vive em `../mdq` (mdq-spec) e o commit com que o codehood é construído e
-testado fica gravado em `.mdq-ref`.
+testado fica gravado em `tools/config/mdq-ref`.
 
 ## Contexto
 
@@ -22,7 +22,7 @@ não registrava qual mdq usou.
 
 ## Decisão
 
-- `.mdq-ref` (raiz) guarda o SHA completo do commit do mdq.
+- `tools/config/mdq-ref` guarda o SHA completo do commit do mdq.
 - `package.json`, `cli/pyproject.toml` e `workers/chalk-worker/pyproject.toml`
   têm a mesma versão. O worker exige `codehood-cli==<mesma versão>` e mantém
   caminho local em `[tool.uv.sources]`. Os `packages/runner*` são `private`.
@@ -35,21 +35,21 @@ não registrava qual mdq usou.
 
 | Comando                                            | O que faz                                                                     |
 | :------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `pnpm run check:siblings`                          | Avisa (exit 0) o que diverge de `.mdq-ref`. Roda no `pnpm run lint`.         |
+| `pnpm run check:siblings`                          | Avisa (exit 0) o que diverge de `tools/config/mdq-ref`. Roda no `pnpm run lint`.         |
 | `pnpm exec tsx scripts/check-siblings.ts --strict` | Todo problema vira erro (exit 1).                                             |
 | `... --ci`                                         | `--strict` sem a checagem de push (o checkout do CI já vem do remoto).        |
 | `... --fetch`                                      | `git fetch origin` em `../mdq` antes, para a checagem de push não usar ref velha. |
 | `pnpm run check:versions`                          | Falha se as três versões ou o pin do worker diferem. Roda no lint.            |
-| `pnpm run mdq:bump`                                | Faz `git fetch origin` em `../mdq`, recusa árvore suja ou HEAD sem push, reconstrói o `dist` do mdq-js e grava o HEAD em `.mdq-ref`. |
+| `pnpm run mdq:bump`                                | Faz `git fetch origin` em `../mdq`, recusa árvore suja ou HEAD sem push, reconstrói o `dist` do mdq-js e grava o HEAD em `tools/config/mdq-ref`. |
 
-`check-siblings` verifica: `../mdq` no commit de `.mdq-ref`; mdq-js, mdq-py e
+`check-siblings` verifica: `../mdq` no commit de `tools/config/mdq-ref`; mdq-js, mdq-py e
 schema sem alterações não commitadas; o commit em algum branch remoto
 (`git branch -r --contains`); `mdq-js/dist/.build-sha` (gravado pelo `build`
-do mdq-js, com sufixo `-dirty` se havia alterações) igual a `.mdq-ref` e sem
+do mdq-js, com sufixo `-dirty` se havia alterações) igual a `tools/config/mdq-ref` e sem
 `-dirty`; o MAJOR.MINOR de mdq-js, mdq-py, schema e do `mdq>=` da CLI.
 
 Para adotar um mdq novo: commit e push em `../mdq`, `pnpm run mdq:bump`,
-`pnpm run lint`, commit de `.mdq-ref`.
+`pnpm run lint`, commit de `tools/config/mdq-ref`.
 
 ## Release
 
@@ -69,7 +69,7 @@ A tag publica a CLI e depois o worker no PyPI
 
 ## CI
 
-- Todo checkout do mdq-spec usa `ref:` lido de `.mdq-ref`. Os jobs `lint`,
+- Todo checkout do mdq-spec usa `ref:` lido de `tools/config/mdq-ref`. Os jobs `lint`,
   `test` e `runner` rodam `check-siblings --ci`. O job `cli` não roda Node e
   não checa o `dist`; ele também roda os testes do chalk-worker.
 - `cli-pypi` testa a CLI com `uv run --no-sources`, como o release, para um

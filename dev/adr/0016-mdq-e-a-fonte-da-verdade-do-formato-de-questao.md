@@ -43,7 +43,7 @@ servidor, mdq-py na CLI). O codehood não tem formato próprio.
 
 ## Versão do mdq
 
-O commit do mdq usado pelo codehood é fixado por `.mdq-ref` (ADR 0014). Adotar
+O commit do mdq usado pelo codehood é fixado por `tools/config/mdq-ref` (ADR 0014). Adotar
 um mdq novo é `pnpm run mdq:bump`; mudança de formato entra primeiro no mdq.
 
 ## Consequências

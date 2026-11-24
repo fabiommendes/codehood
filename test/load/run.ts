@@ -98,7 +98,7 @@ const COMMIT_DELAY = durationMs(args["commit-delay"]);
 const RESTART_DELAY = 2_000;
 const PORT = Number(args.port);
 const BASE = `http://localhost:${PORT}`;
-const WORKDIR = path.join(ROOT, ".load");
+const WORKDIR = path.join(ROOT, "tmp", "load");
 const DIST = path.join(WORKDIR, "dist");
 const OUT =
 	args.resume ??

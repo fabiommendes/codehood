@@ -18,7 +18,7 @@ import { defaultRunners, elm, lua, prolog } from "@/runner/plugins";
 export default defineConfig({
 	instance: {
 		publicUrl: "http://localhost:4321", // build-time constant
-		locale: "en", // build-time constant; a locale of project.inlang
+		locale: "en", // build-time constant; a locale of i18n/project.inlang
 		timeZone: "America/Sao_Paulo", // build-time constant
 		// Regex over the whole school id (e.g. "[0-9]{9}"); empty accepts any.
 		schoolIdPattern: env("SCHOOL_ID_PATTERN", ""),

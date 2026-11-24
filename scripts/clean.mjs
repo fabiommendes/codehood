@@ -25,7 +25,7 @@ const TARGETS = [
 	".astro",
 	"dist",
 	"coverage",
-	"test-results",
+	"tmp/test-results",
 	"playwright-report",
 	"test/.tmp",
 	"storage",

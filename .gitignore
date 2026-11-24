@@ -4,9 +4,6 @@ dist/
 # test artifacts
 test/.tmp/
 packages/*/test/.tmp/
-test-results/
-.load/
-.perf/
 playwright-report/
 coverage/
 
@@ -78,3 +75,8 @@ elm-stuff/
 
 # Private playground pages (codehood-rastreadores), linked locally; remove the link before a release.
 /src/pages/design/playground/local
+
+# personal tool config
+r2.toml
+.serena/
+skills-lock.json

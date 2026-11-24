@@ -23,8 +23,8 @@ git clone https://github.com/fabiommendes/mdq-spec.git mdq
 
 ## Setting up
 
-- Server: see "Preparing the dev environment" in [README.md](README.md).
-- CLI: run `uv sync` in `cli/`. See [cli/README.md](cli/README.md).
+- Server: see "Preparing the dev environment" in [README.md](../README.md).
+- CLI: run `uv sync` in `cli/`. See [cli/README.md](../cli/README.md).
 
 ## Before you open a pull request
 

@@ -19,7 +19,7 @@ export const ROOT = path.resolve(import.meta.dirname, "../..");
 export const MDQ_DIR = path.resolve(ROOT, "../mdq");
 
 /// The file that pins the mdq commit codehood is built and tested against.
-export const MDQ_REF_FILE = path.join(ROOT, ".mdq-ref");
+export const MDQ_REF_FILE = path.join(ROOT, "tools", "config", "mdq-ref");
 
 /// Paths of `../mdq` the server and the CLI consume.
 export const MDQ_WATCHED = ["mdq-js", "mdq-py", "schema"];
@@ -72,7 +72,7 @@ export function mdqVersions(): MdqSnapshot["versions"] {
 	};
 }
 
-/** The content of `.mdq-ref`, trimmed; null when the file is missing. */
+/** The content of `tools/config/mdq-ref`, trimmed; null when the file is missing. */
 export function readMdqRef(): string | null {
 	return readOrNull(MDQ_REF_FILE)?.trim() ?? null;
 }

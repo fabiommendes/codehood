@@ -25,7 +25,7 @@ test.describe("AC8 paraglideOptions", () => {
 	test("points at the project and the generated output under the root", () => {
 		const options = paraglideOptions(ROOT);
 
-		expect(options.project).toBe(path.join(ROOT, "project.inlang"));
+		expect(options.project).toBe(path.join(ROOT, "i18n", "project.inlang"));
 		expect(options.outdir).toBe(path.join(ROOT, "src/generated/paraglide"));
 	});
 

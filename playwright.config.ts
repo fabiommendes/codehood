@@ -42,10 +42,14 @@ const E2E_SPECS = process.env.TEST_TOUR
 	? [path.resolve("test/tour/tour.tour.ts")]
 	: e2eSpecs();
 
+/// Traces, screenshots and other artifacts of failed tests.
+const OUTPUT_DIR = "./tmp/test-results";
+
 /// Spec files run side by side, each worker on its own database (see
 /// `test/env.ts`). Tests inside a file keep their order.
 const unitConfig = defineConfig({
 	testDir: "./test",
+	outputDir: OUTPUT_DIR,
 	testIgnore: E2E_SPECS,
 	projects: [{ name: "unit" }],
 	fullyParallel: false,
@@ -107,6 +111,7 @@ const E2E_SERVERS = Array.from({ length: E2E_SERVER_COUNT }, (_, index) => {
 /// inside a file keep their order.
 const e2eConfig = defineConfig({
 	testDir: "./test",
+	outputDir: OUTPUT_DIR,
 	testMatch: E2E_SPECS,
 	projects: [
 		...(crossBrowser

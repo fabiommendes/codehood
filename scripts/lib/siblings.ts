@@ -78,7 +78,7 @@ export function isCommitSha(text: string): boolean {
 
 /** Everything the sibling check reads about `../mdq`, gathered by the script. */
 export interface MdqSnapshot {
-	/// Content of `.mdq-ref`, trimmed; null when the file is missing.
+	/// Content of `tools/config/mdq-ref`, trimmed; null when the file is missing.
 	ref: string | null;
 	/// HEAD of `../mdq`.
 	head: string;
@@ -102,14 +102,16 @@ export function mdqProblems(snapshot: MdqSnapshot): string[] {
 	const problems: string[] = [];
 	const short = (sha: string) => sha.slice(0, 12);
 	if (snapshot.ref === null) {
-		problems.push("`.mdq-ref` is missing. Run `pnpm run mdq:bump`.");
+		problems.push(
+			"`tools/config/mdq-ref` is missing. Run `pnpm run mdq:bump`.",
+		);
 	} else if (!isCommitSha(snapshot.ref)) {
 		problems.push(
-			`\`.mdq-ref\` does not hold a full commit SHA ("${snapshot.ref}"). Run \`pnpm run mdq:bump\`.`,
+			`\`tools/config/mdq-ref\` does not hold a full commit SHA ("${snapshot.ref}"). Run \`pnpm run mdq:bump\`.`,
 		);
 	} else if (snapshot.ref !== snapshot.head) {
 		problems.push(
-			`../mdq is at ${short(snapshot.head)}, \`.mdq-ref\` says ${short(snapshot.ref)}. ` +
+			`../mdq is at ${short(snapshot.head)}, \`tools/config/mdq-ref\` says ${short(snapshot.ref)}. ` +
 				`Run \`git -C ../mdq checkout ${short(snapshot.ref)}\`, or \`pnpm run mdq:bump\` to adopt ../mdq.`,
 		);
 	}
@@ -134,7 +136,7 @@ export function mdqProblems(snapshot: MdqSnapshot): string[] {
 		);
 	} else if (snapshot.ref !== null && snapshot.buildStamp !== snapshot.ref) {
 		problems.push(
-			`../mdq/mdq-js/dist was built at ${short(snapshot.buildStamp)}, \`.mdq-ref\` says ${short(snapshot.ref)}. ${rebuild}.`,
+			`../mdq/mdq-js/dist was built at ${short(snapshot.buildStamp)}, \`tools/config/mdq-ref\` says ${short(snapshot.ref)}. ${rebuild}.`,
 		);
 	}
 	const { js, py, schema, cliBound } = snapshot.versions;

@@ -5,7 +5,7 @@
  * It reads the `request` lines of a production performance log (see
  * "Performance log" in `README.md`), the `report.json` of a load run, or both:
  *
- *     pnpm exec tsx test/load/calibrate.ts --log exam.jsonl --report .load/reports/<run>/report.json
+ *     pnpm exec tsx test/load/calibrate.ts --log exam.jsonl --report tmp/load/reports/<run>/report.json
  */
 
 import { readFileSync } from "node:fs";

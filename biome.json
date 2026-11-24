@@ -13,7 +13,7 @@
 			"!src/generated",
 			"!src/runner/plugins/elm/packages",
 			"!dist",
-			"!test-results",
+			"!tmp",
 			"!.claude",
 			"!cli",
 			"!src/api/registry/route-patterns.json"
@@ -81,7 +81,7 @@
 				"!src/mdq/legacy.ts",
 				"!test/**"
 			],
-			"plugins": ["./lint/question-content.grit"]
+			"plugins": ["./tools/lint/question-content.grit"]
 		},
 		{
 			"includes": [
@@ -93,7 +93,7 @@
 				"!src/db/services/answer-edit.service.ts",
 				"!src/db/services/exam-questions.ts"
 			],
-			"plugins": ["./lint/pinned-document.grit"]
+			"plugins": ["./tools/lint/pinned-document.grit"]
 		},
 		{
 			"includes": [
@@ -102,7 +102,7 @@
 				"src/actions/**",
 				"src/api/**"
 			],
-			"plugins": ["./lint/question-system-access.grit"]
+			"plugins": ["./tools/lint/question-system-access.grit"]
 		},
 		{
 			"includes": [
@@ -133,7 +133,7 @@
 				"src/services/answer-edits/**",
 				"!src/services/answer-edits/server-batch.ts"
 			],
-			"plugins": ["./lint/browser-imports.grit"]
+			"plugins": ["./tools/lint/browser-imports.grit"]
 		},
 		{
 			"includes": ["**/*.astro"],

@@ -3,9 +3,9 @@
  *
  * Usage: `tsx scripts/check-siblings.ts [--strict] [--ci] [--fetch]`
  *
- * - `.mdq-ref` holds the mdq commit codehood is built and tested against.
+ * - `tools/config/mdq-ref` holds the mdq commit codehood is built and tested against.
  *   `../mdq` must be at it, with mdq-js, mdq-py and schema clean, the commit
- *   pushed, `mdq-js/dist/.build-sha` equal to `.mdq-ref` and not `-dirty`, and the
+ *   pushed, `mdq-js/dist/.build-sha` equal to `tools/config/mdq-ref` and not `-dirty`, and the
  *   mdq-js, mdq-py and schema versions and the CLI's `mdq>=` bound sharing
  *   MAJOR.MINOR.
  * - Default (lenient): problems are printed as warnings and the exit code is
@@ -17,7 +17,7 @@
  * - `--fetch`: runs `git fetch origin` in `../mdq` first, so the pushed check
  *   does not rely on a stale remote-tracking branch.
  *
- * `pnpm run mdq:bump` moves `.mdq-ref` to the current `../mdq` HEAD.
+ * `pnpm run mdq:bump` moves `tools/config/mdq-ref` to the current `../mdq` HEAD.
  */
 import { parseArgs } from "node:util";
 import {

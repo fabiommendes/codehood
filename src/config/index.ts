@@ -50,7 +50,7 @@ export const codehoodConfig = z.object({
 		.object({
 			/// Address the instance is served at.
 			publicUrl: httpOrigin.default("http://localhost:4321"),
-			/// Interface language; one of the locales in `project.inlang`.
+			/// Interface language; one of the locales in `i18n/project.inlang`.
 			locale: z.string().default("en"),
 			/// Zone every instant is rendered in.
 			timeZone: timeZone.default("America/Sao_Paulo"),

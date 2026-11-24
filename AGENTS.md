@@ -49,6 +49,10 @@ Here are some files and folders agents might be interested in:
 | `src/urls/`                | URL parsing and course reference utilities.                                           |
 | `src/utils/`               | Utility functions.                                                                    |
 | `cli/`                     | The Python CLI. See [CLI](#cli).                                                      |
+| `i18n/`                    | Paraglide catalogue: `project.inlang/` settings and `messages/<locale>/*.json`.       |
+| `tools/lint/`              | GritQL plugins that Biome runs (`biome.json`).                                        |
+| `tools/config/`            | Pinned mdq commit (`mdq-ref`) and example reverse-proxy configs (Caddy, nginx).       |
+| `tmp/`                     | Local scratch and test output (`test-results/`, `perf/`, `load/`). Ignored by git.    |
 
 Code that does not read or write the database stays out of `src/db/`, even when
 it works on entities: domain rules (grading, exam results) go to
@@ -115,7 +119,7 @@ See "Deploying" in `README.md`. Instance-specific deployment lives in
 
 The server, `cli/` and `workers/chalk-worker/` share one version
 (`pnpm run check:versions`). The mdq commit codehood builds against is pinned in
-`.mdq-ref`: `pnpm run check:siblings` compares `../mdq` with it (warnings in
+`tools/config/mdq-ref`: `pnpm run check:siblings` compares `../mdq` with it (warnings in
 `pnpm run lint`, errors in CI and in the release) and `pnpm run mdq:bump` adopts
 `../mdq` HEAD. See ADR 0014 (`dev/adr/0014-versao-unica-e-mdq-fixado-por-mdq-ref.md`).
 
@@ -278,7 +282,7 @@ statements that were slow only on the full database. A route is reported
 when it grows 2× or more and reaches 10 ms on the full database (`--floor`),
 since jitter alone doubles a route of 1 to 3 ms. A route that grows
 depends on the size of a whole table, which usually means a missing index.
-Results go to `.perf/<time>/`. Run it after adding a query, a table or an index.
+Results go to `tmp/perf/<time>/`. Run it after adding a query, a table or an index.
 
 ```bash
 rtk pnpm run test:perf                               # whole e2e scope, twice (~8 min)

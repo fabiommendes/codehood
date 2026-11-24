@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "@inlang/paraglide-js";
+import { i18nDir } from "./lib/i18n-catalog";
 import { inputsStamp } from "./lib/inputs-stamp";
 import { paraglideOptions } from "./lib/paraglide";
 
@@ -22,7 +23,7 @@ const stamp = inputsStamp(
 	path.join(options.outdir, ".inputs-hash"),
 	{
 		paths: [
-			path.join(root, "messages"),
+			path.join(i18nDir(root), "messages"),
 			path.join(options.project, "settings.json"),
 		],
 		extra: { options, version: paraglideVersion },

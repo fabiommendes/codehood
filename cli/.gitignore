@@ -15,5 +15,5 @@ __pycache__/
 .hypothesis/
 *.egg-info/
 
-# Per-developer Claude Code settings; the shared config is CLAUDE.md
+# Per-developer Claude Code settings; the shared config is AGENTS.md
 .claude/settings.local.json

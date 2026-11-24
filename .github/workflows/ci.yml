@@ -27,10 +27,10 @@ jobs:
         with:
           path: codehood
 
-      # `.mdq-ref` pins the mdq commit codehood is built and tested against.
+      # `tools/config/mdq-ref` pins the mdq commit codehood is built and tested against.
       - name: Read the pinned mdq commit
         id: mdq-ref
-        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/.mdq-ref')" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/tools/config/mdq-ref')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
@@ -57,7 +57,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check the mdq checkout against .mdq-ref
+      - name: Check the mdq checkout against tools/config/mdq-ref
         run: pnpm exec tsx scripts/check-siblings.ts --ci
 
       # `pnpm run lint` typechecks, and `src/generated/` and the Prisma client
@@ -88,10 +88,10 @@ jobs:
         with:
           path: codehood
 
-      # `.mdq-ref` pins the mdq commit codehood is built and tested against.
+      # `tools/config/mdq-ref` pins the mdq commit codehood is built and tested against.
       - name: Read the pinned mdq commit
         id: mdq-ref
-        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/.mdq-ref')" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/tools/config/mdq-ref')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
@@ -118,7 +118,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check the mdq checkout against .mdq-ref
+      - name: Check the mdq checkout against tools/config/mdq-ref
         run: pnpm exec tsx scripts/check-siblings.ts --ci
 
       - name: Install Playwright browsers
@@ -154,10 +154,10 @@ jobs:
         with:
           path: codehood
 
-      # `.mdq-ref` pins the mdq commit codehood is built and tested against.
+      # `tools/config/mdq-ref` pins the mdq commit codehood is built and tested against.
       - name: Read the pinned mdq commit
         id: mdq-ref
-        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/.mdq-ref')" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/tools/config/mdq-ref')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
@@ -184,7 +184,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check the mdq checkout against .mdq-ref
+      - name: Check the mdq checkout against tools/config/mdq-ref
         run: pnpm exec tsx scripts/check-siblings.ts --ci
 
       - name: Install Playwright browsers
@@ -208,10 +208,10 @@ jobs:
         with:
           path: codehood
 
-      # `.mdq-ref` pins the mdq commit codehood is built and tested against.
+      # `tools/config/mdq-ref` pins the mdq commit codehood is built and tested against.
       - name: Read the pinned mdq commit
         id: mdq-ref
-        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/.mdq-ref')" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/tools/config/mdq-ref')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:

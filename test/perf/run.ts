@@ -6,12 +6,12 @@
  * ```bash
  * pnpm run test:perf                              # the whole e2e scope, scale 1
  * pnpm run test:perf --scale 0.2 test/foo.spec.ts # some specs, less data
- * pnpm run test:perf --base .perf/<run>/base      # reuse a base run
+ * pnpm run test:perf --base tmp/perf/<run>/base      # reuse a base run
  * pnpm run test:perf --threshold 3 --floor 5      # growth factor and ms that make a suspect
  * ```
  *
  * Everything after the options is forwarded to `test/run.ts`. The logs and
- * `report.md` go to `.perf/<time>/`.
+ * `report.md` go to `tmp/perf/<time>/`.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -37,7 +37,7 @@ const floor = Number(option("floor") ?? 10);
 const slowQueryMs = option("slow-query-ms") ?? "5";
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-const out = path.resolve(".perf", stamp);
+const out = path.resolve("tmp", "perf", stamp);
 const baseDir = reusedBase ? path.resolve(reusedBase) : path.join(out, "base");
 const fullDir = path.join(out, "full");
 mkdirSync(fullDir, { recursive: true });
