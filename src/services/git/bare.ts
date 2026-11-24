@@ -5,6 +5,7 @@ import { PassThrough, type Readable } from "node:stream";
 import { deflateSync } from "node:zlib";
 import { REPOSITORY_ROOT } from "@/core/constants";
 import {
+	assertHookExecutable,
 	type HookRules,
 	installPreReceiveHook,
 	PUSH_RULES_ENV,
@@ -522,6 +523,8 @@ export function receivePack(
 		options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
 		async () => {
 			const hooks = await installPreReceiveHook();
+			// The mount or the mode may have changed since boot; git would only warn.
+			await assertHookExecutable(hooks);
 			const room = rules.maxRepoBytes - (await repositoryBytes(teamId));
 			// A limit of zero would turn the check off in git, so a full
 			// repository is left to the hook.

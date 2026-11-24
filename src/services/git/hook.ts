@@ -1,5 +1,15 @@
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import {
+	access,
+	chmod,
+	mkdir,
+	readFile,
+	rename,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { REPOSITORY_ROOT } from "@/core/constants";
 
@@ -171,16 +181,27 @@ export function hooksDirectory(): string {
 	return path.resolve(REPOSITORY_ROOT, "_hooks");
 }
 
-/// Writes `content` to `target` unless it already holds exactly that.
+/// Mode of the hook files: git skips a hook that is not executable.
+const HOOK_MODE = 0o755;
+
+/// Writes `content` to `target` unless it already holds exactly that, and
+/// gives it {@link HOOK_MODE} either way.
 async function ensureFile(target: string, content: string): Promise<void> {
+	let current: string | null = null;
 	try {
-		if ((await readFile(target, "utf8")) === content) return;
+		current = await readFile(target, "utf8");
 	} catch {
 		// Missing or unreadable: write it.
 	}
+	if (current === content) {
+		await chmod(target, HOOK_MODE);
+		return;
+	}
 	const temporary = `${target}.${randomBytes(6).toString("hex")}.tmp`;
 	try {
-		await writeFile(temporary, content, { mode: 0o755 });
+		await writeFile(temporary, content, { mode: HOOK_MODE });
+		// `mode` above passes through the umask.
+		await chmod(temporary, HOOK_MODE);
 		await rename(temporary, target);
 	} catch (error) {
 		await rm(temporary, { force: true });
@@ -199,4 +220,85 @@ export async function installPreReceiveHook(): Promise<string> {
 		`#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(script)} "$@"\n`,
 	);
 	return dir;
+}
+
+/// The refusal the probe asks the hook for, to tell a hook that ran from one git would skip.
+const PROBE_MESSAGE = "codehood pre-receive probe";
+
+/// Explains how to fix a hook that cannot run.
+function hookFailure(file: string, reason: string): Error {
+	return new Error(
+		`The pre-receive hook ${file} cannot run (${reason}). Every push would be accepted with no rules: keep the repository root on a volume mounted without noexec.`,
+	);
+}
+
+/**
+ * Checks that the hook in `dir` is still executable, as git requires to run it.
+ *
+ * @throws Error when it is missing or not executable, as on a `noexec` mount.
+ */
+export async function assertHookExecutable(dir: string): Promise<void> {
+	const file = path.join(dir, "pre-receive");
+	try {
+		await access(file, constants.X_OK);
+	} catch (error) {
+		throw hookFailure(file, (error as Error).message);
+	}
+}
+
+/**
+ * Runs the hook at `file` on a synthetic push its rules refuse, and checks the refusal came from it.
+ *
+ * @throws Error when the hook does not run, or exits without the refusal.
+ */
+export async function probePreReceiveHook(file: string): Promise<void> {
+	const rules: HookRules = {
+		closed: false,
+		enrolled: false,
+		full: false,
+		maxFileBytes: 0,
+		maxRepoBytes: 0,
+		deny: [],
+		messages: {
+			wrongRef: PROBE_MESSAGE,
+			closed: PROBE_MESSAGE,
+			notEnrolled: PROBE_MESSAGE,
+			fileTooLarge: PROBE_MESSAGE,
+			pathDenied: PROBE_MESSAGE,
+			repositoryFull: PROBE_MESSAGE,
+		},
+	};
+	const result = await new Promise<{ code: number | null; stderr: string }>(
+		(resolve, reject) => {
+			const child = spawn(file, [], {
+				env: {
+					PATH: process.env.PATH,
+					[PUSH_RULES_ENV]: JSON.stringify(rules),
+				},
+				stdio: ["ignore", "ignore", "pipe"],
+			});
+			const err: Buffer[] = [];
+			child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
+			child.on("error", (error) => reject(hookFailure(file, error.message)));
+			child.on("close", (code) =>
+				resolve({ code, stderr: Buffer.concat(err).toString("utf8") }),
+			);
+		},
+	);
+	if (result.code !== 1 || !result.stderr.includes(PROBE_MESSAGE)) {
+		throw hookFailure(
+			file,
+			`it exited with ${result.code} and said "${result.stderr.trim()}"`,
+		);
+	}
+}
+
+/**
+ * Installs the shared hook and proves it runs.
+ *
+ * @throws Error when the hook cannot run.
+ */
+export async function assertPreReceiveHookRuns(): Promise<void> {
+	const dir = await installPreReceiveHook();
+	await probePreReceiveHook(path.join(dir, "pre-receive"));
 }

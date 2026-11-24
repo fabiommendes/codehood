@@ -37,7 +37,11 @@ receber push.
   `receive.autogc=false`, `pack.threads=1`, e `HEAD` em `refs/heads/main`.
 - **Um hook `pre-receive` para todos.** O servidor escreve o hook em
   `<storage.repositoryRoot>/_hooks/` no boot e o passa em cada chamada com
-  `-c core.hooksPath=`. Os parâmetros chegam por variáveis de ambiente. O hook
+  `-c core.hooksPath=`. O git ignora, só com um aviso, um hook que não pode
+  executar, e aceitaria o push sem regra nenhuma; por isso o diretório precisa
+  de um volume sem `noexec`, o servidor roda o hook com uma entrada sintética
+  no boot e não sobe se ele não recusar como as regras mandam, e cada
+  `receive-pack` confere `access(X_OK)` antes de chamar o git. Os parâmetros chegam por variáveis de ambiente. O hook
   recusa ref que não seja `refs/heads/main`, push depois do encerramento,
   arquivo acima do limite, caminho proibido e aluno sem matrícula ativa. A
   mensagem sai como `remote: ...`, no locale da instância. Caminho proibido

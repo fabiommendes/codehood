@@ -1,11 +1,12 @@
 import { assertGitVersion } from "./bare";
+import { assertPreReceiveHookRuns } from "./hook";
 
-/// The check of the git binary, made once per process.
+/// The check of the git binary and of the hook, made once per process.
 let checked: Promise<void> | null = null;
 
 /// Runs the check on the first call and answers every later one with its result.
 export function ensureGit(): Promise<void> {
-	checked ??= assertGitVersion();
+	checked ??= assertGitVersion().then(assertPreReceiveHookRuns);
 	return checked;
 }
 

@@ -228,6 +228,11 @@ Assignments keep one bare git repository per team in
 
 - The server needs git 2.30 or newer on its `PATH`, and refuses to start
   without it.
+- `storage.repositoryRoot` must sit on a volume mounted without `noexec`:
+  the push rules live in a `pre-receive` hook under `<root>/_hooks/`, and
+  git skips a hook it cannot execute and accepts the push. The server runs the
+  hook once at start and refuses to start when it does not run; each push
+  checks again that it is still executable and fails otherwise.
 - Back up `storage.repositoryRoot` together with the database: either one
   alone loses the deliveries. The proxy must never serve that folder, unlike
   `storage.resourceRoot`.
