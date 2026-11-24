@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [assignments, git]
 kind: bug
 priority: low
@@ -23,3 +23,15 @@ multiplicação de tokens por usuário.
 Chave por usuário em vez de token, ou reservar slots por origem.
 
 Achado na revisão de `trabalhos-com-repositorio` (2026-11-23).
+
+## Implementação
+
+A chave do teto na rota `/git/<token>/...` passou a ser `user:<username>` do
+membro dono do token (`src/pages/git/[token]/[...rest].ts`), então o token de
+cada trabalho e o temporário dividem uma única vaga por aluno. A rota do
+professor continua com a chave da API. O ADR 0021 foi atualizado.
+
+Teste: `test/git-team.spec.ts` › "the temporary token shares the student's
+slot, and another student's token passes" segura um `upload-pack` com o token
+do trabalho e espera 429 no token temporário do mesmo aluno e 200 no de outro
+aluno. Falha com a chave antiga (token) e passa com a nova.

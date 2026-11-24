@@ -82,7 +82,8 @@ async function serveTeam(
 	if (!(await onDisk(access.team.id))) return notFound();
 	return serveTeamGit({
 		teamId: access.team.id,
-		key: token,
+		// One slot per student, however many tokens they hold.
+		key: `user:${access.member.username}`,
 		request,
 		git,
 		writer: {

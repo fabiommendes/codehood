@@ -411,7 +411,7 @@ test.describe("transport", () => {
 	let fixture: AssignmentFixture;
 
 	test.beforeAll(async () => {
-		fixture = await assignmentFixture({ students: 4 });
+		fixture = await assignmentFixture({ students: 6 });
 	});
 
 	test("a fetch with a long list of local commits sends a gzip body and works", async () => {
@@ -496,6 +496,30 @@ test.describe("transport", () => {
 
 		await expect
 			.poll(async () => (await advertise(url, UPLOAD_PACK)).status, {
+				timeout: 15_000,
+			})
+			.toBe(200);
+	});
+
+	test("the temporary token shares the student's slot, and another student's token passes", async () => {
+		const { team, student, url } = await teamFor(fixture, 4);
+		await db.team.createTempToken({ id: team.id }, { actor: student });
+		const temp = (await tempTokenOf(team, student.username)) as string;
+		const tempUrl = teamGitUrl(temp, fixture.slug);
+		const other = (await teamFor(fixture, 5)).url;
+		const held = await holdUploadPack(url);
+		try {
+			await expect
+				.poll(async () => (await advertise(tempUrl, UPLOAD_PACK)).status, {
+					timeout: 15_000,
+				})
+				.toBe(429);
+			expect((await advertise(other, UPLOAD_PACK)).status).toBe(200);
+		} finally {
+			held.release();
+		}
+		await expect
+			.poll(async () => (await advertise(tempUrl, UPLOAD_PACK)).status, {
 				timeout: 15_000,
 			})
 			.toBe(200);

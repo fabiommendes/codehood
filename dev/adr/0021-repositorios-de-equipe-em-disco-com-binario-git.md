@@ -45,8 +45,9 @@ receber push.
   template; o limite de tamanho, ao contrário, só vale para arquivo novo.
 - **Limites.** `receive.maxInputSize` é o que falta para a equipe chegar no
   limite do repositório. Cada chamada do binário dura no máximo 60 s. Há no
-  máximo 4 operações git simultâneas no servidor e 1 por token; acima disso,
-  429 com `Retry-After`.
+  máximo 4 operações git simultâneas no servidor e 1 por aluno (todos os
+  tokens dele, inclusive o temporário, dividem a mesma vaga) ou por chave de
+  API; acima disso, 429 com `Retry-After`.
 - **O push vira `TeamPush` depois do `receive-pack`.** O servidor lê a `main`
   e grava o registro quando ela mudou. Se a gravação falhar, o próximo acesso
   compara a `main` com o último `TeamPush` e cria o registro que falta, sem
