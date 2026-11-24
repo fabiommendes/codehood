@@ -10,6 +10,7 @@ import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
+import { questionFactory as mdqQuestionFactory } from "@/mdq/factory";
 import { autosaveLog, autosaveLogPath } from "@/services/autosave-log";
 
 // Random suffix, not an incrementing counter: slugs would otherwise collide
@@ -49,7 +50,13 @@ async function enroll(courseId: schema.CourseId) {
 	return student;
 }
 
-/// A course with its instructor, a student, a classmate and a question.
+/// A course with its instructor, a student, a classmate and an essay question.
+///
+/// The type is pinned: left to the factory, it would be the next one of a
+/// cycle shared by every spec of the worker. An objective question is graded
+/// when the attempt closes and an upload is never rewritten, and either one
+/// turns the next save into a second submission. For the same reason the
+/// answers are never blank: closing an attempt grades a blank answer 0.
 async function setup() {
 	const instructor = await persistedUserFactory.create({ role: "INSTRUCTOR" });
 	const course = await persistedCourseFactory.create({
@@ -58,14 +65,17 @@ async function setup() {
 	});
 	const student = await enroll(course.id);
 	const classmate = await enroll(course.id);
-	const question = await persistedQuestionFactory.create({
-		course: course.id,
-		slug: tag("q-"),
-	});
+	const question = await persistedQuestionFactory.create(
+		{ course: course.id, slug: tag("q-") },
+		{ transient: { type: "essay" } },
+	);
 	return { course, instructor, student, classmate, question };
 }
 
 type Ctx = Awaited<ReturnType<typeof setup>>;
+
+/// The text every save sends: an essay that only an instructor can grade.
+const ANSWER = "An answer only an instructor can grade.";
 
 /// An open exam with no schedule, so an attempt can be started before the clock is arranged.
 function makeOpenExam(ctx: Ctx) {
@@ -125,7 +135,7 @@ function submitAnswer(
 			course: ctx.course.id,
 			exam: exam.slug,
 			question: ctx.question.slug,
-			payload: null,
+			payload: ANSWER,
 		},
 		{ actor: actor as typeof ctx.student },
 	);
@@ -151,7 +161,7 @@ function addSubmission(
 		{
 			response: { publicId: response.publicId },
 			question: ctx.question.slug,
-			payload: null,
+			payload: ANSWER,
 		},
 		{ actor },
 	);
@@ -374,6 +384,27 @@ test("reopening an attempt whose personal window has closed is refused, with or 
 		(await prisma.response.findUniqueOrThrow({ where: { id: answered.id } }))
 			.acceptingSubmissions,
 	).toBe(false);
+});
+
+test("a closed attempt keeps one ungraded submission whatever type the shared question factory would hand out next", async () => {
+	// Walk once around the factory's cycle of types, as sibling specs of the
+	// worker would before this file runs.
+	const seen = new Set<string>();
+	for (;;) {
+		const next = mdqQuestionFactory.build().type;
+		if (seen.has(next)) break;
+		seen.add(next);
+		const ctx = await setup();
+		const { answered } = await finishedAttempt(ctx);
+		const rows = await prisma.submission.findMany({
+			where: { responseId: answered.id },
+			select: { status: true },
+		});
+		expect(rows, `after a ${next} question`).toEqual([
+			{ status: "PENDING_GRADE" },
+		]);
+	}
+	expect(seen.size).toBeGreaterThan(1);
 });
 
 test("closing an attempt is allowed whatever its window", async () => {

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { type Actor, FULL_ACCESS, SYSTEM } from "@/auth/actor";
 import { AUTOSAVE_ROOT } from "@/core/constants";
@@ -1119,10 +1119,16 @@ test("a transaction that rolls back leaves its line in the log and no row in the
 
 test("a log file that cannot be written does not reach the student: the save resolves and the row is stored", async () => {
 	const w = await autosaveWorld();
-	mkdirSync(autosaveLogPath(AUTOSAVE_ROOT, w.exam.id), { recursive: true });
+	const blocker = autosaveLogPath(AUTOSAVE_ROOT, w.exam.id);
+	mkdirSync(blocker, { recursive: true });
+	try {
+		await expect(w.save("a")).resolves.toBeDefined();
+		await autosaveLog.flush();
 
-	await expect(w.save("a")).resolves.toBeDefined();
-	await autosaveLog.flush();
-
-	expect((await w.rows()).map((r) => r.payload)).toEqual(["a"]);
+		expect((await w.rows()).map((r) => r.payload)).toEqual(["a"]);
+	} finally {
+		// The directory stands where the exam's log goes; nothing else in the
+		// worker should find it there.
+		rmSync(blocker, { recursive: true, force: true });
+	}
 });
