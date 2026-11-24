@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exams, grading]
 kind: bug
 priority: low
@@ -27,3 +27,15 @@ Trocar a comparação por `isNewerSubmission`, com um teste que crie duas
 submissões com o mesmo `createdAt`.
 
 Achado na revisão de `listagens-sem-historico-de-autosave` (2026-11-23).
+
+## Implementação
+
+A escolha da submissão que conta saiu de `outcomeOf` para
+`countingSubmission` em `src/services/exam-result.ts`, que usa
+`isNewerSubmission`. `examResult` e a página da tentativa
+(`attempts/[username].astro`) chamam a mesma função, então empatam do mesmo
+jeito, pelo maior `id`.
+
+Teste em `test/exam-result.spec.ts`: duas submissões da mesma questão com o
+mesmo `createdAt`, em ordem crescente e decrescente de `id`; vence sempre a
+de maior `id`.

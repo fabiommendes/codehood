@@ -33,6 +33,7 @@ import { attemptTelemetry } from "@/services/attempt-telemetry";
 import {
 	ADJUSTMENT_ORDER,
 	adjustmentsByResponse,
+	countingSubmission,
 	examResult,
 	formatScore,
 } from "@/services/exam-result";
@@ -218,15 +219,10 @@ const examLinks = links.exam(exam.slug);
 const points = pointsByPosition(exam.questions);
 const rows = outcomes.questions.map((outcome, index) => {
 	const doc = docs.get(outcome.question);
-	const counting = (attempt?.submissions ?? [])
-		.filter((submission) => submission.question === outcome.question)
-		.reduce<NonNullable<typeof attempt>["submissions"][number] | null>(
-			(newest, submission) =>
-				!newest || submission.createdAt > newest.createdAt
-					? submission
-					: newest,
-			null,
-		);
+	const counting = countingSubmission(
+		attempt?.submissions ?? [],
+		outcome.question,
+	);
 	const changedAnswer = changedBy.get(outcome.question);
 	const mark = questionMark(
 		outcome,

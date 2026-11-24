@@ -4,6 +4,7 @@ import {
 	type AdjustmentOp,
 	adjustmentsByResponse,
 	adjustTotal,
+	countingSubmission,
 	examResult,
 	fixesTotal,
 	formatScore,
@@ -1250,4 +1251,24 @@ test("examResult: pending counts the pending outcomes when nothing is sanctioned
 	);
 
 	expect(result.pending).toBe(2);
+});
+
+test("the counting submission of a question breaks a tie in createdAt by the larger id", () => {
+	const at = new Date("2026-03-10T10:00:00.000Z");
+	const listed = [
+		{ id: 1, publicId: "submit", question: "q1", createdAt: at },
+		{ id: 2, publicId: "autosave", question: "q1", createdAt: at },
+		{
+			id: 3,
+			publicId: "other",
+			question: "q2",
+			createdAt: new Date("2026-03-10T11:00:00.000Z"),
+		},
+	];
+
+	expect(countingSubmission(listed, "q1")?.publicId).toBe("autosave");
+	expect(countingSubmission([...listed].reverse(), "q1")?.publicId).toBe(
+		"autosave",
+	);
+	expect(countingSubmission(listed, "q3")).toBeNull();
 });

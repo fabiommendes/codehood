@@ -167,6 +167,19 @@ export function isNewerSubmission(
 	return diff > 0 || (diff === 0 && (a.id ?? 0) > (b.id ?? 0));
 }
 
+/** The newest submission to a question by {@link isNewerSubmission}, or `null` when there is none. */
+export function countingSubmission<
+	T extends { question: string; createdAt: Date; id?: number },
+>(submissions: readonly T[], question: string): T | null {
+	return submissions
+		.filter((submission) => submission.question === question)
+		.reduce<T | null>(
+			(newest, submission) =>
+				!newest || isNewerSubmission(submission, newest) ? submission : newest,
+			null,
+		);
+}
+
 /**
  * The grading passes newest first by `updatedAt`, the one listed later breaking a tie.
  *
@@ -392,13 +405,7 @@ function outcomeOf(
 	submissions: ResultSubmission[],
 	feedback: ResultFeedback[],
 ): QuestionOutcome {
-	const counting = submissions
-		.filter((submission) => submission.question === slug)
-		.reduce<(typeof submissions)[number] | null>(
-			(newest, submission) =>
-				!newest || isNewerSubmission(submission, newest) ? submission : newest,
-			null,
-		);
+	const counting = countingSubmission(submissions, slug);
 	if (!counting) {
 		return { question: slug, status: "unanswered", score: null, comments: [] };
 	}
