@@ -1,0 +1,23 @@
+info:
+  name: Fail
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: http://localhost:4321/api/grading-jobs/{{submission}}/fail
+  body:
+    type: json
+    data: |-
+      {
+          "error": "The runner timed out.",
+          "retry": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

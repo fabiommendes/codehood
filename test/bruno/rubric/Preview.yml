@@ -1,0 +1,23 @@
+info:
+  name: Preview
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/exam/quiz-02/question/loop-invariants/rubric/preview
+  body:
+    type: json
+    data: |-
+      {
+          "op": "deleteItem",
+          "key": "base-case"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,16 @@
+info:
+  name: Rotate token
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/repository/lab-recursao/rotate-token
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,25 @@
+info:
+  name: Autosave
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/submit
+  body:
+    type: json
+    data: |-
+      {
+          "exam": "quiz-02",
+          "question": "foo",
+          "payload": "base-case",
+          "kind": "AUTOSAVE"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

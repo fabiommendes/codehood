@@ -1,0 +1,26 @@
+info:
+  name: Create
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: http://localhost:4321/api/user
+  body:
+    type: json
+    data: |-
+      {
+          "email": "grace@codehood.test",
+          "name": "Grace Hopper",
+          "username": "grace",
+          "role": "STUDENT",
+          "password": "grace-password"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

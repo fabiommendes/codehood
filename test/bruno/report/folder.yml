@@ -1,0 +1,7 @@
+info:
+  name: report
+  type: folder
+  seq: 23
+
+request:
+  auth: inherit

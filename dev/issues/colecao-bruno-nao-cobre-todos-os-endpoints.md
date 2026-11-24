@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [api, rest, test]
 kind: task
 priority: low
@@ -22,5 +22,30 @@ Também: `GET .../exam/{exam}/autosaves` (registro de autosaves),
 
 ## Critérios de aceitação
 
-- [ ] Cada endpoint de `src/api/index.ts` tem ao menos um request em
+- [x] Cada endpoint de `src/api/index.ts` tem ao menos um request em
       `test/bruno/`.
+
+## Implementação
+
+Havia 43 operações documentadas sem request. Agora todas têm ao menos um:
+
+- Pastas novas em `test/bruno/`: `api-key`, `report`, `repository`
+  (inclui `files` em multipart, `commit` e `rotate-token`), `blob`
+  (`missing`), `assignment`, `team`, `grading-job` e `health`.
+- Requests novos em pastas existentes: `response/Autosave` (`submit` com
+  `kind: AUTOSAVE`), `response/Send file` e `response/Remove file`
+  (`responseFileAdd`/`responseFileRemove`, na questão `upload-diagram`),
+  `exam/Release`, `exam-adjustment/Read`, `rubric/Preview`,
+  `discipline/Delete (cs103)`, `user/Create`, `user/Delete (grace)`,
+  `user/Change password (me)` e `auth/Logout`.
+- Ids que o seed não fixa ficam em variáveis (`{{apiKeyId}}`,
+  `{{reportId}}`, `{{team}}`, `{{submission}}`, `{{fileHash}}`), como o
+  `{{adjustmentId}}` que já existia.
+- Teste novo `test/bruno-coverage.spec.ts` (unit): lê método e URL de cada
+  `.yml` da coleção, casa com as operações do documento OpenAPI (segmento
+  literal vence parâmetro) e falha se alguma operação ficar sem request ou se
+  um request não casar com nenhuma operação. Antes dos requests novos ele
+  listava as 43 que faltavam; agora passa.
+
+Os corpos multipart usam o formato `multipart-form` do OpenCollection, sem
+exemplo anterior na coleção. Não abri no Bruno para conferir.

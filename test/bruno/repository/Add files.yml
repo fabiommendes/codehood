@@ -1,0 +1,23 @@
+info:
+  name: Add files
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/repository/lab-recursao/files
+  body:
+    type: multipart-form
+    data:
+      - name: {{fileHash}}
+        type: file
+        value:
+          - ./main.py
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

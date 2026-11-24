@@ -1,0 +1,26 @@
+info:
+  name: Upsert
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/assignment/lab-extra
+  body:
+    type: json
+    data: |-
+      {
+          "title": "Extra lab",
+          "body": "Implement `fatorial` recursively.",
+          "dueAt": "2026-12-15T23:59:00Z",
+          "teamMin": 1,
+          "teamMax": 2
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

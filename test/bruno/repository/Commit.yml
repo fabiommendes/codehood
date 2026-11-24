@@ -1,0 +1,29 @@
+info:
+  name: Commit
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/repository/lab-recursao/commit
+  body:
+    type: json
+    data: |-
+      {
+          "tree": [
+              {
+                  "path": "main.py",
+                  "mode": "100644",
+                  "hash": "{{fileHash}}"
+              }
+          ],
+          "message": "First version"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

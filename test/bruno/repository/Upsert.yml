@@ -1,0 +1,22 @@
+info:
+  name: Upsert
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/repository
+  body:
+    type: json
+    data: |-
+      {
+          "slug": "lab-recursao"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

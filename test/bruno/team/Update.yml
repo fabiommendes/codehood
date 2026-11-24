@@ -1,0 +1,22 @@
+info:
+  name: Update
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/assignment/projeto-final/team/{{team}}
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Alpha Prime"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
