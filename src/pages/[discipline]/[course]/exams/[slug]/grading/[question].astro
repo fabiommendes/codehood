@@ -11,12 +11,12 @@ import CodeAnswerKey from "@/components/grading/CodeAnswerKey.astro";
 import CodeQueue from "@/components/grading/CodeQueue.astro";
 import CodeSends from "@/components/grading/CodeSends.astro";
 import CopyAlert from "@/components/grading/CopyAlert.astro";
-import Icon from "@/components/grading/Icon.astro";
 import ObjectiveReview from "@/components/grading/ObjectiveReview.astro";
 import PassHistory from "@/components/grading/PassHistory.astro";
 import QuestionStatement from "@/components/grading/QuestionStatement.astro";
 import RubricGrader from "@/components/grading/RubricGrader";
 import Link from "@/components/Link.astro";
+import TitleNav from "@/components/ui/TitleNav";
 import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
@@ -286,19 +286,14 @@ const review = auto
     {auto && <span class="badge badge-ghost badge-sm ml-1">{questionTypeLabels[doc.type]}</span>}
   </p>
   {auto ? (
-    <div class="relative flex items-center gap-2">
-      {previous ? (
-        <Link href={examLinks.gradingQuestion(previous, { view: wantedList ? "list" : undefined, names })} class="btn btn-ghost btn-sm btn-square text-base-content/60 lg:absolute lg:right-full lg:mr-1" aria-label={m.grades_question_previous()} title={m.grades_question_previous()}>
-          <Icon name="chevronLeft" />
-        </Link>
-      ) : <span class="btn btn-ghost btn-sm btn-square invisible lg:absolute lg:right-full lg:mr-1" aria-hidden="true"></span>}
-      <h2 class="page-subheader">{title}</h2>
-      {next && (
-        <Link href={examLinks.gradingQuestion(next, { view: wantedList ? "list" : undefined, names })} class="btn btn-ghost btn-sm btn-square text-base-content/60" aria-label={m.grades_question_next()} title={m.grades_question_next()}>
-          <Icon name="chevronRight" />
-        </Link>
-      )}
-    </div>
+    <TitleNav
+      onPrevious={previous && examLinks.gradingQuestion(previous, { view: wantedList ? "list" : undefined, names })}
+      onNext={next && examLinks.gradingQuestion(next, { view: wantedList ? "list" : undefined, names })}
+      previousLabel={m.grades_question_previous()}
+      nextLabel={m.grades_question_next()}
+    >
+      {title}
+    </TitleNav>
   ) : <h2 class="page-subheader">{title}</h2>}
 
   {!auto && <nav class="mt-3 flex gap-4 text-sm">

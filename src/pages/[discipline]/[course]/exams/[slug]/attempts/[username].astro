@@ -13,7 +13,6 @@ import AttemptTelemetry from "@/components/grading/AttemptTelemetry.astro";
 import { attemptTotalLabel } from "@/components/grading/attempt-total";
 import ClipboardEvents from "@/components/grading/ClipboardEvents.astro";
 import CopyAlert from "@/components/grading/CopyAlert.astro";
-import Icon from "@/components/grading/Icon.astro";
 import QuestionActions, {
 	UndoGrade,
 } from "@/components/grading/QuestionActions";
@@ -24,6 +23,7 @@ import {
 } from "@/components/grading/question-mark";
 import Link from "@/components/Link.astro";
 import AttachmentList from "@/components/question/AttachmentList";
+import TitleNav from "@/components/ui/TitleNav";
 import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
@@ -312,36 +312,30 @@ const totalText = (total: number | null | undefined): string =>
 >
   <CourseHeader course={course} tabs={tabs} active="exams" />
 
-  <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-1">
-      {previousStudent && (
-        <Link href={examLinks.attempt(previousStudent.username)} class="btn btn-ghost btn-sm btn-square text-base-content/60" aria-label={m.grades_adjustment_previous_student()} title={m.grades_adjustment_previous_student()}>
-          <Icon name="chevronLeft" />
-        </Link>
-      )}
-      <h2 class="page-subheader">
-        {name}
-        {student?.dropped && <span class="badge badge-outline badge-sm ml-2">{m.exams_attempt_dropped()}</span>}
-      </h2>
-      {nextStudent && (
-        <Link href={examLinks.attempt(nextStudent.username)} class="btn btn-ghost btn-sm btn-square text-base-content/60" aria-label={m.grades_adjustment_next_student()} title={m.grades_adjustment_next_student()}>
-          <Icon name="chevronRight" />
-        </Link>
-      )}
-    </div>
-    <AttemptActions
-      client:load
-      discipline={discipline!}
-      course={courseSegment!}
-      courseRef={ref}
-      exam={exam.slug}
-      author={author}
-      base={outcomes.original?.total ?? outcomes.total}
-      adjustments={onExam.map((entry) => ({ op: entry.op, value: entry.value }))}
-      roster={roster}
-      adjustable={adjustable}
-    />
-  </div>
+  <TitleNav
+    class="mt-6"
+    onPrevious={previousStudent && examLinks.attempt(previousStudent.username)}
+    onNext={nextStudent && examLinks.attempt(nextStudent.username)}
+    previousLabel={m.grades_adjustment_previous_student()}
+    nextLabel={m.grades_adjustment_next_student()}
+  >
+    {name}
+    {student?.dropped && <span class="badge badge-outline badge-sm ml-2">{m.exams_attempt_dropped()}</span>}
+    <Fragment slot="actions">
+      <AttemptActions
+        client:load
+        discipline={discipline!}
+        course={courseSegment!}
+        courseRef={ref}
+        exam={exam.slug}
+        author={author}
+        base={outcomes.original?.total ?? outcomes.total}
+        adjustments={onExam.map((entry) => ({ op: entry.op, value: entry.value }))}
+        roster={roster}
+        adjustable={adjustable}
+      />
+    </Fragment>
+  </TitleNav>
 
   <dl class="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 rounded-box border border-edge bg-base-100 p-6 sm:grid-cols-3">
     <div>
