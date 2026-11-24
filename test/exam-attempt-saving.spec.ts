@@ -4,8 +4,12 @@ import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import type { QuestionDocument } from "@/mdq";
 import {
+	brasiliaFillIn,
 	capitalShortAnswer,
+	fibonacciOrdering,
 	idempotenceEssay,
+	primesSelection,
+	protocolsTrueFalse,
 	waterNumeric,
 } from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
@@ -180,4 +184,79 @@ test("exam page: text typed before the island hydrates is saved once it does", a
 	await expect(box(1)).toHaveValue("Same effect when repeated.");
 	await expect(box(2)).toHaveValue("Brasília");
 	await expect(box(3)).toHaveValue("1000");
+});
+
+test("exam page: an answer of every typed and objective kind is saved and comes back after a reload", async ({
+	page,
+}) => {
+	const { saved } = await startedExam(page, "every-kind", {
+		selection: primesSelection,
+		truefalse: protocolsTrueFalse,
+		fill: brasiliaFillIn,
+		order: fibonacciOrdering,
+		essay: idempotenceEssay,
+		number: waterNumeric,
+	});
+	const question = (n: number) =>
+		page.getByRole("region", { name: `Question ${n}` });
+	const primes = (name: string) =>
+		question(1).getByRole("checkbox", { name, exact: true });
+	const statement = (name: string) =>
+		question(2).getByRole("checkbox", { name });
+	const capital = question(3).getByRole("combobox", { name: "Blank 1 of 3" });
+	const size = question(3).getByRole("textbox", { name: /Blank 2 of 3/ });
+	const river = question(3).getByRole("textbox", { name: "Blank 3 of 3" });
+	const lines = question(4).getByRole("list", { name: "Your answer" });
+	const essay = question(5).getByRole("textbox");
+	const number = question(6).getByRole("textbox");
+
+	await primes("2").check();
+	await primes("3").check();
+	await primes("5").check();
+	await statement("TCP guarantees ordered delivery.").click();
+	await statement("UDP guarantees delivery.").click();
+	await statement("UDP guarantees delivery.").click();
+	await capital.click();
+	await page.getByRole("option", { name: "Brasília" }).click();
+	await size.fill("2800000");
+	await river.fill("Central");
+	await question(4).getByRole("button", { name: "Leave out: x = y" }).click();
+	await question(4).getByRole("button", { name: "Indent: print(x)" }).click();
+	await essay.fill("Same effect when repeated.");
+	await number.fill("1000");
+
+	// Each answer as mdq stores it; the lines come in the order shown, which is shuffled.
+	await expect.poll(() => saved("selection")).toEqual(["two", "three", "five"]);
+	await expect
+		.poll(() => saved("truefalse"))
+		.toEqual({ "tcp-order": true, "udp-guarantee": false });
+	await expect
+		.poll(() => saved("fill"))
+		.toEqual({ capital: "brasilia", size: "2800000", river: "Central" });
+	await expect.poll(() => saved("order")).toContainEqual([1, "print(x)"]);
+	expect(await saved("order")).toHaveLength(4);
+	await expect.poll(() => saved("essay")).toBe("Same effect when repeated.");
+	await expect.poll(() => saved("number")).toBe("1000");
+	const order = await lines.ariaSnapshot();
+
+	await page.reload();
+
+	for (const prime of ["2", "3", "5"])
+		await expect(primes(prime)).toBeChecked();
+	await expect(primes("4")).not.toBeChecked();
+	await expect(statement("TCP guarantees ordered delivery.")).toHaveAttribute(
+		"aria-checked",
+		"true",
+	);
+	await expect(statement("UDP guarantees delivery.")).toHaveAttribute(
+		"aria-checked",
+		"false",
+	);
+	await expect(capital).toHaveText(/Brasília/);
+	await expect(size).toHaveValue("2800000");
+	await expect(river).toHaveValue("Central");
+	await expect(lines).toMatchAriaSnapshot(order);
+	await expect(lines.getByText("x = y", { exact: true })).toHaveCount(0);
+	await expect(essay).toHaveValue("Same effect when repeated.");
+	await expect(number).toHaveValue("1000");
 });
