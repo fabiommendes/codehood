@@ -73,7 +73,7 @@ sobre estado do servidor foi decidida em 2026-11-03. O lado do CLI está em
   qualquer `status` (`src/core/schemas/exam.ts:89`) e `examUpdate` aceita
   `extraTime` (`:105`). Ver `dev/issues/status-e-tempo-extra-so-pela-web.md`.
   `gradesReleasedAt` já fica de fora (`:81`); `sharedAt` ainda não existe
-  (`dev/specs/to-do/question-sharing.md`).
+  (`dev/issues/question-sharing.md`).
 
 ## Alternativas descartadas
 

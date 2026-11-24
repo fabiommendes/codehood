@@ -1,8 +1,11 @@
 ---
-type: handoff
-status: to-do
+type: issue
+status: todo
 tags: [deploy, ops, observability, validation, questions]
 relatedTo: [log-de-erros-no-servidor-e-no-cliente, validar-json-do-banco-antes-do-deploy]
+kind: task
+created: 2026-11-04
+creator: Fábio Macêdo Mendes
 ---
 
 # Handoff: depois do deploy da 0.3 em codehood.dev

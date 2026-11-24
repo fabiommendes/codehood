@@ -1,8 +1,11 @@
 ---
-type: spec
-status: to-do
+type: issue
+status: todo
 tags: [questions, sharing, permissions]
 relatedTo: [question-service, urls]
+kind: feature
+created: 2026-09-29
+creator: Fábio Macêdo Mendes
 ---
 
 # Question sharing and the `/questions` bank

@@ -24,9 +24,7 @@ Here are some files and folders agents might be interested in:
 | `AGENTS.md`                | This file.                                                                            |
 | `prisma/schema.prisma`     | Database schema.                                                                      |
 | `<dir>/README.md`          | Longer-lived conventions for each directory[^readme].                                 |
-| `dev/specs/to-do/*.md`     | Detailed guidelines for implementation of specific features.                          |
-| `dev/specs/to-review/*.md` | Specs that are ready for review before implementation.                                |
-| `dev/issues/*.md`          | Store issues and bugs. Once fixed, register in the changelog and delete the file.     |
+| `dev/issues/*.md`          | Bugs, features and tasks, with their spec. `status: review` once implemented.         |
 | `dev/adr/*.md`             | Short architecture decisions; how to use a cross-cutting API (e.g. forms).            |
 | `dev/rfc/*.md`             | Designs under discussion, and accepted best practices (e.g. how to write a Service).  |
 | `src/api/`                 | Implements controllers for the REST API.                                              |
@@ -64,7 +62,8 @@ it works on entities: domain rules (grading, exam results) go to
 
 If human asks for some coding/implementation task, start by planning the
 requested feature. It can be planned in a conversation or already documented in
-a spec file. To design a new feature from scratch, use the `new-feature` skill.
+an issue in `dev/issues/`. To design a new feature from scratch, use the
+`new-feature` skill, which writes its spec as an issue.
 
 New technical documents (specs, issues, skills) are written in Portuguese. Code,
 identifiers and code comments stay in English. Existing English documents are
@@ -94,8 +93,9 @@ them (it needs another type, status or window), and the spec says why.
 `src/db/bootstrap.ts` stays at one exam per moment of the lifecycle, not one
 per feature.
 
-Once completed, move any implemented spec files to `dev/specs/to-review/` and
-update the changelog. If you find any bugs, create a new issue in `dev/issues/`.
+Once completed, set the issue to `status: review`. When the human closes the
+review, record it in the changelog and delete the file. If you find any bugs,
+create a new issue in `dev/issues/`.
 If the bug is simple, create a regression test and fix it. If it is complex, ask
 the human for help.
 
@@ -397,10 +397,10 @@ ADR 0006 (`dev/adr/0006-validacao-de-entrada-e-saida-nos-services.md`).
 Some installed skills assume a file layout this project does not use. Map them
 onto what exists here instead of creating parallel structure:
 
-| Skill expects   | Use instead                                       |
-| :-------------- | :------------------------------------------------ |
-| `CONTEXT.md`    | `GLOSSARY.md` (terms only, alphabetical, succint) |
-| `docs/adr/*.md` | `dev/specs/` (design decisions and rationale)     |
+| Skill expects   | Use instead                                          |
+| :-------------- | :--------------------------------------------------- |
+| `CONTEXT.md`    | `GLOSSARY.md` (terms only, alphabetical, succint)    |
+| `docs/adr/*.md` | `dev/adr/` (short decisions), `dev/issues/` (specs)  |
 
 Never create `CONTEXT.md`, `CONTEXT-MAP.md` or `docs/adr/`.
 

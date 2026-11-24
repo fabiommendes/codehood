@@ -88,4 +88,4 @@ ignora as regras de permissão por projeto (ADR 0005).
 - Estado que a web controla não pode ser gravável pelo push (ADR 0011).
 - Hoje a chave `BOT` age como o instrutor que a emitiu: nenhuma checagem de
   `ApiKeyKind` restringe o que ela escreve (`src/middleware.ts:74` só guarda o
-  `kind`). O plano para fechar isso está em `dev/specs/to-do/permissions-actor.md`.
+  `kind`). O plano para fechar isso está em `dev/issues/permissions-actor.md`.

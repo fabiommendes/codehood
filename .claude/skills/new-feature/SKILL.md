@@ -6,7 +6,7 @@ description: Desenha uma funcionalidade nova do Codehood em conversa com o human
 # Nova funcionalidade
 
 O objetivo é chegar a um entendimento comum com o humano e terminar com um
-spec em `dev/specs/to-do/<slug>.md` que sub-agentes consigam executar sem
+spec em `dev/issues/<slug>.md` que sub-agentes consigam executar sem
 voltar a perguntar. Escreva o spec e a conversa em português. Código,
 identificadores e comentários no código continuam em inglês.
 
@@ -15,7 +15,7 @@ identificadores e comentários no código continuam em inglês.
 - Pergunte qual é o problema, quem usa (aluno, professor, CLI) e o cenário
   concreto de uso. Uma pergunta curta basta; não faça questionário.
 - Leia os termos do `GLOSSARY.md` e os modelos de `prisma/schema.prisma`
-  ligados ao tema. Procure specs parecidas em `dev/specs/`. Use o que existe
+  ligados ao tema. Procure issues parecidas em `dev/issues/`. Use o que existe
   (ex.: prender uma funcionalidade a `CalendarEvent` em vez de criar outra
   noção de aula).
 
@@ -61,8 +61,9 @@ Em cada rodada:
 
 ## 4. Escrever o spec
 
-Arquivo `dev/specs/to-do/<slug>.md`, em português, no formato das specs
-existentes (frontmatter `type: spec`, `status`, `tags`, `relatedTo`):
+Arquivo `dev/issues/<slug>.md`, em português, no formato das issues
+existentes (frontmatter `type: issue`, `status: todo`, `tags`, `relatedTo`,
+`kind: feature`, `created`, `creator`):
 
 - **Contexto**: o problema em um parágrafo.
 - **Requisitos**: numerados (`R1`, `R2`...), agrupados pelas camadas da
@@ -156,5 +157,6 @@ Escolha do modelo por tarefa:
 - Ao receber cada resultado, confira o diff e rode o critério de pronto antes
   de liberar as tarefas que dependem dela.
 - No fim: `pnpm exec biome check --write .`, `pnpm run lint`, os testes
-  afetados, seed conferido no dev server. Depois mova o spec para
-  `dev/specs/to-review/` e registre no `CHANGELOG.md`.
+  afetados, seed conferido no dev server. Depois mude a issue para
+  `status: review`. Quando o humano fechar a revisão, registre no
+  `CHANGELOG.md` e apague o arquivo.

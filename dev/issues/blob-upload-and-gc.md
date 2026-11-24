@@ -1,8 +1,11 @@
 ---
-type: spec
-status: to-do
+type: issue
+status: todo
 tags: [blobs, attachments, api, upload]
 relatedTo: [resource-service, blob-service]
+kind: feature
+created: 2026-09-29
+creator: Fábio Macêdo Mendes
 ---
 
 # Blob upload over REST, content hash and GC commands

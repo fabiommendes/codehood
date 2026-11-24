@@ -35,7 +35,7 @@ resultado. Esta issue propõe mudar essa regra.
   a explicação da questão.
 
 Restrição dura (decisão do humano): o `uuid` da questão
-(`dev/specs/to-do/question-sharing.md`) nunca chega ao aluno nem a ninguém além
+(`dev/issues/question-sharing.md`) nunca chega ao aluno nem a ninguém além
 do dono da questão. Por isso:
 
 - O payload do gabarito é uma **whitelist explícita**, montada campo a campo.

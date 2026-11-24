@@ -1,3 +1,13 @@
+---
+type: issue
+status: todo
+tags: [exams, import, grading]
+relatedTo: []
+kind: task
+created: 2026-11-05
+creator: Fábio Macêdo Mendes
+---
+
 # Handoff: importar a prova de Prolog do Moodle e pesos por questão
 
 Estado em 2026-11-05. Duas frentes: a importação das respostas da Prova 1 de

@@ -1,3 +1,13 @@
+---
+type: issue
+status: todo
+tags: [auth, permissions, api-keys]
+relatedTo: []
+kind: feature
+created: 2026-09-02
+creator: Fábio Macêdo Mendes
+---
+
 # A typed actor for the permission system
 
 `Actor` is `AuthUser | typeof SYSTEM` today — an `{ id, role }` pair or a

@@ -1,8 +1,11 @@
 ---
-type: handoff
-status: to-do
+type: issue
+status: todo
 tags: [seed, gaps, cli, push, resources, questions, calendar]
 relatedTo: [push, push-exams]
+kind: task
+created: 2026-11-03
+creator: Fábio Macêdo Mendes
 ---
 
 # Handoff: fechar as lacunas do curso `pyxel101`

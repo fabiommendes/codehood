@@ -1,8 +1,11 @@
 ---
-type: spec
-status: to-do
+type: issue
+status: todo
 tags: [ui, design-system, accessibility]
 relatedTo: [toggle-group, card-actions]
+kind: task
+created: 2026-11-17
+creator: Fábio Macêdo Mendes
 ---
 
 # Varredura de toggles e ações
