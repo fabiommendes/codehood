@@ -1,0 +1,20 @@
+#!/bin/sh
+# Compiles ExamLifecycle.qnt to TLA+ and draws both charts into $1 (default: tmp/statechart/exam-lifecycle-quint).
+# Needs `quint` on PATH (or QUINT=/path/to/quint) and Apalache, which `quint verify` downloads once.
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+out=${1:-$root/tmp/statechart/exam-lifecycle-quint}
+quint=${QUINT:-quint}
+jar=$(ls "$HOME"/.quint/apalache-dist-*/apalache/lib/apalache.jar 2>/dev/null | tail -1)
+[ -n "$jar" ] || { echo "Apalache not found under ~/.quint; run 'quint verify' once to download it." >&2; exit 1; }
+work="$out/tla"
+mkdir -p "$work"
+(cd "$work" && "$quint" compile --target tlaplus "$here/ExamLifecycle.qnt" 2>/dev/null) | sed -n '/^-\{5,\} MODULE/,$p' > "$work/ExamLifecycle.tla"
+unzip -o -j -q "$jar" tla2sany/StandardModules/Variants.tla tla2sany/StandardModules/Apalache.tla -d "$work"
+printf 'INIT init\nNEXT step\nINVARIANT nobodyAnswersAfterRelease\n' > "$work/ExamLifecycle.cfg"
+for view in prova aluno; do
+  rm -rf "$out/$view"
+  "$root/.claude/skills/statechart/scripts/statechart" "$work/ExamLifecycle.tla" \
+    --view "$here/view-quint-$view.mjs" --out "$out/$view"
+done

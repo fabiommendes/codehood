@@ -26,6 +26,7 @@ Here are some files and folders agents might be interested in:
 | `<dir>/README.md`          | Longer-lived conventions for each directory[^readme].                                 |
 | `dev/issues/*.md`          | Bugs, features and tasks, with their spec. `status: review` once implemented.         |
 | `dev/adr/*.md`             | Short architecture decisions; how to use a cross-cutting API (e.g. forms).            |
+| `dev/models/<name>/`       | TLA+ models of state machines, checked and drawn with the `statechart` skill.         |
 | `dev/rfc/*.md`             | Designs under discussion, and accepted best practices (e.g. how to write a Service).  |
 | `src/api/`                 | Implements controllers for the REST API.                                              |
 | `src/actions/`             | Implements Astro Actions.                                                             |
