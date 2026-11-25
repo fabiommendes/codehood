@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [services, api, rest, sync, concorrencia]
 kind: task
 priority: medium
@@ -40,8 +40,8 @@ PUT".
    sem `updatedAt` é recusado com erro, não ignorado.
 6. Auditoria por service: toda escrita que muda o read model muda o
    `updatedAt` da linha endereçada. Casos já conhecidos que não mudam hoje:
-   - `Resource.event` anulado por `onDelete: SetNull` quando o evento é
-     apagado;
+   - feito: `Resource.event` anulado por `onDelete: SetNull` quando o evento é
+     apagado bumpa os recursos (`calendarEvent.delete`);
    - feito: `tags` e `questions` do exame, nova `QuestionData` de uma
      questão, `repositories` de um evento e `values` de coluna de nota
      bumpam a linha mãe (T2 e T3a);
@@ -62,10 +62,8 @@ PUT".
    `PreconditionFailed` vira `PRECONDITION_FAILED` em `src/actions/helpers.ts`).
    Ficam sem versão: criação de nota (`grading.grade`, `gradeBlanks`),
    `grading.willNotGrade`, deletes de um clique e `rollCall.update`.
-   Falta: `exam.saveException` (o diálogo de exceção é um formulário
-   carregado; editar manda a versão, adicionar manda `null`). Ficou para
-   depois da prova de 2026-11-13 para não mexer no fluxo da prova antes da
-   release.
+   Feito também: `exam.saveException` (o diálogo de exceção é um formulário
+   carregado; editar manda a versão, adicionar manda `null`).
 9. Atualizar `dev/rfc/como-criar-e-escrever-um-service.md` com a regra.
 
 ## Restrições
@@ -96,3 +94,24 @@ PUT".
 ## Fora do escopo
 
 O uso do cabeçalho pela CLI. Fica com a implementação do sync bidirecional.
+
+## Implementação
+
+Faltava `exam.saveException`. `examExceptionSave` ganhou `updatedAt: rowVersion`.
+A página de exceções passa o `updatedAt` de cada exceção ao island, e o
+diálogo manda num campo escondido a versão carregada da exceção do aluno
+escolhido (editando, ou adicionando para um aluno que já tinha exceção na
+página). Sem versão, a action passa `expectedUpdatedAt: null`: só cria, e uma
+exceção concedida por outra aba no meio responde 412 em vez de ser
+sobrescrita. Difere do "ausente grava sem condição" das outras actions, mas a
+action só serve a esse diálogo e está documentada assim.
+
+O bump de `Resource` quando o evento é apagado já estava feito em
+`calendarEvent.delete` e coberto por `test/conditional-write-content.spec.ts`
+("calendarEvent.delete bumps the resources that pointed at it").
+
+Testado com um caso novo em `test/action-conditional-write.spec.ts`
+(adicionar cria; adicionar de novo sem versão, versão velha e replay dão 412
+sem gravar; a versão carregada edita e bumpa) e com a história
+`test/stories/instructor-questions-and-exams.test.ts`, que adiciona e edita
+exceções pelo diálogo.

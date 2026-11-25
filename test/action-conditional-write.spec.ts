@@ -1,7 +1,9 @@
 import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
+import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedDisciplineFactory } from "@/fixtures/discipline.factory";
+import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { createRubricScenario } from "@/fixtures/rubric-scenario";
 import { persistedUserFactory } from "@/fixtures/user.factory";
@@ -484,4 +486,64 @@ test("grading.gradeRubric: the version of the pass revised guards the save, a ne
 		updatedAt: next?.updatedAt,
 	});
 	expect(second.status, second.text).toBeLessThan(300);
+});
+
+test("exam.saveException: adding refuses an exception granted meanwhile, editing takes the loaded version", async ({
+	request,
+}) => {
+	const { instructor, course, segments } = await instructorWorld();
+	const headers = await bearer(request, instructor.username, PASSWORD);
+	const student = await persistedUserFactory.create({ role: "STUDENT" });
+	await db.enrollment.create(
+		{ course: course.id, username: student.username },
+		FULL_ACCESS,
+	);
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		type: "EXAM",
+		status: "DRAFT",
+		duration: { minutes: 60 },
+	});
+	const target = { ...segments, exam: exam.slug, username: student.username };
+	const stored = () =>
+		prisma.examException.findFirst({
+			where: { examId: exam.id, username: student.username },
+		});
+	const save = (extra: Record<string, unknown>) =>
+		call(request, "exam.saveException", headers, {
+			...target,
+			extraMinutes: 30,
+			...extra,
+		});
+
+	const added = await save({ note: "first" });
+	expect(added.status, added.text).toBeLessThan(300);
+	const loaded = await stored();
+	expect(loaded?.note).toBe("first");
+
+	// A second tab that showed no exception adds one: it must not overwrite.
+	const again = await save({ note: "second tab" });
+	expect(again.status).toBe(412);
+	expect(again.text).toContain(STALE_TEXT);
+
+	const stale = await save({ note: "stale", updatedAt: STALE });
+	expect(stale.status).toBe(412);
+	expect((await stored())?.note).toBe("first");
+
+	const edited = await save({
+		note: "edited",
+		updatedAt: loaded?.updatedAt.toISOString(),
+	});
+	expect(edited.status, edited.text).toBeLessThan(300);
+	const after = await stored();
+	expect(after?.note).toBe("edited");
+	expect(after?.updatedAt.getTime()).toBeGreaterThan(
+		loaded?.updatedAt.getTime() ?? 0,
+	);
+
+	const replay = await save({
+		note: "replay",
+		updatedAt: loaded?.updatedAt.toISOString(),
+	});
+	expect(replay.status).toBe(412);
 });

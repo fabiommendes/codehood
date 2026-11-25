@@ -64,6 +64,7 @@ const exceptionRows: ExceptionRow[] = storedExceptions
 			scheduledLocal: exception.scheduledAt
 				? toLocalDateTimeInput(exception.scheduledAt)
 				: null,
+			updatedAt: exception.updatedAt.toISOString(),
 		};
 	})
 	.sort((a, b) => a.name.localeCompare(b.name));

@@ -24,6 +24,8 @@ export interface ExceptionRow {
 	scheduledLocal: string | null;
 	allowCopy: boolean;
 	allowPaste: boolean;
+	/// The exception's `updatedAt` as ISO text, the version the dialog saves against.
+	updatedAt: string;
 }
 
 export interface ExamExceptionsProps {
@@ -67,6 +69,11 @@ export default function ExamExceptions(
 	const [editing, setEditing] = createSignal(false);
 	/// The student whose exception the dialog edits; a disabled select cannot submit it, so a hidden field does.
 	const [editedUser, setEditedUser] = createSignal("");
+	/// The student the dialog saves for: the edited one, or the one picked when adding.
+	const [chosen, setChosen] = createSignal("");
+	/// The loaded version of the chosen student's exception, absent when the page showed none.
+	const version = () =>
+		props.rows.find((row) => row.username === chosen())?.updatedAt;
 	let studentSelect: HTMLSelectElement | undefined;
 	const [removing, setRemoving] = createSignal<ExceptionRow | null>(null);
 	const [busy, setBusy] = createSignal(false);
@@ -96,6 +103,7 @@ export default function ExamExceptions(
 			if (control instanceof HTMLSelectElement) control.value = value;
 		}
 		if (studentSelect) studentSelect.value = values.username ?? "";
+		setChosen(values.username ?? "");
 		formElement.elements
 			.item(0)
 			?.dispatchEvent(new InputEvent("input", { bubbles: true }));
@@ -265,6 +273,11 @@ export default function ExamExceptions(
 							<Show when={editing()}>
 								<input type="hidden" name="username" value={editedUser()} />
 							</Show>
+							<Show when={version()}>
+								{(loaded) => (
+									<input type="hidden" name="updatedAt" value={loaded()} />
+								)}
+							</Show>
 							<select
 								ref={studentSelect}
 								id={student().id}
@@ -272,7 +285,10 @@ export default function ExamExceptions(
 								class="select w-full"
 								required
 								disabled={editing()}
-								onInput={student().onInput}
+								onInput={(event) => {
+									setChosen(event.currentTarget.value);
+									student().onInput(event);
+								}}
 							>
 								<option value="">{m.exams_exceptions_select_student()}</option>
 								<For each={props.students}>
