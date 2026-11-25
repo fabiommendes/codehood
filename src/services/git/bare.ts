@@ -22,6 +22,10 @@ const MAX_OPERATIONS = 4;
 /// Longest an operation may run, in milliseconds.
 const DEFAULT_TIMEOUT_MS = 60_000;
 
+/// How long a stopped git process has to exit before it is killed, in
+/// milliseconds.
+const KILL_GRACE_MS = 2_000;
+
 /// What a refused caller is told to wait, in seconds.
 const RETRY_AFTER_SECONDS = 2;
 
@@ -351,40 +355,114 @@ function acquire(key: string): () => void {
 	};
 }
 
+/// Repositories with a push in progress, by team id.
+///
+/// In memory: the server is a single process over SQLite, so nothing outside
+/// this process pushes to these folders. A second process would need a lock
+/// on disk.
+const pushing = new Set<number>();
+
+/// Takes the push lock of a repository and returns the function that frees it.
+function lockPush(teamId: number): () => void {
+	if (pushing.has(teamId)) throw new GitBusyError();
+	pushing.add(teamId);
+	let freed = false;
+	return () => {
+		if (freed) return;
+		freed = true;
+		pushing.delete(teamId);
+	};
+}
+
+/** Whether a push to the repository of a team is in progress in this process. */
+export function pushInProgress(teamId: number): boolean {
+	return pushing.has(teamId);
+}
+
+//
+// Quarantine
+//
+
+/// The prefix of the folders where `receive-pack` keeps the objects of a
+/// push until its hook accepts it.
+const QUARANTINE_PREFIX = "tmp_objdir-incoming-";
+
+/**
+ * Deletes every quarantine folder of a repository and returns how many there were.
+ *
+ * Only safe under the push lock: with no push running, each one is the
+ * leftover of a `receive-pack` that was killed before it could remove it.
+ */
+export async function removeQuarantines(teamId: number): Promise<number> {
+	const objects = path.join(bareRepositoryPath(teamId), "objects");
+	let names: string[];
+	try {
+		names = await readdir(objects);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+		throw error;
+	}
+	const leftovers = names.filter((name) => name.startsWith(QUARANTINE_PREFIX));
+	await Promise.all(
+		leftovers.map((name) =>
+			rm(path.join(objects, name), { recursive: true, force: true }),
+		),
+	);
+	return leftovers.length;
+}
+
 //
 // Smart HTTP
 //
 
+/// A git process to run.
 type Spec = { args: string[]; env: NodeJS.ProcessEnv };
+
+/// Sends `signal` to the process group of `proc`, or to the process alone.
+function signalGroup(proc: ChildProcess, signal: NodeJS.Signals): void {
+	if (!proc.pid) return;
+	try {
+		process.kill(-proc.pid, signal);
+	} catch {
+		try {
+			proc.kill(signal);
+		} catch {
+			// Already gone.
+		}
+	}
+}
+
+/// Ends the process group of `proc` (git, its children and the hook): SIGTERM
+/// first, so each can exit on its own, then SIGKILL for whatever outlives the
+/// grace. Neither makes `receive-pack` remove its quarantine (git 2.56), so
+/// the caller does.
+function stop(proc: ChildProcess): void {
+	if (proc.exitCode !== null || proc.signalCode !== null) return;
+	signalGroup(proc, "SIGTERM");
+	const grace = setTimeout(() => signalGroup(proc, "SIGKILL"), KILL_GRACE_MS);
+	proc.once("close", () => clearTimeout(grace));
+}
 
 /// Runs one stateless git service under the ceilings and the timeout.
 ///
 /// The slot is freed on the first of: the process closing, the output stream
 /// closing (normal end, error or destroyed by the consumer) and the timeout.
+/// `settle`, when given, runs once the work is over and the process is gone,
+/// whatever the outcome, and before the output ends.
 function operate(
 	key: string,
 	timeoutMs: number,
 	prepare: () => Promise<Spec>,
 	input?: Readable,
+	settle?: () => Promise<void>,
 ): Readable {
 	const release = acquire(key);
 	const out = new PassThrough();
 	let child: ChildProcess | undefined;
 	let bytes = 0;
 
-	const kill = () => {
-		if (!child?.pid || child.exitCode !== null || child.signalCode !== null) {
-			return;
-		}
-		try {
-			process.kill(-child.pid, "SIGKILL");
-		} catch {
-			child.kill("SIGKILL");
-		}
-	};
 	const timer = setTimeout(() => {
 		out.destroy(new GitTimeoutError(timeoutMs));
-		kill();
 		release();
 	}, timeoutMs);
 	const finish = () => {
@@ -392,62 +470,79 @@ function operate(
 		release();
 	};
 	out.once("close", () => {
-		kill();
+		if (child) {
+			// Drained, so the process can close once it is stopped.
+			child.stdout?.unpipe(out);
+			child.stdout?.resume();
+			stop(child);
+		}
 		finish();
 	});
 	// A failing request body fails the response; without a listener the
 	// error would be thrown at the process.
 	input?.on("error", (error) => out.destroy(error));
 
+	/// Spawns git and resolves once it is gone.
+	const run = (spec: Spec) =>
+		new Promise<void>((resolve) => {
+			const proc = spawn("git", spec.args, {
+				env: spec.env,
+				detached: true,
+				stdio: [input ? "pipe" : "ignore", "pipe", "pipe"],
+			});
+			child = proc;
+			const stderr: Buffer[] = [];
+			proc.stderr?.on("data", (chunk: Buffer) => {
+				stderr.push(chunk);
+				if (stderr.length > 64) stderr.shift();
+			});
+			proc.stdout?.on("data", (chunk: Buffer) => {
+				bytes += chunk.length;
+			});
+			proc.stdout?.pipe(out, { end: false });
+			proc.once("error", (error) => {
+				out.destroy(error);
+				// Never started: no close will come.
+				if (proc.pid === undefined) resolve();
+			});
+			proc.once("close", (code) => {
+				// A refusal travels in the body, so only an empty failure is an error.
+				if (!out.destroyed && code !== 0 && bytes === 0) {
+					out.destroy(
+						new Error(
+							`git exited with ${code}: ${Buffer.concat(stderr).toString("utf8").trim()}`,
+						),
+					);
+				}
+				resolve();
+			});
+			if (input && proc.stdin) {
+				const stdin = proc.stdin;
+				stdin.on("error", () => {});
+				input.pipe(stdin);
+				const closeStdin = () => {
+					if (!input.readableEnded) stdin.end();
+				};
+				if (input.destroyed) closeStdin();
+				else input.once("close", closeStdin);
+			}
+		});
+
 	void (async () => {
-		let spec: Spec;
 		try {
-			spec = await prepare();
+			const spec = await prepare();
+			if (out.destroyed) return;
+			await run(spec);
 		} catch (error) {
 			out.destroy(error as Error);
-			return;
-		}
-		if (out.destroyed) return;
-		const proc = spawn("git", spec.args, {
-			env: spec.env,
-			detached: true,
-			stdio: [input ? "pipe" : "ignore", "pipe", "pipe"],
-		});
-		child = proc;
-		const stderr: Buffer[] = [];
-		proc.stderr?.on("data", (chunk: Buffer) => {
-			stderr.push(chunk);
-			if (stderr.length > 64) stderr.shift();
-		});
-		proc.stdout?.on("data", (chunk: Buffer) => {
-			bytes += chunk.length;
-		});
-		proc.stdout?.pipe(out, { end: false });
-		proc.once("error", (error) => {
+		} finally {
 			finish();
-			out.destroy(error);
-		});
-		proc.once("close", (code) => {
-			finish();
-			if (out.destroyed) return;
-			// A refusal travels in the body, so only an empty failure is an error.
-			if (code !== 0 && bytes === 0) {
-				out.destroy(
-					new Error(
-						`git exited with ${code}: ${Buffer.concat(stderr).toString("utf8").trim()}`,
-					),
+			if (settle) {
+				await settle().catch((error) =>
+					console.error("git operation could not settle:", error),
 				);
-			} else out.end();
-		});
-		if (input && proc.stdin) {
-			const stdin = proc.stdin;
-			stdin.on("error", () => {});
-			input.pipe(stdin);
-			const closeStdin = () => {
-				if (!input.readableEnded) stdin.end();
-			};
-			if (input.destroyed) closeStdin();
-			else input.once("close", closeStdin);
+			}
+			if (!out.destroyed) out.end();
 		}
 	})();
 	return out;
@@ -505,39 +600,72 @@ export function uploadPack(
 	);
 }
 
+/** Options of a push. */
+export type PushOptions = GitOperationOptions & {
+	/// Runs under the push lock before git starts, as soon as the quarantine is clean.
+	beforePush?: () => Promise<void>;
+	/// Runs under the push lock once git is gone, whatever the outcome, and
+	/// before the response ends.
+	afterPush?: () => Promise<void>;
+};
+
 /**
  * Receives a push under `rules`: `input` is the request body, the result the response.
  *
- * @throws GitBusyError when the ceilings are reached.
+ * One push per repository runs at a time, from `beforePush` until `afterPush`
+ * has run.
+ *
+ * @throws GitBusyError when the ceilings are reached or the repository is taking another push.
  */
 export function receivePack(
 	teamId: number,
 	input: Readable,
 	key: string,
 	rules: PushRules,
-	options: GitOperationOptions = {},
+	options: PushOptions = {},
 ): Readable {
 	const dir = bareRepositoryPath(teamId);
-	return operate(
-		key,
-		options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-		async () => {
-			const hooks = await installPreReceiveHook();
-			// The mount or the mode may have changed since boot; git would only warn.
-			await assertHookExecutable(hooks);
-			const room = rules.maxRepoBytes - (await repositoryBytes(teamId));
-			// A limit of zero would turn the check off in git, so a full
-			// repository is left to the hook.
-			const full = room <= 0;
-			const hookRules: HookRules = { ...rules, full };
-			const args = ["-c", `core.hooksPath=${hooks}`];
-			if (!full) args.push("-c", `receive.maxInputSize=${room}`);
-			args.push("receive-pack", "--stateless-rpc", dir);
-			return {
-				args,
-				env: gitEnv({ [PUSH_RULES_ENV]: JSON.stringify(hookRules) }),
-			};
-		},
-		input,
-	);
+	const unlock = lockPush(teamId);
+	let began = false;
+	const settle = async () => {
+		try {
+			// A push killed by the timeout or a client that went away leaves
+			// its quarantine behind.
+			await removeQuarantines(teamId);
+			if (began) await options.afterPush?.();
+		} finally {
+			unlock();
+		}
+	};
+	try {
+		return operate(
+			key,
+			options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+			async () => {
+				await removeQuarantines(teamId);
+				began = true;
+				await options.beforePush?.();
+				const hooks = await installPreReceiveHook();
+				// The mount or the mode may have changed since boot; git would only warn.
+				await assertHookExecutable(hooks);
+				const room = rules.maxRepoBytes - (await repositoryBytes(teamId));
+				// A limit of zero would turn the check off in git, so a full
+				// repository is left to the hook.
+				const full = room <= 0;
+				const hookRules: HookRules = { ...rules, full };
+				const args = ["-c", `core.hooksPath=${hooks}`];
+				if (!full) args.push("-c", `receive.maxInputSize=${room}`);
+				args.push("receive-pack", "--stateless-rpc", dir);
+				return {
+					args,
+					env: gitEnv({ [PUSH_RULES_ENV]: JSON.stringify(hookRules) }),
+				};
+			},
+			input,
+			settle,
+		);
+	} catch (error) {
+		unlock();
+		throw error;
+	}
 }

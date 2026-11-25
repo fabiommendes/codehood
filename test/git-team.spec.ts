@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
@@ -29,6 +30,7 @@ import {
 	commitFiles,
 	git,
 	incompressible,
+	pushRequestBody,
 	workDir,
 } from "./git-server";
 
@@ -523,5 +525,115 @@ test.describe("transport", () => {
 				timeout: 15_000,
 			})
 			.toBe(200);
+	});
+});
+test.describe("simultaneous pushes", () => {
+	test.setTimeout(120_000);
+
+	/// A raw `receive-pack` request whose body the test writes, and its response.
+	function openPush(url: string): {
+		request: http.ClientRequest;
+		response: Promise<{ status: number; body: string }>;
+	} {
+		const target = new URL(`${url}/${RECEIVE_PACK}`);
+		const request = http.request({
+			method: "POST",
+			hostname: target.hostname,
+			port: target.port,
+			path: target.pathname,
+			headers: {
+				"Content-Type": "application/x-git-receive-pack-request",
+				"Transfer-Encoding": "chunked",
+			},
+		});
+		const response = new Promise<{ status: number; body: string }>(
+			(resolve) => {
+				request.once("error", () => resolve({ status: 0, body: "" }));
+				request.once("response", (answer) => {
+					const chunks: Buffer[] = [];
+					answer.on("data", (chunk: Buffer) => chunks.push(chunk));
+					answer.once("end", () =>
+						resolve({
+							status: answer.statusCode ?? 0,
+							body: Buffer.concat(chunks).toString("latin1"),
+						}),
+					);
+				});
+			},
+		);
+		return { request, response };
+	}
+
+	test("a push that arrives while another runs is 429, and each push is recorded under its own author", async () => {
+		const fixture = await assignmentFixture({ students: 2 });
+		const [first, second] = fixture.students;
+		if (!first || !second) throw new Error("not enough students");
+		const team = await teamOf(fixture, first);
+		const joined = await db.team.join(
+			assignmentPk(fixture),
+			{ joinCode: team.joinCode as string },
+			{ actor: second },
+		);
+		const urlA = teamGitUrl(team.token, fixture.slug);
+		const urlB = teamGitUrl(joined.token, fixture.slug);
+		const a = await cloneInto(urlA);
+		const b = await cloneInto(urlB);
+
+		// A's push: its commands are in, its pack is not.
+		const sha = await commitFiles(a, { "a.txt": "a\n" });
+		const { commands, pack } = await pushRequestBody(a, null);
+		const held = openPush(urlA);
+		held.request.write(commands);
+		try {
+			// An empty push of B's is refused once A's holds the repository.
+			await expect
+				.poll(
+					async () => {
+						const probe = openPush(urlB);
+						probe.request.end("0000");
+						return (await probe.response).status;
+					},
+					{ timeout: 15_000 },
+				)
+				.toBe(429);
+
+			await commitFiles(b, { "b.txt": "b\n" });
+			const refused = await git(b, ["push", "origin", "HEAD:main"], {
+				allowFail: true,
+			});
+			expect(refused.code).not.toBe(0);
+			expect(refused.stderr).toContain("429");
+			expect(await pushesOf(team.id)).toEqual([]);
+
+			held.request.end(pack);
+			const answer = await held.response;
+			expect(answer.status).toBe(200);
+			expect(answer.body).toContain("ok refs/heads/main");
+		} finally {
+			held.request.destroy();
+		}
+		expect(await readMain(team.id)).toBe(sha);
+		expect((await pushesOf(team.id)).map((push) => push.username)).toEqual([
+			first.username,
+		]);
+
+		await git(b, [
+			"pull",
+			"--quiet",
+			"--no-rebase",
+			"--no-edit",
+			// Both started from the empty repository.
+			"--allow-unrelated-histories",
+			"origin",
+			"main",
+		]);
+		const merged = (await git(b, ["rev-parse", "HEAD"])).stdout.trim();
+		await git(b, ["push", "--quiet", "origin", "HEAD:main"]);
+		const pushes = await pushesOf(team.id);
+		expect(pushes.map((push) => push.username)).toEqual([
+			first.username,
+			second.username,
+		]);
+		expect(pushes[1]).toMatchObject({ oldSha: sha, newSha: merged });
 	});
 });

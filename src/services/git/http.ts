@@ -1,4 +1,4 @@
-import { PassThrough, Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import { m } from "@/i18n";
 import {
@@ -75,20 +75,6 @@ function bodyOf(request: Request): Readable {
 	return body.pipe(gunzip);
 }
 
-/// A stream that ends only after `before` has run, and is gone when its consumer is.
-function endAfter(source: Readable, before: () => Promise<void>): Readable {
-	const out = new PassThrough();
-	source.pipe(out, { end: false });
-	source.once("end", () => {
-		void before()
-			.catch(() => {})
-			.finally(() => out.end());
-	});
-	source.once("error", (error) => out.destroy(error));
-	out.once("close", () => source.destroy());
-	return out;
-}
-
 /// The answer to an operation that did not start or failed.
 function failure(error: unknown): Response {
 	if (error instanceof GitBusyError) {
@@ -116,7 +102,9 @@ export type ServeOptions = {
 	git: GitRequest;
 	/// The rules of a push; without them the repository is read-only.
 	rules?: PushRules;
-	/// Runs after a push ends and before its response does.
+	/// Runs under the push lock before git starts.
+	beforePush?: () => Promise<void>;
+	/// Runs under the push lock after git is gone, and before the response ends.
 	afterPush?: () => Promise<void>;
 };
 
@@ -124,8 +112,8 @@ export type ServeOptions = {
  * Serves one smart HTTP request to the repository of a team.
  *
  * The body goes to git as a stream and the answer comes back as one, with the
- * refusal of a busy server as 429 and the end of a push held until
- * `afterPush` returns.
+ * refusal of a busy server (or of a repository already taking a push) as 429
+ * and the end of a push held until `afterPush` returns.
  */
 export async function serveGit(options: ServeOptions): Promise<Response> {
 	const { teamId, key, request, git, rules } = options;
@@ -147,8 +135,10 @@ export async function serveGit(options: ServeOptions): Promise<Response> {
 			output = uploadPack(teamId, bodyOf(request), key);
 		} else {
 			if (!rules) return notFound();
-			output = receivePack(teamId, bodyOf(request), key, rules);
-			if (options.afterPush) output = endAfter(output, options.afterPush);
+			output = receivePack(teamId, bodyOf(request), key, rules, {
+				beforePush: options.beforePush,
+				afterPush: options.afterPush,
+			});
 		}
 		request.signal.addEventListener("abort", () => output.destroy(), {
 			once: true,

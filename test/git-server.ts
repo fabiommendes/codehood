@@ -293,6 +293,38 @@ export function incompressible(size: number): Buffer {
 }
 
 //
+// Raw pushes
+//
+
+const ZERO_SHA = "0".repeat(40);
+
+/**
+ * The body of a `receive-pack` request that moves `main` from `from` (null on
+ * an empty repository) to the HEAD of `dir`, as `git push` sends it: the
+ * commands up to their flush, then the pack.
+ */
+export async function pushRequestBody(
+	dir: string,
+	from: string | null,
+): Promise<{ commands: Buffer; pack: Buffer }> {
+	const head = (await git(dir, ["rev-parse", "HEAD"])).stdout.trim();
+	const line = `${from ?? ZERO_SHA} ${head} refs/heads/main\0report-status side-band-64k\n`;
+	const length = (Buffer.byteLength(line) + 4).toString(16).padStart(4, "0");
+	const child = spawn("git", ["pack-objects", "--revs", "--stdout", "-q"], {
+		cwd: dir,
+		env: GIT_ENV,
+	});
+	const out: Buffer[] = [];
+	child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
+	child.stdin.end(from ? `HEAD\n^${from}\n` : "HEAD\n");
+	await new Promise((resolve) => child.on("close", resolve));
+	return {
+		commands: Buffer.from(`${length}${line}0000`),
+		pack: Buffer.concat(out),
+	};
+}
+
+//
 // Seeds
 //
 
