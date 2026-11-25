@@ -225,7 +225,7 @@ const buildExamService = (deps: Deps) =>
 						{ type: "EXAM", id: row.id as ExamId },
 						attachments.files,
 						input.blobs ?? {},
-						{ ...opts, tx },
+						{ tx, actor: opts.actor },
 					);
 				}
 
@@ -516,7 +516,7 @@ const buildExamService = (deps: Deps) =>
 						owner,
 						attachments.files,
 						fields.blobs ?? {},
-						{ ...opts, tx },
+						{ tx, actor: opts.actor },
 					);
 					await deps.attachments.detachExcept(
 						owner,
@@ -524,10 +524,7 @@ const buildExamService = (deps: Deps) =>
 							hash,
 							filename: sanitizeFilename(filename),
 						})),
-						{
-							...opts,
-							tx,
-						},
+						{ tx, actor: opts.actor },
 					);
 				}
 
@@ -1455,7 +1452,8 @@ async function loadWeights(
  *
  * `attachments` without `files` holds `files: {}`; `files` without
  * `attachments` is refused, and nothing is inherited. Each link needs a hash
- * that is a live blob or arrives in `blobs`.
+ * that is a live blob or arrives in `blobs`. `blobs` without `attachments`
+ * is refused too, so no part of a multipart is dropped in silence.
  *
  * @throws {@link InvalidData}
  * @throws {@link NotFound} If a hash is neither stored nor sent.
@@ -1468,15 +1466,21 @@ async function prepareAttachments(
 ): Promise<PreparedAttachments | undefined> {
 	const { attachments, files: given } = fields;
 	if (attachments === undefined) {
-		if (given === undefined) return undefined;
-		throw new InvalidData(
-			{
-				files: [
-					{ code: "invalid", message: "`files` needs the `attachments` list." },
-				],
-			},
-			{ message: "`files` needs the `attachments` list." },
-		);
+		if (given !== undefined) {
+			const message = "`files` needs the `attachments` list.";
+			throw new InvalidData(
+				{ files: [{ code: "invalid", message }] },
+				{ message },
+			);
+		}
+		if (Object.keys(fields.blobs ?? {}).length > 0) {
+			const message = "`blobs` need the `attachments` list.";
+			throw new InvalidData(
+				{ files: [{ code: "invalid", message }] },
+				{ message },
+			);
+		}
+		return undefined;
 	}
 
 	assertAttachmentRules(attachments);

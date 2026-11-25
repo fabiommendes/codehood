@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [exams, attachments, api]
 kind: bug
 priority: medium
@@ -46,3 +46,17 @@ anexos em `test/conditional-write-exam.spec.ts`.
   recusado. Não verificado em execução.
 
 Achado na revisão de `anexos-de-questoes-e-provas` (2026-11-23).
+
+## Implementação
+
+`exam.create` e `exam.update` passam `{ tx, actor: opts.actor }` a
+`attachFiles` e `detachExcept`, então o `expectedUpdatedAt` da prova não chega
+mais ao AttachmentService. `prepareAttachments` recusa `blobs` sem a lista
+`attachments` com `InvalidData`, como a questão.
+
+Testado em `test/conditional-write-exam.spec.ts`: `upsert` com `null` e
+anexos cria, `update` com a versão certa troca e esvazia os anexos, versão
+velha dá 412 e não mexe nas linhas; `blobs` soltos no `create` e no `update`
+dão `InvalidData` e não gravam o blob. Os dois testes falham sem a correção.
+A nota sobre a cota antes de `detachExcept` continua não verificada e fora
+desta correção.

@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
-import { NotFound, PreconditionFailed } from "@/core/error";
+import { InvalidData, NotFound, PreconditionFailed } from "@/core/error";
 import type { ExamExceptionId } from "@/core/schemas/base";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
@@ -82,6 +83,87 @@ test("exam.update: absent expectation writes", async () => {
 		FULL_ACCESS,
 	);
 	expect(updated.title).toBe("New");
+});
+
+/// A link attachment with fresh bytes, in the three fields of an exam write.
+function attachment(name: string) {
+	const bytes = Buffer.from(`${name},${tag("")}\n`);
+	const hash = createHash("sha256").update(bytes).digest("hex");
+	return {
+		hash,
+		write: {
+			attachments: [{ name, format: "csv", origin: name }],
+			files: { [name]: hash },
+			blobs: { [hash]: bytes },
+		},
+	};
+}
+
+/// The names of the attachment rows of the exam `id`.
+async function attachedNames(id: number): Promise<string[]> {
+	const rows = await prisma.attachment.findMany({
+		where: { attachedToType: "EXAM", attachedToId: id },
+		select: { filename: true },
+	});
+	return rows.map((r) => r.filename).sort();
+}
+
+test("exam writes with attachments honor the version instead of handing it to the attachments", async () => {
+	const { course } = await makeCourse();
+	const a = attachment("a.csv");
+	const created = await db.exam.upsert(
+		{ course: course.id, slug: tag("exam-"), title: "T", ...a.write },
+		at(null),
+	);
+	expect(await attachedNames(created.id)).toEqual(["a.csv"]);
+
+	const b = attachment("b.csv");
+	const replaced = await db.exam.update(
+		{ id: created.id },
+		b.write,
+		at(created.updatedAt),
+	);
+	expect(await attachedNames(created.id)).toEqual(["b.csv"]);
+	expect(ms(replaced.updatedAt)).toBeGreaterThan(ms(created.updatedAt));
+
+	// The CLI sends an empty list and map on every push.
+	await failure(
+		db.exam.update(
+			{ id: created.id },
+			{ attachments: [], files: {} },
+			at(created.updatedAt),
+		),
+	);
+	expect(await attachedNames(created.id)).toEqual(["b.csv"]);
+	await db.exam.update(
+		{ id: created.id },
+		{ attachments: [], files: {} },
+		at(replaced.updatedAt),
+	);
+	expect(await attachedNames(created.id)).toEqual([]);
+});
+
+test("exam writes refuse blobs without the attachments list, storing nothing", async () => {
+	const { course } = await makeCourse();
+	const exam = await makeExam(course.id);
+	const { hash, write } = attachment("a.csv");
+	await expect(
+		db.exam.update(
+			{ id: exam.id },
+			{ title: "New", blobs: write.blobs },
+			at(exam.updatedAt),
+		),
+	).rejects.toBeInstanceOf(InvalidData);
+	await expect(
+		db.exam.create(
+			{ course: course.id, slug: tag("exam-"), title: "T", blobs: write.blobs },
+			FULL_ACCESS,
+		),
+	).rejects.toBeInstanceOf(InvalidData);
+	expect(await prisma.blob.findUnique({ where: { hash } })).toBeNull();
+	expect((await db.exam.findOne({ id: exam.id }, FULL_ACCESS))?.title).toBe(
+		exam.title,
+	);
 });
 
 test("exam.update: replacing only the tags or only the questions bumps the exam", async () => {
