@@ -26,6 +26,7 @@ import { makeFeedbackService } from "./services/feedback.service";
 import { makeGradeColumnService } from "./services/grade-column.service";
 import { makeGradingJobService } from "./services/grading-job.service";
 import { checkRedeemable, makeInviteService } from "./services/invite.service";
+import { makeJsonColumnService } from "./services/json-column.service";
 import { makeManualGradeService } from "./services/manual-grade.service";
 import { makePassphraseService } from "./services/passphrase.service";
 import { makeQuestionService } from "./services/question.service";
@@ -206,6 +207,10 @@ export type {
 } from "./services/invite.service";
 export { InviteError } from "./services/invite.service";
 export type {
+	JsonCheckFailure,
+	JsonCheckReport,
+} from "./services/json-column.service";
+export type {
 	Passphrase,
 	PassphraseCreate,
 	PassphraseErrorCode,
@@ -342,6 +347,7 @@ export const db = {
 	gradeColumn: makeGradeColumnService(),
 	gradingJob: makeGradingJobService(),
 	invite: { ...makeInviteService(), checkRedeemable },
+	jsonColumn: makeJsonColumnService(),
 	passphrase: makePassphraseService(),
 	question: makeQuestionService(attachmentService, blobService),
 	regradeRequest: makeRegradeRequestService(),

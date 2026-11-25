@@ -12,7 +12,10 @@
  * `CODEHOOD_LOCALE` and `SERVER_TZ` from the environment instead.
  *
  * `--rehearse <db>` applies the release's migrations to a copy of `<db>`,
- * typically a fresh copy of the production database, and aborts if they fail.
+ * typically a fresh copy of the production database, then runs the built
+ * `manage check-json` on it, and aborts if either fails: SQL migrations never
+ * convert the JSON the columns hold, so a release whose code cannot read the
+ * stored data would pass them.
  * `--keep` leaves the scratch directory behind for inspection.
  *
  * The tarball holds `dist/` (server, assets and `manage.mjs`), the Prisma
@@ -182,6 +185,21 @@ try {
 				DATABASE_URL: `file:${copy}`,
 			},
 		);
+		// Tags older than the command have nothing to run.
+		if (existsSync(join(work, "src", "commands", "check-json.ts"))) {
+			run(
+				"Checking the JSON columns",
+				work,
+				"node",
+				["dist/manage.mjs", "check-json"],
+				{
+					...env,
+					DATABASE_URL: `file:${copy}`,
+				},
+			);
+		} else {
+			console.log(`\n▶ ${tag} predates check-json; JSON columns not checked.`);
+		}
 	}
 
 	const version = tag.replace(/^v/, "");

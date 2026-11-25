@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { answerHistoryStatsCommand } from "./answer-history-stats";
 import { checkInstructorEnrollmentsCommand } from "./check-instructor-enrollments";
+import { checkJsonCommand } from "./check-json";
 import { createCourseCommand } from "./create-course";
 import { createEditionCommand } from "./create-edition";
 import { createUserCommand } from "./create-user";
@@ -26,6 +27,7 @@ manage.addCommand(importResourcesCommand);
 manage.addCommand(importCalendarCommand);
 manage.addCommand(recomputeEventTimesCommand);
 manage.addCommand(upgradeQuestionsCommand);
+manage.addCommand(checkJsonCommand);
 manage.addCommand(answerHistoryStatsCommand);
 manage.addCommand(checkInstructorEnrollmentsCommand);
 manage.addCommand(gradeObjectivesCommand);

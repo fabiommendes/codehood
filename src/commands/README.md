@@ -67,6 +67,20 @@ Whenever a new command is created, document it in this file.
   alone; running it again changes nothing. Exits with 1 when a version cannot
   be converted, naming it.
 
+### Database
+
+`manage check-json`
+: Validates every row of every `Json` column of the schema against the shape
+  the code stores in it (the table `JSON_COLUMNS` of `src/db/json-columns.ts`;
+  a test fails when a `Json` column has no entry). Prints a line per column
+  with its rows and failures, then each failing row as
+  `Model.field #id: path: message` with the first problem found (up to 50 per
+  column), and exits with 1 when any row fails. Reads in batches of 500 rows by
+  id and writes nothing. `pnpm run package --rehearse` runs it on the migrated
+  copy of the database, so a release whose data the code cannot read stops
+  there; a database still in the 0.2 question format fails until
+  `manage upgrade-questions`.
+
 ### Grading
 
 `manage grade-objectives --course <course> [--exam <exam>] [--dry-run] [--released]`

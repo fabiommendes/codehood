@@ -23,7 +23,8 @@ const edit = z.strictObject({
 	kind,
 	timing,
 });
-const tuple = z.tuple([
+/// One edit as the server stores it (`EditTuple`), with the checks of `decodeEdits`.
+export const editTuple = z.tuple([
 	integer,
 	integer,
 	integer,
@@ -41,7 +42,7 @@ const batch = z.strictObject({
 	timeOriginMs: integer,
 	baseRevision: integer,
 	firstSeq: integer,
-	edits: z.array(tuple).min(1),
+	edits: z.array(editTuple).min(1),
 	snapshot: z.string(),
 	base: base.optional(),
 });
