@@ -80,14 +80,18 @@ async function makeExam(
 	});
 }
 
-/// A course with one enrolled student and a question, ready for an exam.
+/// A course with one enrolled student and an essay question, ready for an exam.
+///
+/// The type is pinned: left to the factory, it would be the next one of a
+/// cycle shared by every spec of the worker, and an upload's autosave is never
+/// rewritten, so the next save would become a second submission.
 async function setup() {
 	const { course, instructor } = await makeCourse();
 	const student = await enrollStudent(course.id);
-	const question = await persistedQuestionFactory.create({
-		course: course.id,
-		slug: tag("q-"),
-	});
+	const question = await persistedQuestionFactory.create(
+		{ course: course.id, slug: tag("q-") },
+		{ transient: { type: "essay" } },
+	);
 	return { course, instructor, student, question };
 }
 
