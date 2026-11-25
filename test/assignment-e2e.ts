@@ -121,7 +121,9 @@ export async function holdUploadPack(
 	request.on("error", () => {});
 	request.on("response", (response) => response.resume());
 	await new Promise<void>((resolve) => {
-		request.write("0008want", () => resolve());
+		// Half a pkt-line length: upload-pack waits for the rest until the
+		// release. A whole but malformed line would make it exit at once.
+		request.write("00", () => resolve());
 	});
 	return { release: () => request.destroy() };
 }
