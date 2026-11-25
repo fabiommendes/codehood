@@ -10,9 +10,11 @@
  * up with the content below it.
  */
 import { type JSX, Show } from "solid-js";
+import Link from "@/components/Link";
+import type { LinkTarget } from "@/urls";
 
-/// Where an arrow leads: a URL, or what to do on click.
-export type TitleNavTarget = string | (() => void);
+/// Where an arrow leads: a URL of the registry, or what to do on click.
+export type TitleNavTarget = LinkTarget | (() => void);
 
 export interface TitleNavProps {
 	/// The heading's content.
@@ -81,8 +83,8 @@ function Arrow(props: {
 			<span class={`${style} invisible`} aria-hidden="true" />
 		) : null;
 	}
-	return typeof target === "string" ? (
-		<a
+	return typeof target !== "function" ? (
+		<Link
 			href={target}
 			class={style}
 			aria-label={props.label}
@@ -90,7 +92,7 @@ function Arrow(props: {
 			data-action={props.direction}
 		>
 			{icon}
-		</a>
+		</Link>
 	) : (
 		<button
 			type="button"

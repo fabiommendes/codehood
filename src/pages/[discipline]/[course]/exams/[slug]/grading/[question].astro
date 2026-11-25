@@ -287,8 +287,8 @@ const review = auto
   </p>
   {auto ? (
     <TitleNav
-      onPrevious={previous && examLinks.gradingQuestion(previous, { view: wantedList ? "list" : undefined, names })}
-      onNext={next && examLinks.gradingQuestion(next, { view: wantedList ? "list" : undefined, names })}
+      onPrevious={previous ? examLinks.gradingQuestion(previous, { view: wantedList ? "list" : undefined, names }) : undefined}
+      onNext={next ? examLinks.gradingQuestion(next, { view: wantedList ? "list" : undefined, names }) : undefined}
       previousLabel={m.grades_question_previous()}
       nextLabel={m.grades_question_next()}
     >
