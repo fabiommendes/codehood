@@ -65,6 +65,35 @@ test("a second upgrade changes nothing", async () => {
 	expect(report).toEqual({ upgraded: 0, current: 1, failed: [] });
 });
 
+test("a current version that keeps its initial rubric beside the document is left alone", async () => {
+	const course = await persistedCourseFactory.create();
+	const question = await persistedQuestionFactory.create(
+		{ course: course.id as never, slug: "prolog" },
+		{ transient: { type: "essay" } },
+	);
+	const [stored] = await prisma.questionData.findMany({
+		where: { refId: question.id },
+	});
+	if (!stored) throw new Error("expected the stored version");
+	const privatePayload = {
+		...(stored.privatePayload as object),
+		rubric: [{ text: "Explica a unificação", value: "1" }],
+	};
+	await prisma.questionData.update({
+		where: { id: stored.id },
+		data: { privatePayload },
+	});
+
+	const report = await db.question.upgradeLegacyVersions({}, FULL_ACCESS);
+
+	expect(report).toEqual({ upgraded: 0, current: 1, failed: [] });
+	const after = await prisma.questionData.findUniqueOrThrow({
+		where: { id: stored.id },
+	});
+	expect(after.privatePayload).toEqual(privatePayload);
+	expect(after.versionHash).toBe(stored.versionHash);
+});
+
 test("a dry run reports without writing", async () => {
 	const course = await persistedCourseFactory.create();
 	await legacyQuestion(course.id, "essay", LEGACY.essay);

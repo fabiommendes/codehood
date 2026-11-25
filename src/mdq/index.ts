@@ -18,6 +18,7 @@ import {
 	Question,
 	scoreResponse,
 } from "mdq";
+import { z } from "zod";
 import { elmModule } from "@/components/runner/test-report";
 import {
 	ElmExamplesError,
@@ -81,6 +82,24 @@ export const questionDocument = Question;
 
 /** A question document of any mdq type. */
 export type QuestionDocument = Question;
+
+/**
+ * A question document as a version stores it in `QuestionData.privatePayload`:
+ * the mdq document, beside which the version may keep the initial rubric of the
+ * question (`rubric`, as the dev seed writes it). Only a code question has
+ * `rubric` in its document; for the other types it is read by
+ * `parseInitialRubric`, which takes any value and skips what it cannot use, so
+ * the key is left out before the document is parsed, and nothing else is.
+ */
+export const storedQuestionDocument = z.preprocess((value) => {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		return value;
+	}
+	const record = value as Record<string, unknown>;
+	if (record.type === "code" || !("rubric" in record)) return value;
+	const { rubric: _initialRubric, ...document } = record;
+	return document;
+}, questionDocument);
 
 /** The type of a question document. */
 export type QuestionType = QuestionDocument["type"];

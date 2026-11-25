@@ -92,3 +92,13 @@ Achado à parte: `upgrade-questions` acusa como falha ("Both halves define
 \"$.type\"") uma versão atual que guarda `rubric` ao lado do documento, como
 a questão de Prolog do seed, porque `upgradeLegacyQuestion` só reconhece um
 documento atual pelo `questionDocument` estrito.
+
+Corrigido: a regra de `QuestionData.privatePayload` (`questionDocument`
+aceitando `rubric` ao lado em tipos que não são `code`) virou
+`storedQuestionDocument` em `src/mdq/index.ts`, usada pela tabela de
+`json-columns.ts` e por `upgradeLegacyQuestion` para decidir que uma versão
+já é atual. Uma versão atual com `rubric` conta como atual e não é tocada;
+uma metade privada da 0.2 continua sem `type` e segue para a conversão.
+Testes em `test/mdq-legacy.spec.ts` e `test/question-legacy-upgrade.spec.ts`
+(ensaio atual com `rubric`: `{ upgraded: 0, current: 1, failed: [] }` e a
+linha intacta); sem a correção os dois falham com "Both halves define".

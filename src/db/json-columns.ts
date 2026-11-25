@@ -19,7 +19,7 @@ import { examFiles } from "@/core/schemas/exam";
 import { blankGrade } from "@/core/schemas/feedback";
 import { questionFiles } from "@/core/schemas/question";
 import { submissionPayload } from "@/core/schemas/submission";
-import { questionDocument } from "@/mdq";
+import { storedQuestionDocument } from "@/mdq";
 import { publicQuestionSchema } from "@/mdq/public-schema";
 import { editTuple } from "@/services/answer-edits/checkpoint";
 
@@ -32,7 +32,7 @@ export const JSON_COLUMNS = {
 	"QuestionData.publicPayload": publicQuestionSchema,
 	/// The whole mdq document; grading and the instructor pages read it as one.
 	/// A version stored by 0.2 holds only the private half here, and fails.
-	"QuestionData.privatePayload": storedQuestionDocument(),
+	"QuestionData.privatePayload": storedQuestionDocument,
 	/// Link attachment name to blob hash, as the question write takes it.
 	"QuestionData.files": questionFiles.nullable(),
 	/// The response of a student, whose shape depends on the question's type:
@@ -57,25 +57,6 @@ export const JSON_COLUMNS = {
 	/// The events of the request, as `attemptEventBatchInput` parsed them.
 	"AttemptEventBatch.events": z.array(attemptEventTuple).min(1),
 } as const satisfies Record<string, z.ZodType>;
-
-/**
- * The mdq document, beside which a version may keep the initial rubric of the
- * question (`privatePayload.rubric`, as the dev seed writes it). Only a code
- * question has `rubric` in its document; for the other types it is read by
- * `parseInitialRubric`, which takes any value and skips what it cannot use,
- * so the key is left out before the document is parsed, and nothing else is.
- */
-function storedQuestionDocument() {
-	return z.preprocess((value) => {
-		if (typeof value !== "object" || value === null || Array.isArray(value)) {
-			return value;
-		}
-		const record = value as Record<string, unknown>;
-		if (record.type === "code" || !("rubric" in record)) return value;
-		const { rubric: _initialRubric, ...document } = record;
-		return document;
-	}, questionDocument);
-}
 
 /// A column of {@link JSON_COLUMNS}, as `Model.field`.
 export type JsonColumn = keyof typeof JSON_COLUMNS;

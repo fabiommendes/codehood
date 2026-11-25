@@ -9,11 +9,17 @@
  * essay `input` and short answer `oneOf`.
  */
 import type { JSONObject, JSONValue } from "@/typing/concrete-types";
-import { type QuestionDocument, questionDocument, withIds } from "./index";
+import {
+	type QuestionDocument,
+	questionDocument,
+	storedQuestionDocument,
+	withIds,
+} from "./index";
 
 /**
  * Rebuilds the current document of a version stored in the 0.2 split, or
- * returns `null` when `privatePayload` already holds a whole current document.
+ * returns `null` when `privatePayload` already holds a whole current document
+ * (with the initial `rubric` beside it or not, see {@link storedQuestionDocument}).
  *
  * @throws {Error} When the halves do not merge, or the merged document is not
  * a valid question of the current spec.
@@ -22,7 +28,7 @@ export function upgradeLegacyQuestion(
 	publicPayload: JSONValue,
 	privatePayload: JSONValue,
 ): QuestionDocument | null {
-	if (questionDocument.safeParse(privatePayload).success) return null;
+	if (storedQuestionDocument.safeParse(privatePayload).success) return null;
 
 	const merged = mergeValues(publicPayload, privatePayload, "$");
 	if (!isObject(merged)) throw new Error("A question must be an object.");

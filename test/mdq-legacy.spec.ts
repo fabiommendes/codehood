@@ -57,6 +57,28 @@ test("a current document is left alone", () => {
 	expect(upgradeLegacyQuestion({}, current as never)).toBeNull();
 });
 
+test("a current document that keeps its initial rubric beside it is left alone", () => {
+	const document = {
+		type: "essay",
+		id: "prolog",
+		title: "Prolog",
+		stem: "Explique a unificação.",
+		tags: [],
+		rubric: [{ text: "Explica", value: "1" }],
+	};
+
+	expect(upgradeLegacyQuestion({ type: "essay" }, document)).toBeNull();
+});
+
+test("a 0.2 private half that carries a rubric is still upgraded", () => {
+	const { publicPayload, privatePayload } = LEGACY.essay;
+	const rubric = [{ text: "Explica", value: "1" }];
+
+	expect(() =>
+		upgradeLegacyQuestion(publicPayload, { ...privatePayload, rubric }),
+	).toThrow(/rubric/);
+});
+
 test("halves that both define a field are refused", () => {
 	expect(() =>
 		upgradeLegacyQuestion(
