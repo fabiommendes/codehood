@@ -10,6 +10,8 @@ const document = buildOpenApiDocument();
 type Schema = { properties?: Record<string, Schema>; required?: string[] } & {
 	enum?: unknown[];
 	$ref?: string;
+	oneOf?: Schema[];
+	anyOf?: Schema[];
 };
 
 /// Resolves a `$ref` against the document's component schemas.
@@ -70,6 +72,28 @@ function template(pathname: string): string | undefined {
 	});
 }
 
+/// What keeps `schema` from accepting `body`: an undeclared field, a missing required one, or a value outside an enum.
+function bodyProblems(
+	body: Record<string, unknown>,
+	schema: Schema | undefined,
+): string[] {
+	const properties = schema?.properties ?? {};
+	return [
+		...Object.keys(body)
+			.filter((field) => !(field in properties))
+			.map((field) => `body field "${field}" is not declared`),
+		...(schema?.required ?? [])
+			.filter((field) => !(field in body))
+			.map((field) => `required field "${field}" is missing`),
+		...Object.entries(body)
+			.filter(([field, value]) => {
+				const allowed = properties[field]?.enum;
+				return allowed !== undefined && !allowed.includes(value);
+			})
+			.map(([field]) => `body field "${field}" is outside its enum`),
+	];
+}
+
 const requests = requestFiles(COLLECTION)
 	.sort()
 	.flatMap((file) => parse(file) ?? []);
@@ -120,16 +144,10 @@ for (const request of requests) {
 			`${method.toUpperCase()} ${path} takes no body`,
 		).toBeDefined();
 
-		const properties = schema?.properties ?? {};
-		for (const field of Object.keys(body)) {
-			expect(Object.keys(properties), `body field "${field}"`).toContain(field);
-		}
-		for (const field of schema?.required ?? []) {
-			expect(Object.keys(body), `required field "${field}"`).toContain(field);
-		}
-		for (const [field, value] of Object.entries(body)) {
-			const allowed = properties[field]?.enum;
-			if (allowed) expect(allowed, `body field "${field}"`).toContain(value);
-		}
+		// A union body (a discriminated `oneOf`) is checked against each variant: one must accept it.
+		const variants = (schema?.oneOf ?? schema?.anyOf)?.map(deref) ?? [schema];
+		const problems = variants.map((variant) => bodyProblems(body, variant));
+		const accepted = problems.find((list) => list.length === 0);
+		expect(accepted ?? problems[0], "body problems").toEqual([]);
 	});
 }
