@@ -16,13 +16,13 @@ import {
 	type GradesTable,
 	type PushedGrades,
 } from "@/services/grades-table";
-import type { CourseUrls } from "@/urls";
+import { type CourseRef, courseSegments, urls } from "@/urls";
 import { adjustmentLabel } from "@/utils/adjustment-label";
 import { formatAttendancePercent } from "@/utils/course-grades";
 
 interface Props {
-	/// The URLs of the course.
-	course: CourseUrls;
+	/// The course of the table, whose pages it links to and whose actions it calls.
+	courseRef: CourseRef;
 	table: GradesTable;
 	/// The pushed grade columns, lined up with the rows of `table`.
 	pushed: PushedGrades;
@@ -30,15 +30,12 @@ interface Props {
 	attendance?: ReadonlyMap<string, { present: number; total: number }>;
 }
 
-const { course, table, pushed, attendance } = Astro.props;
+const { courseRef, table, pushed, attendance } = Astro.props;
+const course = urls.course(courseRef);
 /// The URLs of the exam in the column at `index`; the cells of a row line up with `table.columns`.
 const examAt = (index: number) =>
 	course.exam(table.columns[index]?.exam.slug ?? "");
-const segments = course.index().split("/").filter(Boolean);
-const params = {
-	discipline: segments[0] ?? "",
-	course: segments[1] ?? "",
-};
+const params = courseSegments(courseRef);
 
 const label = (cell: GradeCell): string => {
 	switch (cell.kind) {

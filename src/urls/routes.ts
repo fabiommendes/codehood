@@ -310,6 +310,23 @@ export type ExamUrls = ReturnType<ReturnType<typeof courseUrls>["exam"]>;
 export type CourseUrls = ReturnType<typeof courseUrls>;
 
 /**
+ * The two URL segments of the course `ref`, as the routes and the actions take them.
+ *
+ * @example
+ * courseSegments({ discipline: "cs101", instructor: "ana", edition: "2026-1" });
+ * // { discipline: "cs101", course: "ana_2026-1" }
+ */
+export function courseSegments(ref: CourseRef): {
+	discipline: string;
+	course: string;
+} {
+	return {
+		discipline: ref.discipline,
+		course: `${ref.instructor}_${ref.edition}`,
+	};
+}
+
+/**
  * The URLs of the pages of the course `ref`, each a function that takes the
  * slugs below the course and the page's query.
  *
@@ -320,10 +337,7 @@ export type CourseUrls = ReturnType<typeof courseUrls>;
  * course.exam("p1").grading({ names: true }); // "/cs101/ana_2026-1/exams/p1/grading?names=1"
  */
 function courseUrls(ref: CourseRef) {
-	const at = {
-		discipline: ref.discipline,
-		course: `${ref.instructor}_${ref.edition}`,
-	};
+	const at = courseSegments(ref);
 	const r = courseRoutes;
 	const e = r.exam;
 	return {

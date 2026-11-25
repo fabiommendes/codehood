@@ -2,8 +2,10 @@ import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import {
 	courseHref,
+	courseSegments,
 	DISCIPLINE_SLUG_RE,
 	EDITION_RE,
+	parseCourseParams,
 	parseCourseSegment,
 	RESERVED_SLUGS,
 } from "@/urls";
@@ -19,6 +21,14 @@ test("parseCourseSegment round-trips with courseHref", () => {
 		instructor: "ada",
 		edition: "2026-1",
 	});
+});
+
+test("courseSegments gives the two path segments parseCourseParams reads back", () => {
+	const ref = { discipline: "cs101", instructor: "ada_l", edition: "2026-1" };
+	const segments = courseSegments(ref);
+	expect(segments).toEqual({ discipline: "cs101", course: "ada_l_2026-1" });
+	expect(courseHref(ref)).toBe(`/${segments.discipline}/${segments.course}`);
+	expect(parseCourseParams(segments)).toEqual(ref);
 });
 
 test("parseCourseSegment rejects a segment with no underscore", () => {

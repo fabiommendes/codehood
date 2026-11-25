@@ -93,8 +93,6 @@ const resultRows = data.resultRows.map((row) =>
     <ExamResults
       client:load
       courseRef={ref}
-      discipline={discipline!}
-      course={courseSegment!}
       exam={exam.slug}
       rows={resultRows}
       questions={exam.questions.map((question) => ({ slug: question.slug, title: titles.get(question.slug) ?? question.slug }))}

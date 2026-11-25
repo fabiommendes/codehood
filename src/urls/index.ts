@@ -23,6 +23,7 @@ export {
 	anchor,
 	type CourseUrls,
 	courseRoutes,
+	courseSegments,
 	currentPage,
 	type ExamUrls,
 	type ExternalUrl,

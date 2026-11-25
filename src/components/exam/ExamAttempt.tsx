@@ -39,6 +39,7 @@ import type { ReviewResult } from "@/services/review";
 import {
 	anchor,
 	type CourseRef,
+	courseSegments,
 	examQuestionAttachmentUrl,
 	examSubmissionFileUrl,
 	type Href,
@@ -84,12 +85,10 @@ import { questionList, unansweredWarning } from "./unanswered-warning";
 import { uploadContext } from "./upload-host";
 
 export interface ExamAttemptProps {
-	/// The course's URL segments and the exam slug, as the exam actions take them.
-	discipline: string;
-	course: string;
-	exam: string;
-	/// The exam's course, whose pages the attempt links to.
+	/// The exam's course, whose pages the attempt links to and whose actions it calls.
 	courseRef: CourseRef;
+	/// The exam slug.
+	exam: string;
 	/// The exam type, which picks how sentences and buttons refer to the exam.
 	type: Exam["type"];
 	/// Where the viewing student stands, computed on the server at `now`.
@@ -223,11 +222,10 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 	const earlyInput = isServer
 		? []
 		: collectEarlyInput(document, QUESTION_FRAME_SELECTOR);
-	const target = {
-		discipline: props.discipline,
-		course: props.course,
-		exam: props.exam,
-	};
+	const segments = courseSegments(props.courseRef);
+	/// The course as one path, `<discipline>/<username>_<edition>`, as the file URLs take it.
+	const courseSegment = `${segments.discipline}/${segments.course}`;
+	const target = { ...segments, exam: props.exam };
 
 	// `serverNow - clientNow`. The first value includes the page's load time;
 	// each confirmed save replaces it with a measure taken around the request.
@@ -374,7 +372,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		const known = uploadFilesBySlug.get(slug);
 		if (known) return known;
 		const context = uploadContext({
-			courseSegment: `${props.discipline}/${props.course}`,
+			courseSegment,
 			exam: props.exam,
 			question: slug,
 			extensions: question.extensions,
@@ -383,12 +381,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 			onStored: (submission) =>
 				setSubmissionIds((current) => ({ ...current, [slug]: submission })),
 			fileUrl: (submission, name) =>
-				examSubmissionFileUrl(
-					`${props.discipline}/${props.course}`,
-					props.exam,
-					submission,
-					name,
-				),
+				examSubmissionFileUrl(courseSegment, props.exam, submission, name),
 		});
 		const files: AnswerFieldProps["files"] = {
 			...context,
@@ -788,11 +781,6 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		if (!props.username || !props.attempt || !props.answerHistory) return;
 		const ownerId = props.username;
 		const attemptId = props.attempt;
-		const exam = {
-			discipline: props.discipline,
-			course: props.course,
-			exam: props.exam,
-		};
 		try {
 			import("./answer-edit-session")
 				.then((session) =>
@@ -801,7 +789,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 						attemptId,
 						transport: session.createActionTransport({
 							actions: actions.answerHistory,
-							exam,
+							exam: target,
 							onDisabled: switchHistoryOff,
 						}),
 					}),
@@ -997,7 +985,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 	/// The key of a typed answer's local draft.
 	const draftRef = (question: string) => ({
 		username: props.username ?? "",
-		course: `${props.discipline}/${props.course}`,
+		course: courseSegment,
 		exam: props.exam,
 		question,
 	});
@@ -1522,7 +1510,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 										runnerOrigin={props.runnerOrigin ?? null}
 										attachmentUrl={(name) =>
 											examQuestionAttachmentUrl(
-												`${props.discipline}/${props.course}`,
+												courseSegment,
 												props.exam,
 												entry.slug,
 												name,

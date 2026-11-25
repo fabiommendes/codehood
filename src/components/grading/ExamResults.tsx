@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/table-sort";
 import { m } from "@/i18n";
 import type { AttemptRow } from "@/services/grading";
-import { type CourseRef, urls } from "@/urls";
+import { type CourseRef, courseSegments, urls } from "@/urls";
 import AdjustmentDialog from "./AdjustmentDialog";
 import { attemptTotalLabel } from "./attempt-total";
 import Icon from "./Icon";
@@ -18,11 +18,9 @@ import Icon from "./Icon";
 export type ResultRow = AttemptRow & { unadjusted?: number | null };
 
 interface Props {
-	/// The exam's course, whose pages the table links to.
+	/// The exam's course, whose pages the table links to and whose adjustment action it calls.
 	courseRef: CourseRef;
-	/// The course's URL segments and the exam slug, as the adjustment action takes them.
-	discipline: string;
-	course: string;
+	/// The exam slug.
 	exam: string;
 	rows: ResultRow[];
 	/// The exam's questions, offered as adjustment targets.
@@ -73,6 +71,8 @@ function compareRows(
 export default function ExamResults(props: Props): JSX.Element {
 	/// The URLs of the exam's pages.
 	const links = () => urls.course(props.courseRef).exam(props.exam);
+	/// The course's URL segments, as the adjustment action takes them.
+	const segments = () => courseSegments(props.courseRef);
 	const [sort, setSort] = createSignal(DEFAULT_SORT);
 	const [adjusting, setAdjusting] = createSignal(false);
 	const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set());
@@ -196,8 +196,8 @@ export default function ExamResults(props: Props): JSX.Element {
 						id="adjust-selected"
 						open={adjusting()}
 						onClose={() => setAdjusting(false)}
-						discipline={props.discipline}
-						course={props.course}
+						discipline={segments().discipline}
+						course={segments().course}
 						exam={props.exam}
 						usernames={[...selected()]}
 						questions={props.questions}
