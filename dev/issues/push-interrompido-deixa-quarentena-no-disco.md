@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: review
 tags: [assignments, git, security]
 kind: bug
 priority: high
@@ -50,3 +50,66 @@ push de A em nome de B. Isso o spec não aceita (o `TeamPush` sem autor, de
 uma reconciliação, ele aceita). A entrega não muda, só autoria e `createdAt`.
 
 Achado na revisão de `trabalhos-com-repositorio` (2026-11-23).
+
+## Implementação
+
+Desenho aprovado pelo humano, em quatro partes.
+
+**Um push por repositório.** `receivePack` (`src/services/git/bare.ts`)
+toma um lock em memória por repositório, além do teto por usuário. O lock
+vale do começo ao fim do push: reconciliação, leitura do `before`, o
+`receive-pack` e o `recordPush`, que agora rodam como `beforePush` e
+`afterPush` dentro dele (`src/api/team-git.ts`; o `endAfter` de
+`http.ts` saiu). Em memória porque o servidor é um processo só, com
+SQLite; um segundo processo precisaria de lock em disco (está no
+comentário). Um push que chega com o lock tomado recebe o mesmo 429 com
+`Retry-After` do `GitBusyError` (o pedido falava em 503, mas o tratamento
+de hoje é 429, e ficou igual). Leituras (`upload-pack`, `info/refs`) não
+tomam o lock e não reconciliam enquanto há push em andamento: quem está
+fazendo o push grava o próprio `TeamPush`, com autor. Isso resolve também a
+autoria em pushes simultâneos: o segundo push nem começa.
+
+**Quarentena.** Com o lock tomado, toda pasta
+`objects/tmp_objdir-incoming-*` é lixo. `removeQuarantines` apaga todas
+antes de medir `repositoryBytes` (então a cota não conta lixo) e de novo
+depois que o `receive-pack` termina, de qualquer jeito, com o processo já
+fechado e antes de soltar o lock.
+
+**SIGTERM antes do SIGKILL.** `operate()` manda SIGTERM ao grupo do
+processo e SIGKILL 2 s depois se ainda houver alguém vivo. Verificado com
+git 2.56.1: o `receive-pack` morto por SIGTERM (no grupo ou só ele) também
+deixa a quarentena no disco, como o SIGKILL. A limpeza explícita é o que
+resolve.
+
+**Repositório cheio, opção (b).** Com `room <= 0` o servidor não chama o
+`receive-pack` nem lê o pack (`src/services/git/refusal.ts`). Lê só os
+comandos do começo do corpo até o flush-pkt (no máximo 64 KiB; passou
+disso ou veio malformado, a resposta falha com erro genérico), pega as
+capacidades da primeira linha e responde no formato do `receive-pack`
+stateless-rpc: a mensagem de `git_push_repository_full` no canal 2 do
+side-band, `unpack ok` e `ng <ref> push refused` para cada ref. A resposta
+de `receive-pack` leva `Connection: close`, então o resto do corpo não é
+lido. Também entram nessa recusa antecipada `notEnrolled` e `closed` (que
+não dependem do pack, e o hook checa na mesma ordem); o hook continua
+checando os dois, e o `full` saiu do hook, que não roda mais com
+repositório cheio. `receive.maxInputSize` agora é sempre positivo.
+
+Saída do cliente git real: num push pequeno, igual à do hook
+(`remote: <mensagem>` e `! [remote rejected] main -> main (push refused)`).
+Num pack grande, o git imprime a mensagem e depois
+`error: RPC failed; curl 56 Recv failure: Connection reset by peer` e
+`Everything up-to-date`: o servidor fecha a conexão com o corpo ainda
+chegando, o TCP manda RST e o relatório `ng` se perde. Ler e descartar o
+resto do corpo daria a saída limpa, mas consumiria o corpo, e o desenho foi
+não consumir.
+
+Testes: `test/git-push-lock.spec.ts` (cliente que desconecta e timeout
+sem quarentena e com a `main` parada; quarentena velha apagada antes de
+medir; segundo push ao mesmo repositório é 429 e leituras e outro
+repositório passam; pushes a repositórios diferentes ao mesmo tempo;
+comandos que nunca terminam com repositório cheio caem no timeout e soltam
+o lock), `test/git-refusal.spec.ts` (parser e formato da resposta),
+`test/git-push-rules.spec.ts` (pack de 5 MB a repositório cheio com o
+cliente real: mensagem, nada em disco; resposta antes do fim do corpo; teto
+dos comandos) e `test/git-team.spec.ts` (pela rota: push de B durante o de
+A é 429, e cada `TeamPush` fica com o próprio autor).
