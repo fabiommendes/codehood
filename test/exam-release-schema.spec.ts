@@ -22,8 +22,14 @@ async function makeExam(
 	courseId: schema.CourseId,
 	gradesReleasedAt: Date | null = null,
 ) {
+	// An EXAM with released grades stays closed, so a released one starts completed.
 	const exam = await db.exam.create(
-		{ course: courseId, slug: tag("exam-"), title: "Exam", status: "ONGOING" },
+		{
+			course: courseId,
+			slug: tag("exam-"),
+			title: "Exam",
+			status: gradesReleasedAt ? "COMPLETED" : "ONGOING",
+		},
 		FULL_ACCESS,
 	);
 	if (gradesReleasedAt) {
