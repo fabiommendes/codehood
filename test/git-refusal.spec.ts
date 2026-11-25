@@ -1,0 +1,112 @@
+import { Readable } from "node:stream";
+import { expect, test } from "@playwright/test";
+import {
+	MAX_COMMAND_BYTES,
+	PushCommandError,
+	parseCommands,
+	readCommands,
+	refusalResponse,
+} from "@/services/git/refusal";
+
+/// The refusal a full repository answers from the commands of a push alone.
+
+const A = "a".repeat(40);
+const B = "b".repeat(40);
+
+function pkt(line: string): string {
+	return `${(Buffer.byteLength(line) + 4).toString(16).padStart(4, "0")}${line}`;
+}
+
+test.describe("parseCommands", () => {
+	test("reads the refs and the capabilities of the first line, up to the flush", () => {
+		const body = Buffer.from(
+			pkt(`${A} ${B} refs/heads/main\0report-status side-band-64k\n`) +
+				pkt(`${A} ${B} refs/tags/v1\n`) +
+				"0000PACK",
+		);
+		const commands = parseCommands(body);
+		expect(commands?.refs).toEqual(["refs/heads/main", "refs/tags/v1"]);
+		expect([...(commands?.capabilities ?? [])].sort()).toEqual([
+			"report-status",
+			"side-band-64k",
+		]);
+	});
+
+	test("skips the shallow lines of a shallow clone", () => {
+		const body = Buffer.from(
+			pkt(`shallow ${A}\n`) +
+				pkt(`${A} ${B} refs/heads/main\0report-status\n`) +
+				"0000",
+		);
+		expect(parseCommands(body)?.refs).toEqual(["refs/heads/main"]);
+	});
+
+	test("is null until the flush arrives", () => {
+		expect(
+			parseCommands(Buffer.from(pkt(`${A} ${B} refs/heads/main\n`))),
+		).toBeNull();
+		expect(parseCommands(Buffer.from("00"))).toBeNull();
+	});
+
+	test("throws for a bad length, a special line or a line that is no command", () => {
+		for (const body of ["zzzz", "0001", pkt("push-cert\0report-status\n")]) {
+			expect(() => parseCommands(Buffer.from(body))).toThrow(PushCommandError);
+		}
+	});
+});
+
+test.describe("readCommands", () => {
+	test("refuses commands longer than the cap with no flush", async () => {
+		const line = pkt(`${A} ${B} refs/heads/${"x".repeat(500)}\n`);
+		const body = line.repeat(Math.ceil((2 * MAX_COMMAND_BYTES) / line.length));
+		await expect(
+			readCommands(Readable.from([Buffer.from(body)])),
+		).rejects.toThrow("too long");
+	});
+
+	test("an empty body has no commands", async () => {
+		expect((await readCommands(Readable.from([]))).refs).toEqual([]);
+	});
+});
+
+test.describe("refusalResponse", () => {
+	const message = "No room left.";
+
+	test("with side-band-64k: the message on band 2, the report on band 1, then a flush", () => {
+		const response = refusalResponse(
+			{
+				refs: ["refs/heads/main"],
+				capabilities: new Set(["report-status", "side-band-64k"]),
+			},
+			message,
+		).toString("latin1");
+		const report = `${pkt("unpack ok\n") + pkt("ng refs/heads/main push refused\n")}0000`;
+		expect(response).toBe(
+			`${pkt(`\x02${message}\n`) + pkt(`\x01${report}`)}0000`,
+		);
+	});
+
+	test("without a side-band only the report goes, and without report-status nothing", () => {
+		const refs = ["refs/heads/main"];
+		expect(
+			refusalResponse(
+				{ refs, capabilities: new Set(["report-status-v2"]) },
+				message,
+			).toString(),
+		).toBe(
+			`${pkt("unpack ok\n") + pkt("ng refs/heads/main push refused\n")}0000`,
+		);
+		expect(
+			refusalResponse({ refs, capabilities: new Set() }, message).length,
+		).toBe(0);
+	});
+
+	test("no commands get no answer", () => {
+		expect(
+			refusalResponse(
+				{ refs: [], capabilities: new Set(["side-band-64k"]) },
+				message,
+			).length,
+		).toBe(0);
+	});
+});

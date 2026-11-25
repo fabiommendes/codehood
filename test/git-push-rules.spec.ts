@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import {
@@ -8,6 +9,7 @@ import {
 	repositoryBytes,
 } from "@/services/git/bare";
 import type { PushRules } from "@/services/git/hook";
+import { MAX_COMMAND_BYTES } from "@/services/git/refusal";
 import {
 	buildSeed,
 	cleanupGitTest,
@@ -71,6 +73,53 @@ function rules(team: Team, overrides: Partial<PushRules>): PushRules {
 
 async function push(team: Team, ...args: string[]) {
 	return git(team.dir, ["push", "origin", ...args], { allowFail: true });
+}
+
+/// The quarantine folders of the repository of a team.
+function quarantines(teamId: number): string[] {
+	return readdirSync(path.join(bareRepositoryPath(teamId), "objects")).filter(
+		(name) => name.startsWith("tmp_objdir-incoming-"),
+	);
+}
+
+/// One pkt-line.
+function pkt(line: string): string {
+	return `${(Buffer.byteLength(line) + 4).toString(16).padStart(4, "0")}${line}`;
+}
+
+/// A `receive-pack` request to a team whose body is written by the caller.
+function openPush(team: Team): http.ClientRequest {
+	const target = new URL(`${server.url(team.id, "raw")}/git-receive-pack`);
+	const request = http.request({
+		method: "POST",
+		hostname: target.hostname,
+		port: target.port,
+		path: target.pathname,
+		headers: {
+			"Content-Type": "application/x-git-receive-pack-request",
+			"Transfer-Encoding": "chunked",
+		},
+	});
+	request.on("error", () => {});
+	return request;
+}
+
+/// The status and the whole body of the response to `request`, which may still be sending.
+function responseOf(
+	request: http.ClientRequest,
+): Promise<{ status: number; body: string }> {
+	return new Promise((resolve) => {
+		const settle = (status: number, chunks: Buffer[]) =>
+			resolve({ status, body: Buffer.concat(chunks).toString("latin1") });
+		request.once("error", () => settle(0, []));
+		request.once("response", (response) => {
+			const chunks: Buffer[] = [];
+			response.on("data", (chunk: Buffer) => chunks.push(chunk));
+			response.once("end", () => settle(response.statusCode ?? 0, chunks));
+			response.once("error", () => settle(response.statusCode ?? 0, chunks));
+			response.once("aborted", () => settle(response.statusCode ?? 0, chunks));
+		});
+	});
 }
 
 async function firstPush(team: Team): Promise<string> {
@@ -295,6 +344,62 @@ test.describe("repository size", () => {
 		const result = await push(team, "main");
 		expect(result.code).not.toBe(0);
 		expect(result.stderr).toContain("remote: MSG-REPOSITORY-FULL no room left");
+	});
+
+	test("a big pack to a full repository is refused before it is read, and nothing of it reaches the disk", async () => {
+		const team = await newTeam();
+		const good = await firstPush(team);
+		const bytes = await repositoryBytes(team.id);
+		rules(team, { maxRepoBytes: bytes - 1 });
+		await commitFiles(team.dir, { "big.bin": incompressible(5_000_000) });
+		const result = await push(team, "main");
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain("remote: MSG-REPOSITORY-FULL no room left");
+		expect(await readMain(team.id)).toBe(good);
+		expect(await repositoryBytes(team.id)).toBe(bytes);
+		expect(quarantines(team.id)).toEqual([]);
+	});
+
+	test("the refusal of a full repository answers before the body ends, from the commands alone", async () => {
+		const team = await newTeam();
+		const good = await firstPush(team);
+		const bytes = await repositoryBytes(team.id);
+		rules(team, { maxRepoBytes: bytes - 1 });
+		const line = `${good} ${"1".repeat(40)} refs/heads/main\0report-status side-band-64k\n`;
+		const request = openPush(team);
+		request.write(pkt(line));
+		request.write("0000");
+		// The start of a pack, and the body never ends.
+		request.write(incompressible(256 * 1024));
+
+		const answer = await responseOf(request);
+		expect(answer.status).toBe(200);
+		expect(answer.body).toContain("\x02MSG-REPOSITORY-FULL no room left\n");
+		expect(answer.body).toContain("unpack ok\n");
+		expect(answer.body).toContain("ng refs/heads/main push refused\n");
+		expect(answer.body.endsWith("0000")).toBe(true);
+		request.destroy();
+		expect(await repositoryBytes(team.id)).toBe(bytes);
+		expect(quarantines(team.id)).toEqual([]);
+	});
+
+	test("commands longer than the cap are refused with an error, and nothing reaches the disk", async () => {
+		const team = await newTeam();
+		await firstPush(team);
+		const bytes = await repositoryBytes(team.id);
+		rules(team, { maxRepoBytes: bytes - 1 });
+		const request = openPush(team);
+		// Well-formed lines that never reach a flush.
+		const command = pkt(
+			`${"0".repeat(40)} ${"1".repeat(40)} refs/heads/${"x".repeat(900)}\n`,
+		);
+		for (let sent = 0; sent < 2 * MAX_COMMAND_BYTES; sent += command.length) {
+			request.write(command);
+		}
+		const answer = await responseOf(request);
+		expect(answer.body).not.toContain("ng ");
+		request.destroy();
+		expect(await repositoryBytes(team.id)).toBe(bytes);
 	});
 
 	test("a pack bigger than the room left is refused by git and main does not move", async () => {

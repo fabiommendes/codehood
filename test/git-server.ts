@@ -227,6 +227,8 @@ async function handle(
 		res.writeHead(200, {
 			"Content-Type": `application/x-${route}-result`,
 			"Cache-Control": "no-cache",
+			// As the route does: a refused push is answered before its pack is read.
+			...(route === "git-receive-pack" ? { Connection: "close" } : {}),
 		});
 		pipeline(output, res, () => {});
 	} catch (error) {

@@ -159,6 +159,28 @@ test.describe("an interrupted push", () => {
 	});
 });
 
+test.describe("a full repository", () => {
+	test("a push whose commands never finish times out and frees the repository", async () => {
+		const team = await newTeam();
+		const input = new PassThrough();
+		const output = receivePack(
+			team.id,
+			input,
+			"slow",
+			defaultRules({ maxRepoBytes: 1 }),
+			{ timeoutMs: 300 },
+		);
+		const error = new Promise<unknown>((resolve) =>
+			output.once("error", resolve),
+		);
+		output.resume();
+		input.write("00");
+		expect(await error).toBeInstanceOf(GitTimeoutError);
+		await lockFreed(team.id);
+		expect(input.destroyed).toBe(true);
+	});
+});
+
 test.describe("one push per repository", () => {
 	test("a second push to the same repository is busy while the first runs; reads and other repositories are not", async () => {
 		const held = await newTeam();

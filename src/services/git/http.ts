@@ -148,6 +148,9 @@ export async function serveGit(options: ServeOptions): Promise<Response> {
 			headers: {
 				"Content-Type": `application/x-${service}-result`,
 				"Cache-Control": "no-cache",
+				// A refused push is answered before its pack is read: closing the
+				// connection after the answer leaves the rest of the body unread.
+				...(service === "git-receive-pack" ? { Connection: "close" } : {}),
 			},
 		});
 	} catch (error) {

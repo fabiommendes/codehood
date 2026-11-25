@@ -6,12 +6,12 @@ import { deflateSync } from "node:zlib";
 import { REPOSITORY_ROOT } from "@/core/constants";
 import {
 	assertHookExecutable,
-	type HookRules,
 	installPreReceiveHook,
 	PUSH_RULES_ENV,
 	type PushRules,
 } from "./hook";
 import { type GitObjectKind, objectHeader, objectSha } from "./objects";
+import { refuseCommands } from "./refusal";
 
 /// Bare repositories of teams on disk, driven by the `git` binary: creation,
 /// seeding, reading and the smart HTTP services.
@@ -418,6 +418,9 @@ export async function removeQuarantines(teamId: number): Promise<number> {
 /// A git process to run.
 type Spec = { args: string[]; env: NodeJS.ProcessEnv };
 
+/// An answer given without git, from the request body.
+type Reply = { reply: (input: Readable | undefined) => Promise<Buffer> };
+
 /// Sends `signal` to the process group of `proc`, or to the process alone.
 function signalGroup(proc: ChildProcess, signal: NodeJS.Signals): void {
 	if (!proc.pid) return;
@@ -452,13 +455,14 @@ function stop(proc: ChildProcess): void {
 function operate(
 	key: string,
 	timeoutMs: number,
-	prepare: () => Promise<Spec>,
+	prepare: () => Promise<Spec | Reply>,
 	input?: Readable,
 	settle?: () => Promise<void>,
 ): Readable {
 	const release = acquire(key);
 	const out = new PassThrough();
 	let child: ChildProcess | undefined;
+	let replying = false;
 	let bytes = 0;
 
 	const timer = setTimeout(() => {
@@ -476,6 +480,8 @@ function operate(
 			child.stdout?.resume();
 			stop(child);
 		}
+		// A reply still reading the body would wait for it forever.
+		if (replying) input?.destroy();
 		finish();
 	});
 	// A failing request body fails the response; without a listener the
@@ -530,9 +536,16 @@ function operate(
 
 	void (async () => {
 		try {
-			const spec = await prepare();
+			const plan = await prepare();
 			if (out.destroyed) return;
-			await run(spec);
+			if ("reply" in plan) {
+				replying = true;
+				const answer = await plan.reply(input);
+				replying = false;
+				if (!out.destroyed) out.write(answer);
+			} else {
+				await run(plan);
+			}
 		} catch (error) {
 			out.destroy(error as Error);
 		} finally {
@@ -613,7 +626,9 @@ export type PushOptions = GitOperationOptions & {
  * Receives a push under `rules`: `input` is the request body, the result the response.
  *
  * One push per repository runs at a time, from `beforePush` until `afterPush`
- * has run.
+ * has run. A push the rules refuse before any object matters (not enrolled,
+ * closed, or no room left) is answered here, from the commands at the start
+ * of the body, and its pack is never read.
  *
  * @throws GitBusyError when the ceilings are reached or the repository is taking another push.
  */
@@ -645,20 +660,26 @@ export function receivePack(
 				await removeQuarantines(teamId);
 				began = true;
 				await options.beforePush?.();
+				const room = rules.maxRepoBytes - (await repositoryBytes(teamId));
+				const refusal = earlyRefusal(rules, room);
+				if (refusal) {
+					const message = rules.messages[refusal];
+					return { reply: (body) => refuseCommands(body, message) };
+				}
 				const hooks = await installPreReceiveHook();
 				// The mount or the mode may have changed since boot; git would only warn.
 				await assertHookExecutable(hooks);
-				const room = rules.maxRepoBytes - (await repositoryBytes(teamId));
-				// A limit of zero would turn the check off in git, so a full
-				// repository is left to the hook.
-				const full = room <= 0;
-				const hookRules: HookRules = { ...rules, full };
-				const args = ["-c", `core.hooksPath=${hooks}`];
-				if (!full) args.push("-c", `receive.maxInputSize=${room}`);
-				args.push("receive-pack", "--stateless-rpc", dir);
 				return {
-					args,
-					env: gitEnv({ [PUSH_RULES_ENV]: JSON.stringify(hookRules) }),
+					args: [
+						"-c",
+						`core.hooksPath=${hooks}`,
+						"-c",
+						`receive.maxInputSize=${room}`,
+						"receive-pack",
+						"--stateless-rpc",
+						dir,
+					],
+					env: gitEnv({ [PUSH_RULES_ENV]: JSON.stringify(rules) }),
 				};
 			},
 			input,
@@ -668,4 +689,17 @@ export function receivePack(
 		unlock();
 		throw error;
 	}
+}
+
+/// The refusal that does not depend on what the push carries, in the order
+/// the hook checks them, or null.
+function earlyRefusal(
+	rules: PushRules,
+	room: number,
+): "notEnrolled" | "closed" | "repositoryFull" | null {
+	if (!rules.enrolled) return "notEnrolled";
+	if (rules.closed) return "closed";
+	// Also what keeps `receive.maxInputSize` positive: zero would turn the check off.
+	if (room <= 0) return "repositoryFull";
+	return null;
 }

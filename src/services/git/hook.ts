@@ -41,10 +41,7 @@ export type PushRules = {
 	messages: PushMessages;
 };
 
-/// What reaches the hook: the rules plus whether the repository has no room.
-export type HookRules = PushRules & { full: boolean };
-
-/// The environment variable that carries the JSON of {@link HookRules}.
+/// The environment variable that carries the JSON of {@link PushRules}.
 export const PUSH_RULES_ENV = "CODEHOOD_PUSH_RULES";
 
 /// The Node script with the rules. It imports only `node:` modules.
@@ -97,7 +94,6 @@ function git(args, input) {
 
 if (!rules.enrolled) refuse("notEnrolled");
 if (rules.closed) refuse("closed");
-if (rules.full) refuse("repositoryFull");
 
 let stdin = "";
 for await (const chunk of process.stdin) stdin += chunk;
@@ -252,10 +248,9 @@ export async function assertHookExecutable(dir: string): Promise<void> {
  * @throws Error when the hook does not run, or exits without the refusal.
  */
 export async function probePreReceiveHook(file: string): Promise<void> {
-	const rules: HookRules = {
+	const rules: PushRules = {
 		closed: false,
 		enrolled: false,
-		full: false,
 		maxFileBytes: 0,
 		maxRepoBytes: 0,
 		deny: [],
