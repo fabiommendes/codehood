@@ -155,6 +155,9 @@ test("rubric grader: revising a saved answer twice in a row works, a second tab 
 	await panel(a).getByRole("checkbox", { name: "Off by one" }).check();
 	await save(a);
 	await expect.poll(async () => (await passes())[0]?.score).toBe("0.1");
+	// "Save and next" moves on only after it reads the answers again, which
+	// lands after the row: a "j" pressed before that would be undone by it.
+	await expect(a.locator(`#answer-${first.submission.publicId}`)).toBeHidden();
 
 	// Same page, no reload: the next revision uses the version the last one returned.
 	await a.keyboard.press("j");

@@ -150,12 +150,21 @@ export default function RubricEditor(props: RubricEditorProps): JSX.Element {
 		return data;
 	}
 
+	/// Writes the edit, then drops only what it sent: a value typed while the
+	/// write and the reload were on their way is still waiting to be applied.
 	async function commit(): Promise<void> {
+		const sent = { base: base(), patches: patches(), deleted: deleted() };
 		if ((await write(false)) === null) return;
 		await props.onChanged();
-		setBase(undefined);
-		setPatches({});
-		setDeleted([]);
+		if (base() === sent.base) setBase(undefined);
+		setPatches(
+			Object.fromEntries(
+				Object.entries(patches()).filter(
+					([key, typed]) => typed !== sent.patches[key],
+				),
+			),
+		);
+		setDeleted(deleted().filter((key) => !sent.deleted.includes(key)));
 		setMoved(null);
 	}
 
