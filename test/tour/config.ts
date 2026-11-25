@@ -49,6 +49,9 @@ export const TOUR_ROUTE_LIMITS: Record<string, number> = {
 	"/[discipline]/[course]/exams/[slug]": 20,
 	"/[discipline]/[course]/exams/[slug]/results": 20,
 	"/[discipline]/[course]/exams/[slug]/grading/[question]": 12,
+	// One more than the default for the instructor's start on an attempt with
+	// an edit history (`starts.ts`), so the crawl still opens two others.
+	"/[discipline]/[course]/exams/[slug]/attempts/[username]": 3,
 };
 
 /** How many URLs the tour opens for `pattern`, per role. */

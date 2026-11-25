@@ -2,7 +2,7 @@ import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { codeAt } from "@/services/roll-call-code";
-import { courseHref } from "@/urls";
+import { courseHref, urls } from "@/urls";
 
 /// What no page links to: a URL that carries a token, or one a person types.
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -35,6 +35,29 @@ async function rollCallUrl(valid: boolean): Promise<string> {
 	});
 	const code = valid ? codeAt(rollCall.secret, new Date()).code : "WRONG1";
 	return `/c/${rollCall.id}/${code}`;
+}
+
+/// The attempt page of a graded exam whose answers have an edit history, so
+/// the crawl reaches the replay it links to: the attempt pages it finds first,
+/// in the gradebook, have none, and their budget runs out on them.
+export async function attemptWithHistoryUrl(): Promise<string> {
+	const attempt = await prisma.response.findFirstOrThrow({
+		where: {
+			editHistory: { fields: { some: {} } },
+			exam: { type: { not: "PRACTICE" }, course: { instructorId: "ada" } },
+		},
+		orderBy: { id: "asc" },
+		include: { exam: { include: { course: true } } },
+	});
+	const { course } = attempt.exam;
+	return urls
+		.course({
+			discipline: course.disciplineSlug,
+			instructor: course.instructorId,
+			edition: course.editionSlug,
+		})
+		.exam(attempt.exam.slug)
+		.attempt(attempt.authorId);
 }
 
 async function hrefOf(where: object): Promise<string> {
@@ -70,7 +93,10 @@ export async function dynamicStarts(role: string): Promise<string[]> {
 				await hrefOf({ enrollments: { none: { username: "student" } } }),
 			];
 		case "instructor":
-			return [`${await hrefOf({ instructorId: "ada" })}/manage`];
+			return [
+				`${await hrefOf({ instructorId: "ada" })}/manage`,
+				await attemptWithHistoryUrl(),
+			];
 		default:
 			return [];
 	}
