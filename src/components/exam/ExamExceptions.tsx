@@ -71,9 +71,9 @@ export default function ExamExceptions(
 	const [editedUser, setEditedUser] = createSignal("");
 	/// The student the dialog saves for: the edited one, or the one picked when adding.
 	const [chosen, setChosen] = createSignal("");
-	/// The loaded version of the chosen student's exception, absent when the page showed none.
+	/// The loaded version of the chosen student's exception, `"none"` when the page showed none, so the save only creates.
 	const version = () =>
-		props.rows.find((row) => row.username === chosen())?.updatedAt;
+		props.rows.find((row) => row.username === chosen())?.updatedAt ?? "none";
 	let studentSelect: HTMLSelectElement | undefined;
 	const [removing, setRemoving] = createSignal<ExceptionRow | null>(null);
 	const [busy, setBusy] = createSignal(false);
@@ -273,11 +273,7 @@ export default function ExamExceptions(
 							<Show when={editing()}>
 								<input type="hidden" name="username" value={editedUser()} />
 							</Show>
-							<Show when={version()}>
-								{(loaded) => (
-									<input type="hidden" name="updatedAt" value={loaded()} />
-								)}
-							</Show>
+							<input type="hidden" name="updatedAt" value={version()} />
 							<select
 								ref={studentSelect}
 								id={student().id}

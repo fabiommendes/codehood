@@ -488,7 +488,7 @@ test("grading.gradeRubric: the version of the pass revised guards the save, a ne
 	expect(second.status, second.text).toBeLessThan(300);
 });
 
-test("exam.saveException: adding refuses an exception granted meanwhile, editing takes the loaded version", async ({
+test('exam.saveException: adding with "none" refuses an exception granted meanwhile, editing takes the loaded version, no version writes unconditionally', async ({
 	request,
 }) => {
 	const { instructor, course, segments } = await instructorWorld();
@@ -516,13 +516,13 @@ test("exam.saveException: adding refuses an exception granted meanwhile, editing
 			...extra,
 		});
 
-	const added = await save({ note: "first" });
+	const added = await save({ note: "first", updatedAt: "none" });
 	expect(added.status, added.text).toBeLessThan(300);
 	const loaded = await stored();
 	expect(loaded?.note).toBe("first");
 
 	// A second tab that showed no exception adds one: it must not overwrite.
-	const again = await save({ note: "second tab" });
+	const again = await save({ note: "second tab", updatedAt: "none" });
 	expect(again.status).toBe(412);
 	expect(again.text).toContain(STALE_TEXT);
 
@@ -546,4 +546,9 @@ test("exam.saveException: adding refuses an exception granted meanwhile, editing
 		updatedAt: loaded?.updatedAt.toISOString(),
 	});
 	expect(replay.status).toBe(412);
+
+	// Without a version, the save is unconditional, as in every other action.
+	const blind = await save({ note: "blind" });
+	expect(blind.status, blind.text).toBeLessThan(300);
+	expect((await stored())?.note).toBe("blind");
 });

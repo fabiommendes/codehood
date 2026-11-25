@@ -166,9 +166,10 @@ export const exam = {
 	 * A thin layer over `db.examException.upsert`: an empty extra time or date
 	 * clears that part. A rule the service refuses shows on its field.
 	 *
-	 * The dialog sends the version of the exception the page loaded, or none
-	 * when the page showed none: then the save only creates, so an exception
-	 * another tab granted meanwhile is not overwritten.
+	 * The dialog sends the version of the exception the page loaded, or
+	 * `"none"` when the page showed none: then the save only creates, so an
+	 * exception another tab granted meanwhile is not overwritten. Without a
+	 * version the save is unconditional, as in every other action.
 	 */
 	saveException: defineAction({
 		input: examExceptionSave,
@@ -193,7 +194,7 @@ export const exam = {
 						allowCopy: input.allowCopy ?? false,
 						allowPaste: input.allowPaste ?? false,
 					},
-					{ actor, expectedUpdatedAt: input.updatedAt ?? null },
+					{ actor, expectedUpdatedAt: input.updatedAt },
 				);
 			} catch (error) {
 				if (!(error instanceof InvalidData)) throw error;

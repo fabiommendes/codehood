@@ -101,10 +101,12 @@ Faltava `exam.saveException`. `examExceptionSave` ganhou `updatedAt: rowVersion`
 A página de exceções passa o `updatedAt` de cada exceção ao island, e o
 diálogo manda num campo escondido a versão carregada da exceção do aluno
 escolhido (editando, ou adicionando para um aluno que já tinha exceção na
-página). Sem versão, a action passa `expectedUpdatedAt: null`: só cria, e uma
+página). Adicionando, o diálogo manda `updatedAt: "none"` (`upsertVersion` em
+`src/core/schemas/base.ts`), que vira `expectedUpdatedAt: null`: só cria, e uma
 exceção concedida por outra aba no meio responde 412 em vez de ser
-sobrescrita. Difere do "ausente grava sem condição" das outras actions, mas a
-action só serve a esse diálogo e está documentada assim.
+sobrescrita. Sem versão, a action grava sem condição, como as outras; a
+regra ficou registrada no RFC de services. (A primeira versão tratava a
+ausência como `null`; trocada em 2026-11-25 para não abrir exceção à regra.)
 
 O bump de `Resource` quando o evento é apagado já estava feito em
 `calendarEvent.delete` e coberto por `test/conditional-write-content.spec.ts`

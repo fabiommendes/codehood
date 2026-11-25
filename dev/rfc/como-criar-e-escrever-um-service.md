@@ -109,6 +109,11 @@ await writeCache(tx, "repository", { id }, { zipHash }); // cache: mantém a ver
   por `guardedUpdate`, para a versão antiga dessas linhas ficar obsoleta.
 - Não repasse `opts` a outro service sobre outra linha: o
   `expectedUpdatedAt` é desta.
+- Uma Astro Action que repassa a versão ao service segue a mesma regra:
+  ausente grava sem condição. Um formulário que cria e edita (como o diálogo
+  de exceções) usa `upsertVersion` de `src/core/schemas/base.ts`: manda a
+  versão carregada ou `"none"` quando não carregou linha, e `"none"` vira
+  `null`, que só cria (o `If-None-Match: *` do REST).
 - Modelo sem `updatedAt` (ex.: `Edition`) chama `rejectExpectedUpdatedAt(opts)`
   no início de cada escrita: a condição é recusada, não ignorada.
 

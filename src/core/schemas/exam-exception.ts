@@ -5,8 +5,8 @@ import {
 	examExceptionId,
 	examId,
 	instant,
-	rowVersion,
 	slug,
+	upsertVersion,
 	username,
 } from "./base";
 import { courseRef } from "./course";
@@ -121,8 +121,8 @@ export const examExceptionSave = examParams.extend({
 		.boolean()
 		.optional()
 		.meta({ form: { label: m.forms_label_exception_allow_paste() } }),
-	/// The `updatedAt` of the student's exception as the page loaded it; absent when the page showed none.
-	updatedAt: rowVersion,
+	/// The `updatedAt` of the student's exception as the page loaded it, or `"none"` when the page showed none.
+	updatedAt: upsertVersion,
 });
 
 /// Removes one student's exception, addressed by URL segments.

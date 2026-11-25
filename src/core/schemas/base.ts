@@ -192,6 +192,17 @@ export const instant = z
  */
 export const rowVersion = instant.optional();
 
+/**
+ * The version a form that both creates and edits sends: the {@link rowVersion}
+ * of the row it loaded, or `"none"` when it loaded none, which parses to
+ * `null` and makes the write only create (the `If-None-Match: *` of a form).
+ *
+ * Absent means an unconditional write, as in {@link rowVersion}.
+ */
+export const upsertVersion = z
+	.union([z.literal("none").transform(() => null), instant])
+	.optional();
+
 export const buffer = z
 	.custom<Buffer>((v) => Buffer.isBuffer(v), "Expected a Buffer")
 	.openapi({ type: "string", format: "binary" });
