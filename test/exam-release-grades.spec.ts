@@ -301,3 +301,112 @@ test("releaseGrades: a student zeroed on the exam with an answer pending does no
 	expect(released.gradesReleasedAt).not.toBeNull();
 	expect(await storedRelease(exam.id)).not.toBeNull();
 });
+
+//
+// A released exam stays closed
+//
+
+/// An exam whose grades the instructor released, closed by hand or by the clock.
+async function releasedExam(shape: ExamShape = { status: "COMPLETED" }) {
+	const graded = await gradedExam(shape);
+	await db.exam.releaseGrades(graded.pk, { actor: graded.instructor });
+	const before = await prisma.exam.findUniqueOrThrow({
+		where: { id: graded.exam.id },
+	});
+	return { ...graded, before };
+}
+
+/// The exam row, which must not have moved since `before`.
+async function unchanged(examId: schema.ExamId, before: { updatedAt: Date }) {
+	const row = await prisma.exam.findUniqueOrThrow({ where: { id: examId } });
+	expect(row.updatedAt).toEqual(before.updatedAt);
+	return row;
+}
+
+const endedWindow: ExamShape = {
+	status: "SCHEDULED",
+	scheduledAt: new Date(Date.now() - 180 * MINUTE),
+	duration: { minutes: 60 },
+};
+
+test("releaseGrades: once released, setting the exam back to ONGOING is refused and changes nothing", async () => {
+	const { pk, exam, instructor, before } = await releasedExam();
+
+	await expect(
+		db.exam.update(pk, { status: "ONGOING" }, { actor: instructor }),
+	).rejects.toBeInstanceOf(InvalidData);
+
+	const row = await unchanged(exam.id, before);
+	expect(row.status).toBe("COMPLETED");
+});
+
+test("releaseGrades: once released, extra time that would reopen the window is refused", async () => {
+	const { pk, exam, instructor, before } = await releasedExam(endedWindow);
+
+	await expect(
+		db.exam.update(pk, { extraTime: { minutes: 240 } }, { actor: instructor }),
+	).rejects.toBeInstanceOf(InvalidData);
+
+	await unchanged(exam.id, before);
+});
+
+test("releaseGrades: once released, a date that opens the exam again is refused", async () => {
+	const { pk, exam, instructor, before } = await releasedExam(endedWindow);
+
+	await expect(
+		db.exam.update(
+			pk,
+			{ scheduledAt: new Date(Date.now() + 60 * MINUTE) },
+			{ actor: instructor },
+		),
+	).rejects.toBeInstanceOf(InvalidData);
+
+	await unchanged(exam.id, before);
+});
+
+test("releaseGrades: once released, an archived exam cannot come back open", async () => {
+	const { pk, exam, instructor } = await releasedExam();
+	await db.exam.delete(pk, { actor: instructor });
+
+	await expect(
+		db.exam.update(pk, { status: "ONGOING" }, { actor: instructor }),
+	).rejects.toBeInstanceOf(InvalidData);
+
+	const row = await prisma.exam.findUniqueOrThrow({ where: { id: exam.id } });
+	expect(row.status).toBe("ARCHIVED");
+});
+
+test("releaseGrades: once released, edits that keep the exam closed still go through", async () => {
+	const { pk, instructor } = await releasedExam(endedWindow);
+
+	const renamed = await db.exam.update(
+		pk,
+		{ title: "Renamed", extraTime: { minutes: 10 } },
+		{ actor: instructor },
+	);
+	expect(renamed.title).toBe("Renamed");
+
+	await db.exam.delete(pk, { actor: instructor });
+	const restored = await db.exam.update(
+		pk,
+		{ status: "SCHEDULED" },
+		{ actor: instructor },
+	);
+	expect(restored.status).toBe("SCHEDULED");
+	expect(restored.gradesReleasedAt).not.toBeNull();
+});
+
+test("releaseGrades: once released, the instructor cannot reopen a student's attempt", async () => {
+	const { exam, instructor, student } = await releasedExam();
+	const attempt = await prisma.response.findFirstOrThrow({
+		where: { examId: exam.id, authorId: student.username },
+	});
+
+	await expect(
+		db.response.update(
+			{ id: attempt.id },
+			{ acceptingSubmissions: true },
+			{ actor: instructor },
+		),
+	).rejects.toBeInstanceOf(InvalidData);
+});

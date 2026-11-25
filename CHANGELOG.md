@@ -56,6 +56,13 @@
 
 ### Fixed
 
+- Uma `EXAM` com notas liberadas podia voltar a abrir: `PATCH` com
+  `status: ONGOING`, tempo extra ou uma data nova reabria a janela, e quem
+  faltou podia começar enquanto os colegas viam a nota. Agora `exam.update`
+  recusa qualquer escrita que deixe a prova liberada agendada ou aberta
+  (`errors_exam_reopen_released`). Achado com o modelo TLA+ em
+  `dev/models/exam-lifecycle/`.
+
 - O monitor de edição nunca gravava os intervalos entre teclas (`timing`
   sempre nulo): o adaptador da página não registrava a entrada antes da
   mudança. As provas aplicadas até aqui não têm esse dado.

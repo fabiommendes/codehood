@@ -61,6 +61,10 @@ Então `DRAFT → SCHEDULED` vem do repositório e deve continuar no REST.
 - Botões na página do exame para o instrutor
   (`src/pages/[discipline]/[course]/exams/[slug].astro`).
 
+`reopen` e `setExtraTime` mantêm a guarda que `update` já tem: uma `EXAM` com
+notas liberadas não volta a abrir (`refuseReopeningReleased` em
+`src/db/services/exam.service.ts`, modelo em `dev/models/exam-lifecycle/`).
+
 Ponto de atenção: "começar agora" não deve reescrever `scheduledAt`, senão o
 próximo push com a data do arquivo desfaz a mudança. A janela de um exame
 `ONGOING` aberto antes da data precisa ser definida (hoje `examPhase` fecha em

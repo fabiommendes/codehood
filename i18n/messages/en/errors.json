@@ -140,6 +140,7 @@
 	"errors_course_invalid_instructor": "Invalid instructor",
 	"errors_exam_duration_needed_by_exceptions": "A student has a new date on this exam, so it needs a duration; remove that exception first",
 	"errors_exam_exception_released": "This exam's results are already released, so its exceptions can no longer change",
+	"errors_exam_reopen_released": "This exam's grades are already released, so it cannot open for answers again",
 	"errors_regrade_practice": "Practice exams have no grades to contest",
 	"errors_regrade_not_released": "The results of this exam are not visible to you yet",
 	"errors_regrade_sanctioned": "A sanctioned answer cannot be contested",

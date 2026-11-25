@@ -140,6 +140,7 @@
 	"errors_course_invalid_instructor": "Docente inválido",
 	"errors_exam_duration_needed_by_exceptions": "Um aluno tem nova data nesta prova, então ela precisa de duração; remova essa exceção antes",
 	"errors_exam_exception_released": "Os resultados desta prova já foram liberados, então suas exceções não podem mais mudar",
+	"errors_exam_reopen_released": "As notas desta prova já foram liberadas, então ela não pode voltar a receber respostas",
 	"errors_regrade_practice": "Provas de prática não têm nota a contestar",
 	"errors_regrade_not_released": "Os resultados desta prova ainda não estão visíveis para você",
 	"errors_regrade_sanctioned": "Uma resposta sancionada não pode ser contestada",

@@ -462,6 +462,8 @@ const buildExamService = (deps: Deps) =>
 					}
 				}
 
+				await refuseReopeningReleased(tx, exam.id as ExamId, fields);
+
 				// Completing the exam freezes the versions before its questions are rewritten.
 				if (fields.status === "COMPLETED") {
 					await freezeQuestionVersions(tx, exam.id as ExamId);
@@ -938,6 +940,51 @@ const releaseRefusals: Record<
 	"exception-open": m.errors_release_exception_open,
 	pending: m.errors_release_pending,
 };
+
+/**
+ * Refuses an update that would let students answer an `EXAM` whose grades were already released.
+ *
+ * The exam's timing after `fields` must leave it closed, a draft or archived:
+ * a new status, date, duration or extra time that makes it upcoming or open is
+ * refused, as an exception is once the grades are out. Edits that keep it
+ * closed go through.
+ *
+ * @throws {@link InvalidData} Keyed on `exam`, with `errors_exam_reopen_released`.
+ */
+async function refuseReopeningReleased(
+	tx: PrismaTx,
+	examId: ExamId,
+	fields: Pick<
+		ExamWriteUpdate,
+		"status" | "scheduledAt" | "duration" | "extraTime"
+	>,
+): Promise<void> {
+	const row = await tx.exam.findUniqueOrThrow({
+		where: { id: examId },
+		select: { ...examTimingSelect, gradesReleasedAt: true },
+	});
+	if (row.type !== "EXAM" || !row.gradesReleasedAt) return;
+
+	const current = examTimingFromDb(row);
+	const after = {
+		...current,
+		status: fields.status ?? current.status,
+		scheduledAt:
+			fields.scheduledAt === undefined
+				? current.scheduledAt
+				: fields.scheduledAt,
+		duration:
+			fields.duration === undefined ? current.duration : fields.duration,
+		extraTime:
+			fields.extraTime === undefined ? current.extraTime : fields.extraTime,
+	};
+	const phase = examPhase(after, new Date());
+	if (phase === "upcoming" || phase === "open") {
+		throw new InvalidData({
+			exam: [{ code: "invalid", message: m.errors_exam_reopen_released() }],
+		});
+	}
+}
 
 /// Closes the real attempts of the exam `examId` still taking answers, as if their time had run out. The attempt of a student whose exception keeps their personal window open stays as it is.
 async function closeOpenAttempts(tx: PrismaTx, examId: ExamId): Promise<void> {
