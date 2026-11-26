@@ -1,7 +1,9 @@
 import { Readable } from "node:stream";
+import { text } from "node:stream/consumers";
 import { expect, test } from "@playwright/test";
 import {
 	MAX_COMMAND_BYTES,
+	PackTooLargeNotice,
 	PushCommandError,
 	parseCommands,
 	readCommands,
@@ -108,5 +110,49 @@ test.describe("refusalResponse", () => {
 				message,
 			).length,
 		).toBe(0);
+	});
+});
+
+test.describe("PackTooLargeNotice", () => {
+	const report = `${pkt("unpack index-pack abnormal exit\n") + pkt("ng refs/heads/main unpacker error\n")}0000`;
+	const refused =
+		pkt("\x02fatal: pack exceeds maximum allowed size\n") +
+		pkt(`\x01${report}`) +
+		"0000";
+
+	/// The response passed through the notice, cut into chunks of `size` bytes.
+	async function through(response: string, size: number): Promise<string> {
+		const bytes = Buffer.from(response, "latin1");
+		const chunks: Buffer[] = [];
+		for (let at = 0; at < bytes.length; at += size) {
+			chunks.push(bytes.subarray(at, at + size));
+		}
+		const notice = new PackTooLargeNotice(() => "Too large: 1 KB free.");
+		return text(Readable.from(chunks).pipe(notice));
+	}
+
+	test("adds the message on band 2 before the report of the failed unpack, however the response is cut", async () => {
+		const expected =
+			pkt("\x02fatal: pack exceeds maximum allowed size\n") +
+			pkt("\x02Too large: 1 KB free.\n") +
+			pkt(`\x01${report}`) +
+			"0000";
+		for (const size of [1, 3, 7, 1000]) {
+			expect(await through(refused, size)).toBe(expected);
+		}
+	});
+
+	test("leaves any other response as it is", async () => {
+		const accepted = `${pkt(`\x01${pkt("unpack ok\n")}${pkt("ok refs/heads/main\n")}0000`)}0000`;
+		const hook =
+			pkt("\x02MSG-WRONG-REF only main\n") +
+			pkt(
+				`\x01${pkt("unpack ok\n")}${pkt("ng refs/heads/main pre-receive hook declined\n")}0000`,
+			) +
+			"0000";
+		const plain = `${pkt("unpack index-pack abnormal exit\n")}0000`;
+		for (const response of [accepted, hook, plain]) {
+			expect(await through(response, 5)).toBe(response);
+		}
 	});
 });

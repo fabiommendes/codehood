@@ -47,7 +47,8 @@ export function parseGitRequest(
 
 /** The refusal messages of the push hook, in the language of the instance. */
 export function pushMessages(): PushMessages {
-	// The hook fills `{path}` and `{limit}` in, so they travel as they are.
+	// The hook (or `receivePack`) fills `{path}`, `{limit}` and `{room}` in,
+	// so they travel as they are.
 	return {
 		wrongRef: m.git_push_wrong_ref(),
 		closed: m.git_push_closed(),
@@ -58,6 +59,7 @@ export function pushMessages(): PushMessages {
 		}),
 		pathDenied: m.git_push_path_denied({ path: "{path}" }),
 		repositoryFull: m.git_push_repository_full(),
+		pushTooLarge: m.git_push_too_large({ room: "{room}", limit: "{limit}" }),
 	};
 }
 

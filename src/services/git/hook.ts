@@ -16,7 +16,7 @@ import { REPOSITORY_ROOT } from "@/core/constants";
 /// The shared `pre-receive` hook of team repositories: the rules it enforces,
 /// and the files that put it on disk.
 
-/// The messages a refused push shows. `{path}` and `{limit}` are replaced.
+/// The messages a refused push shows. `{path}`, `{limit}` and `{room}` are replaced.
 export type PushMessages = {
 	wrongRef: string;
 	closed: string;
@@ -24,6 +24,8 @@ export type PushMessages = {
 	fileTooLarge: string;
 	pathDenied: string;
 	repositoryFull: string;
+	/// A pack larger than the room left, which git refuses before the hook runs.
+	pushTooLarge: string;
 };
 
 /// What the hook enforces on one push.
@@ -261,6 +263,7 @@ export async function probePreReceiveHook(file: string): Promise<void> {
 			fileTooLarge: PROBE_MESSAGE,
 			pathDenied: PROBE_MESSAGE,
 			repositoryFull: PROBE_MESSAGE,
+			pushTooLarge: PROBE_MESSAGE,
 		},
 	};
 	const result = await new Promise<{ code: number | null; stderr: string }>(

@@ -113,3 +113,17 @@ o lock), `test/git-refusal.spec.ts` (parser e formato da resposta),
 cliente real: mensagem, nada em disco; resposta antes do fim do corpo; teto
 dos comandos) e `test/git-team.spec.ts` (pela rota: push de B durante o de
 A é 429, e cada `TeamPush` fica com o próprio autor).
+
+**Pack maior que o espaço que resta.** Com espaço sobrando mas um pack
+maior que ele, quem recusa é o próprio git (`receive.maxInputSize`), e o
+aluno via só a linha crua: `remote: fatal: pack exceeds maximum allowed
+size`, `error: remote unpack failed: unpack-objects abnormal exit` e
+`! [remote rejected] main -> main (unpacker error)`. Agora
+`PackTooLargeNotice` (`refusal.ts`) lê a resposta do `receive-pack` e,
+quando o canal 2 trouxe essa linha e o relatório diz que o unpack falhou,
+põe no canal 2, logo antes do relatório, a mensagem nova
+`git_push_too_large` (en e pt-BR) com o espaço livre e o limite
+(`formatBytes`). As linhas do git ficam. O tamanho do pack não entra: o
+git para de ler ao passar do limite, então só se sabe que é maior que o
+espaço livre. Testes em `test/git-push-rules.spec.ts` (`unpack-objects` e
+`index-pack`, com o cliente real) e `test/git-refusal.spec.ts`.

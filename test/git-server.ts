@@ -169,6 +169,7 @@ export function defaultRules(overrides: Partial<PushRules> = {}): PushRules {
 			fileTooLarge: "MSG-FILE-TOO-LARGE {path} is over {limit}",
 			pathDenied: "MSG-PATH-DENIED {path} is not allowed",
 			repositoryFull: "MSG-REPOSITORY-FULL no room left",
+			pushTooLarge: "MSG-PUSH-TOO-LARGE {room} free of {limit}",
 			...overrides.messages,
 		},
 	};

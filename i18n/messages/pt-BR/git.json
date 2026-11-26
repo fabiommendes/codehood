@@ -4,5 +4,6 @@
 	"git_push_not_enrolled": "Você não tem matrícula ativa neste curso.",
 	"git_push_file_too_large": "{path} é maior que {limit}.",
 	"git_push_path_denied": "{path} não é permitido neste trabalho.",
-	"git_push_repository_full": "O repositório não tem mais espaço."
+	"git_push_repository_full": "O repositório não tem mais espaço.",
+	"git_push_too_large": "Este push é maior que o espaço livre no repositório: {room} livres de {limit}."
 }

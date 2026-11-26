@@ -1,9 +1,10 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { PassThrough, type Readable } from "node:stream";
+import { PassThrough, pipeline, type Readable } from "node:stream";
 import { deflateSync } from "node:zlib";
 import { REPOSITORY_ROOT } from "@/core/constants";
+import { formatBytes } from "@/utils/format-bytes";
 import {
 	assertHookExecutable,
 	installPreReceiveHook,
@@ -11,7 +12,7 @@ import {
 	type PushRules,
 } from "./hook";
 import { type GitObjectKind, objectHeader, objectSha } from "./objects";
-import { refuseCommands } from "./refusal";
+import { PackTooLargeNotice, refuseCommands } from "./refusal";
 
 /// Bare repositories of teams on disk, driven by the `git` binary: creation,
 /// seeding, reading and the smart HTTP services.
@@ -628,7 +629,9 @@ export type PushOptions = GitOperationOptions & {
  * One push per repository runs at a time, from `beforePush` until `afterPush`
  * has run. A push the rules refuse before any object matters (not enrolled,
  * closed, or no room left) is answered here, from the commands at the start
- * of the body, and its pack is never read.
+ * of the body, and its pack is never read. A pack larger than the room left
+ * is refused by git itself (`receive.maxInputSize`), and the student also
+ * gets the `pushTooLarge` message of the rules.
  *
  * @throws GitBusyError when the ceilings are reached or the repository is taking another push.
  */
@@ -642,6 +645,7 @@ export function receivePack(
 	const dir = bareRepositoryPath(teamId);
 	const unlock = lockPush(teamId);
 	let began = false;
+	let tooLarge: string | null = null;
 	const settle = async () => {
 		try {
 			// A push killed by the timeout or a client that went away leaves
@@ -653,7 +657,7 @@ export function receivePack(
 		}
 	};
 	try {
-		return operate(
+		const output = operate(
 			key,
 			options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
 			async () => {
@@ -666,6 +670,9 @@ export function receivePack(
 					const message = rules.messages[refusal];
 					return { reply: (body) => refuseCommands(body, message) };
 				}
+				tooLarge = rules.messages.pushTooLarge
+					.replaceAll("{room}", () => formatBytes(room))
+					.replaceAll("{limit}", () => formatBytes(rules.maxRepoBytes));
 				const hooks = await installPreReceiveHook();
 				// The mount or the mode may have changed since boot; git would only warn.
 				await assertHookExecutable(hooks);
@@ -685,6 +692,9 @@ export function receivePack(
 			input,
 			settle,
 		);
+		// Destroying either end destroys the other, so the route's abort still
+		// stops git, and a timeout still fails the response.
+		return pipeline(output, new PackTooLargeNotice(() => tooLarge), () => {});
 	} catch (error) {
 		unlock();
 		throw error;

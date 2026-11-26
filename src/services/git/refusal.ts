@@ -1,4 +1,4 @@
-import type { Readable } from "node:stream";
+import { type Readable, Transform, type TransformCallback } from "node:stream";
 
 /// A refusal of a push answered by the server itself, before any object
 /// arrives: the commands at the start of a `receive-pack` request are read,
@@ -195,4 +195,92 @@ export async function refuseCommands(
 ): Promise<Buffer> {
 	if (!input) return Buffer.alloc(0);
 	return refusalResponse(await readCommands(input), message);
+}
+
+/// What `index-pack` and `unpack-objects` print, through `receive-pack` on
+/// side-band channel 2, when a pack is over `receive.maxInputSize`.
+const PACK_TOO_LARGE = "fatal: pack exceeds maximum allowed size";
+
+/**
+ * Passes the response of `receive-pack` through and, when git refused the pack
+ * for being over `receive.maxInputSize`, adds `message` on side-band channel 2
+ * right before the report that says the unpack failed.
+ *
+ * git's own lines stay. Without a side-band there is no channel for the
+ * message, and the response passes unchanged; so does anything that is not a
+ * well-formed stream of pkt-lines.
+ */
+export class PackTooLargeNotice extends Transform {
+	#pending = Buffer.alloc(0);
+	#seen = false;
+	#done = false;
+
+	/** @param message The message, read once it is needed; null adds nothing. */
+	constructor(private readonly message: () => string | null) {
+		super();
+	}
+
+	override _transform(
+		chunk: Buffer,
+		_encoding: BufferEncoding,
+		callback: TransformCallback,
+	): void {
+		if (this.#done) {
+			callback(null, chunk);
+			return;
+		}
+		const buffer = Buffer.concat([this.#pending, chunk]);
+		const out: Buffer[] = [];
+		let at = 0;
+		while (!this.#done && at + 4 <= buffer.length) {
+			const hex = buffer.toString("latin1", at, at + 4);
+			const length = /^[0-9a-f]{4}$/.test(hex) ? Number.parseInt(hex, 16) : -1;
+			if (length === 0) {
+				out.push(buffer.subarray(at, at + 4));
+				at += 4;
+				continue;
+			}
+			if (length < 5) {
+				// Not side-band pkt-lines: nothing to add.
+				this.#done = true;
+				break;
+			}
+			if (at + length > buffer.length) break;
+			const line = buffer.subarray(at, at + length);
+			at += length;
+			const band = line[4];
+			const payload = line.subarray(5);
+			if (band === 2 && payload.toString("utf8").includes(PACK_TOO_LARGE)) {
+				this.#seen = true;
+			} else if (band === 1 && this.#seen) {
+				this.#done = true;
+				const message = unpackFailed(payload) ? this.message() : null;
+				// The old side-band's payload fits either.
+				if (message) {
+					out.push(...banded(2, Buffer.from(`${message}\n`), OLD_BAND_PAYLOAD));
+				}
+			}
+			out.push(line);
+		}
+		if (this.#done) {
+			out.push(buffer.subarray(at));
+			this.#pending = Buffer.alloc(0);
+		} else {
+			// An incomplete line waits for the rest of it.
+			this.#pending = Buffer.from(buffer.subarray(at));
+		}
+		callback(null, Buffer.concat(out));
+	}
+
+	override _flush(callback: TransformCallback): void {
+		callback(null, this.#pending);
+	}
+}
+
+/// Whether the report that starts `payload` says the unpack failed.
+function unpackFailed(payload: Buffer): boolean {
+	const hex = payload.toString("latin1", 0, 4);
+	if (!/^[0-9a-f]{4}$/.test(hex)) return false;
+	const line = payload.toString("utf8", 4, Number.parseInt(hex, 16));
+	return line.startsWith("unpack ") && !line.startsWith("unpack ok");
 }

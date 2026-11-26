@@ -402,14 +402,46 @@ test.describe("repository size", () => {
 		expect(await repositoryBytes(team.id)).toBe(bytes);
 	});
 
-	test("a pack bigger than the room left is refused by git and main does not move", async () => {
+	test("a pack bigger than the room left is refused by git with the too-large message, and nothing of it stays", async () => {
 		const team = await newTeam();
 		const good = await firstPush(team);
-		rules(team, { maxRepoBytes: (await repositoryBytes(team.id)) + 100_000 });
+		const bytes = await repositoryBytes(team.id);
+		// 100 KiB and 1 MiB as formatBytes writes them.
+		rules(team, { maxRepoBytes: bytes + 100 * 1024 });
 		await commitFiles(team.dir, { "big.bin": incompressible(1_000_000) });
 		const result = await push(team, "main");
 		expect(result.code).not.toBe(0);
+		const limit = (bytes + 100 * 1024) / 1024;
+		expect(result.stderr).toContain(
+			`remote: MSG-PUSH-TOO-LARGE 100.0 KB free of ${limit.toFixed(1)} KB`,
+		);
+		// git's own lines stay, before ours.
+		expect(result.stderr).toContain(
+			"remote: fatal: pack exceeds maximum allowed size",
+		);
+		expect(result.stderr).toContain("! [remote rejected] main -> main");
 		expect(await readMain(team.id)).toBe(good);
+		expect(await repositoryBytes(team.id)).toBe(bytes);
+		expect(quarantines(team.id)).toEqual([]);
+	});
+
+	test("a pack big enough to go through index-pack gets the too-large message too", async () => {
+		const team = await newTeam();
+		const good = await firstPush(team);
+		const bytes = await repositoryBytes(team.id);
+		rules(team, { maxRepoBytes: bytes + 100 * 1024 });
+		// More objects than receive.unpackLimit (100): git keeps the pack whole.
+		const files: Record<string, Buffer> = {};
+		for (let index = 0; index < 120; index++) {
+			files[`f${index}.bin`] = incompressible(10_000);
+		}
+		await commitFiles(team.dir, files);
+		const result = await push(team, "main");
+		expect(result.code).not.toBe(0);
+		expect(result.stderr).toContain("remote: MSG-PUSH-TOO-LARGE 100.0 KB free");
+		expect(await readMain(team.id)).toBe(good);
+		expect(await repositoryBytes(team.id)).toBe(bytes);
+		expect(quarantines(team.id)).toEqual([]);
 	});
 });
 
