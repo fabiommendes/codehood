@@ -12,7 +12,7 @@ import {
 	type PushRules,
 } from "./hook";
 import { type GitObjectKind, objectHeader, objectSha } from "./objects";
-import { PackTooLargeNotice, refuseCommands } from "./refusal";
+import { discardBody, PackTooLargeNotice, refuseCommands } from "./refusal";
 
 /// Bare repositories of teams on disk, driven by the `git` binary: creation,
 /// seeding, reading and the smart HTTP services.
@@ -26,6 +26,17 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 /// How long a stopped git process has to exit before it is killed, in
 /// milliseconds.
 const KILL_GRACE_MS = 2_000;
+
+/// Most bytes of a refused push's pack read and dropped so that the client
+/// gets the whole refusal. Past it the response ends with the rest unread,
+/// and the connection closes under a client still sending: git prints the
+/// message, then curl's "RPC failed" and "Everything up-to-date".
+///
+/// Above the default `storage.assignment.maxRepoBytes` (50 MB), the size the
+/// proxy must let a push body reach, so any pack that fits an empty
+/// repository of the default size gets the clean answer; and small enough
+/// to arrive within the 60 s timeout at about 1 MB/s.
+export const MAX_DISCARDED_BYTES = 64 * 1024 * 1024;
 
 /// What a refused caller is told to wait, in seconds.
 const RETRY_AFTER_SECONDS = 2;
@@ -419,8 +430,12 @@ export async function removeQuarantines(teamId: number): Promise<number> {
 /// A git process to run.
 type Spec = { args: string[]; env: NodeJS.ProcessEnv };
 
-/// An answer given without git, from the request body.
-type Reply = { reply: (input: Readable | undefined) => Promise<Buffer> };
+/// An answer given without git, from the request body; after it, at most
+/// `discard` more bytes of the body are read and dropped.
+type Reply = {
+	reply: (input: Readable | undefined) => Promise<Buffer>;
+	discard?: number;
+};
 
 /// Sends `signal` to the process group of `proc`, or to the process alone.
 function signalGroup(proc: ChildProcess, signal: NodeJS.Signals): void {
@@ -542,8 +557,14 @@ function operate(
 			if ("reply" in plan) {
 				replying = true;
 				const answer = await plan.reply(input);
-				replying = false;
 				if (!out.destroyed) out.write(answer);
+				// The client reads the answer only once it has sent the whole body:
+				// ending the response with the body still arriving resets the
+				// connection, and the report is lost.
+				if (input && plan.discard !== undefined && !out.destroyed) {
+					await discardBody(input, plan.discard);
+				}
+				replying = false;
 			} else {
 				await run(plan);
 			}
@@ -621,6 +642,8 @@ export type PushOptions = GitOperationOptions & {
 	/// Runs under the push lock once git is gone, whatever the outcome, and
 	/// before the response ends.
 	afterPush?: () => Promise<void>;
+	/// Most bytes of a refused pack to read and drop; {@link MAX_DISCARDED_BYTES} by default.
+	maxDiscardedBytes?: number;
 };
 
 /**
@@ -629,9 +652,11 @@ export type PushOptions = GitOperationOptions & {
  * One push per repository runs at a time, from `beforePush` until `afterPush`
  * has run. A push the rules refuse before any object matters (not enrolled,
  * closed, or no room left) is answered here, from the commands at the start
- * of the body, and its pack is never read. A pack larger than the room left
- * is refused by git itself (`receive.maxInputSize`), and the student also
- * gets the `pushTooLarge` message of the rules.
+ * of the body, and its pack is read only to be dropped, up to
+ * {@link MAX_DISCARDED_BYTES}; past that the response ends with the rest
+ * unread. A pack larger than the room left is refused by git itself
+ * (`receive.maxInputSize`), and the student also gets the `pushTooLarge`
+ * message of the rules.
  *
  * @throws GitBusyError when the ceilings are reached or the repository is taking another push.
  */
@@ -668,7 +693,10 @@ export function receivePack(
 				const refusal = earlyRefusal(rules, room);
 				if (refusal) {
 					const message = rules.messages[refusal];
-					return { reply: (body) => refuseCommands(body, message) };
+					return {
+						reply: (body) => refuseCommands(body, message),
+						discard: options.maxDiscardedBytes ?? MAX_DISCARDED_BYTES,
+					};
 				}
 				tooLarge = rules.messages.pushTooLarge
 					.replaceAll("{room}", () => formatBytes(room))

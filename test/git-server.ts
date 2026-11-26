@@ -16,6 +16,7 @@ import {
 	advertiseRefs,
 	bareRepositoryPath,
 	GitBusyError,
+	type PushOptions,
 	receivePack,
 	uploadPack,
 } from "@/services/git/bare";
@@ -188,6 +189,7 @@ async function handle(
 	req: IncomingMessage,
 	res: ServerResponse,
 	rules: (teamId: number) => PushRules,
+	push: PushOptions,
 ): Promise<void> {
 	const url = new URL(req.url ?? "/", "http://localhost");
 	const match = ROUTE.exec(url.pathname);
@@ -224,11 +226,12 @@ async function handle(
 		const output =
 			route === "git-upload-pack"
 				? uploadPack(teamId, input, key)
-				: receivePack(teamId, input, key, rules(teamId));
+				: receivePack(teamId, input, key, rules(teamId), push);
 		res.writeHead(200, {
 			"Content-Type": `application/x-${route}-result`,
 			"Cache-Control": "no-cache",
-			// As the route does: a refused push is answered before its pack is read.
+			// As the route does: past the pack a refused push drops, the rest is
+			// left unread.
 			...(route === "git-receive-pack" ? { Connection: "close" } : {}),
 		});
 		pipeline(output, res, () => {});
@@ -246,9 +249,10 @@ async function handle(
 /** Serves the smart HTTP protocol of the bare repositories on a free loopback port. */
 export async function startGitServer(
 	rules: (teamId: number) => PushRules,
+	push: PushOptions = {},
 ): Promise<GitServer> {
 	const server: Server = createServer((req, res) => {
-		void handle(req, res, rules);
+		void handle(req, res, rules, push);
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const { port } = server.address() as AddressInfo;

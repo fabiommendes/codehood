@@ -3,7 +3,8 @@ import { type Readable, Transform, type TransformCallback } from "node:stream";
 /// A refusal of a push answered by the server itself, before any object
 /// arrives: the commands at the start of a `receive-pack` request are read,
 /// and the answer is what `git receive-pack --stateless-rpc` would send if its
-/// hook had refused them all. The pack that follows is never read.
+/// hook had refused them all. The pack that follows is read only to be
+/// dropped, never written anywhere.
 
 /// Most bytes of commands read before the request is refused as malformed.
 /// A push to `main` takes about 200.
@@ -195,6 +196,40 @@ export async function refuseCommands(
 ): Promise<Buffer> {
 	if (!input) return Buffer.alloc(0);
 	return refusalResponse(await readCommands(input), message);
+}
+
+/**
+ * Reads and drops the rest of `input`, up to `limit` bytes.
+ *
+ * Resolves true once the stream ended within the limit. Past the limit it
+ * stops reading, leaves the stream paused and resolves false; so it does when
+ * the stream fails or closes before its end.
+ */
+export function discardBody(input: Readable, limit: number): Promise<boolean> {
+	if (input.readableEnded) return Promise.resolve(true);
+	if (input.destroyed) return Promise.resolve(false);
+	return new Promise((resolve) => {
+		let size = 0;
+		const done = (ended: boolean) => {
+			input.off("data", onData);
+			input.off("end", onEnd);
+			input.off("error", onFail);
+			input.off("close", onFail);
+			input.pause();
+			resolve(ended);
+		};
+		const onData = (chunk: Buffer) => {
+			size += chunk.length;
+			if (size > limit) done(false);
+		};
+		const onEnd = () => done(true);
+		const onFail = () => done(false);
+		input.on("data", onData);
+		input.once("end", onEnd);
+		input.once("error", onFail);
+		input.once("close", onFail);
+		input.resume();
+	});
 }
 
 /// What `index-pack` and `unpack-objects` print, through `receive-pack` on

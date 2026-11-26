@@ -101,7 +101,7 @@ Num pack grande, o git imprime a mensagem e depois
 `Everything up-to-date`: o servidor fecha a conexão com o corpo ainda
 chegando, o TCP manda RST e o relatório `ng` se perde. Ler e descartar o
 resto do corpo daria a saída limpa, mas consumiria o corpo, e o desenho foi
-não consumir.
+não consumir (revisto depois: ver "Saída limpa com repositório cheio").
 
 Testes: `test/git-push-lock.spec.ts` (cliente que desconecta e timeout
 sem quarentena e com a `main` parada; quarentena velha apagada antes de
@@ -127,3 +127,18 @@ põe no canal 2, logo antes do relatório, a mensagem nova
 git para de ler ao passar do limite, então só se sabe que é maior que o
 espaço livre. Testes em `test/git-push-rules.spec.ts` (`unpack-objects` e
 `index-pack`, com o cliente real) e `test/git-refusal.spec.ts`.
+
+**Saída limpa com repositório cheio.** Depois de escrever a recusa, o
+servidor agora lê e descarta o resto do corpo (`discardBody` em
+`refusal.ts`; nada vai para o disco) até `MAX_DISCARDED_BYTES` (64 MiB,
+em `bare.ts`) e só então termina a resposta, então o cliente recebe o
+relatório `ng`: `remote: <mensagem>` e `! [remote rejected] main -> main
+(push refused)`, sem `curl 56` nem `Everything up-to-date`. 64 MiB fica
+acima do `storage.assignment.maxRepoBytes` padrão (50 MB, o corpo que o
+proxy deve deixar passar) e chega em 60 s a cerca de 1 MB/s. Acima do teto
+a resposta termina com o resto sem ler, como antes, e o cliente vê a saída
+antiga. O descarte roda dentro da operação: conta no teto de operações, no
+timeout e segura o lock do repositório até acabar. Testes em
+`test/git-push-rules.spec.ts` (pack de 5 MB com saída limpa; teto de 1 MB
+injetado por `maxDiscardedBytes`, conexão cortada e nada em disco) e
+`test/git-refusal.spec.ts`.

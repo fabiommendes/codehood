@@ -1,7 +1,8 @@
-import { Readable } from "node:stream";
+import { PassThrough, Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { expect, test } from "@playwright/test";
 import {
+	discardBody,
 	MAX_COMMAND_BYTES,
 	PackTooLargeNotice,
 	PushCommandError,
@@ -68,6 +69,33 @@ test.describe("readCommands", () => {
 
 	test("an empty body has no commands", async () => {
 		expect((await readCommands(Readable.from([]))).refs).toEqual([]);
+	});
+});
+
+test.describe("discardBody", () => {
+	test("reads a body within the limit to its end", async () => {
+		const body = Readable.from([Buffer.alloc(600), Buffer.alloc(400)]);
+		expect(await discardBody(body, 1000)).toBe(true);
+		expect(body.readableEnded).toBe(true);
+	});
+
+	test("stops past the limit and leaves the rest unread", async () => {
+		const body = new PassThrough();
+		body.write(Buffer.alloc(600));
+		body.write(Buffer.alloc(600));
+		body.write(Buffer.alloc(600));
+		expect(await discardBody(body, 1000)).toBe(false);
+		expect(body.isPaused()).toBe(true);
+		// The third chunk is still there.
+		expect(body.readableLength).toBeGreaterThan(0);
+	});
+
+	test("a body destroyed before its end is not drained", async () => {
+		const body = new PassThrough();
+		const drained = discardBody(body, 1000);
+		body.write(Buffer.alloc(10));
+		body.destroy();
+		expect(await drained).toBe(false);
 	});
 });
 

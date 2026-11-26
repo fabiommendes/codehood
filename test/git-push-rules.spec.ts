@@ -88,8 +88,8 @@ function pkt(line: string): string {
 }
 
 /// A `receive-pack` request to a team whose body is written by the caller.
-function openPush(team: Team): http.ClientRequest {
-	const target = new URL(`${server.url(team.id, "raw")}/git-receive-pack`);
+function openPush(team: Team, to: GitServer = server): http.ClientRequest {
+	const target = new URL(`${to.url(team.id, "raw")}/git-receive-pack`);
 	const request = http.request({
 		method: "POST",
 		hostname: target.hostname,
@@ -118,6 +118,28 @@ function responseOf(
 			response.once("end", () => settle(response.statusCode ?? 0, chunks));
 			response.once("error", () => settle(response.statusCode ?? 0, chunks));
 			response.once("aborted", () => settle(response.statusCode ?? 0, chunks));
+		});
+	});
+}
+
+/// The status and the body of the response to `request` up to the final flush
+/// after `marker`, without waiting for the response to end.
+function answerOf(
+	request: http.ClientRequest,
+	marker: string,
+): Promise<{ status: number; body: string }> {
+	return new Promise((resolve, reject) => {
+		request.once("error", reject);
+		request.once("response", (response) => {
+			let body = "";
+			response.on("data", (chunk: Buffer) => {
+				body += chunk.toString("latin1");
+				const at = body.indexOf(marker);
+				if (at >= 0 && body.endsWith("0000")) {
+					resolve({ status: response.statusCode ?? 0, body });
+				}
+			});
+			response.once("end", () => reject(new Error(`ended early: ${body}`)));
 		});
 	});
 }
@@ -346,18 +368,79 @@ test.describe("repository size", () => {
 		expect(result.stderr).toContain("remote: MSG-REPOSITORY-FULL no room left");
 	});
 
-	test("a big pack to a full repository is refused before it is read, and nothing of it reaches the disk", async () => {
+	test("a big pack to a full repository is refused with a clean report, and nothing of it reaches the disk", async () => {
 		const team = await newTeam();
 		const good = await firstPush(team);
 		const bytes = await repositoryBytes(team.id);
 		rules(team, { maxRepoBytes: bytes - 1 });
+		// Well under MAX_DISCARDED_BYTES: read and dropped.
 		await commitFiles(team.dir, { "big.bin": incompressible(5_000_000) });
 		const result = await push(team, "main");
 		expect(result.code).not.toBe(0);
 		expect(result.stderr).toContain("remote: MSG-REPOSITORY-FULL no room left");
+		expect(result.stderr).toContain(
+			"! [remote rejected] main -> main (push refused)",
+		);
+		expect(result.stderr).not.toContain("RPC failed");
+		expect(result.stderr).not.toContain("curl 56");
+		expect(result.stderr).not.toContain("Everything up-to-date");
 		expect(await readMain(team.id)).toBe(good);
 		expect(await repositoryBytes(team.id)).toBe(bytes);
 		expect(quarantines(team.id)).toEqual([]);
+	});
+
+	test("a pack to a full repository over the cap of what is dropped has its connection cut, and nothing of it reaches the disk", async () => {
+		const capped = await startGitServer(
+			(id) => rulesByTeam.get(id) ?? defaultRules(),
+			{ maxDiscardedBytes: 1_000_000 },
+		);
+		try {
+			const team = await newTeam();
+			const good = await firstPush(team);
+			const bytes = await repositoryBytes(team.id);
+			rules(team, { maxRepoBytes: bytes - 1 });
+
+			// A raw body over the cap that never ends: the response ends anyway.
+			const request = openPush(team, capped);
+			request.write(
+				pkt(
+					`${good} ${"1".repeat(40)} refs/heads/main\0report-status side-band-64k\n`,
+				),
+			);
+			request.write("0000");
+			request.write(incompressible(2_000_000));
+			const answer = await responseOf(request);
+			expect(answer.body).toContain("\x02MSG-REPOSITORY-FULL no room left\n");
+			expect(answer.body).toContain("ng refs/heads/main push refused\n");
+			// The response ended with the body unfinished, and the server closes
+			// the connection.
+			const socket = request.socket;
+			if (socket && !socket.destroyed) {
+				await new Promise((resolve) => socket.once("close", resolve));
+			}
+			request.destroy();
+
+			// The real client still prints the message.
+			await git(team.dir, [
+				"remote",
+				"set-url",
+				"origin",
+				capped.url(team.id, "key"),
+			]);
+			await commitFiles(team.dir, { "big.bin": incompressible(5_000_000) });
+			const result = await push(team, "main");
+			expect(result.code).not.toBe(0);
+			expect(result.stderr).toContain(
+				"remote: MSG-REPOSITORY-FULL no room left",
+			);
+			// What a cut connection looks like to git: the report is lost.
+			expect(result.stderr).toContain("RPC failed");
+			expect(await readMain(team.id)).toBe(good);
+			expect(await repositoryBytes(team.id)).toBe(bytes);
+			expect(quarantines(team.id)).toEqual([]);
+		} finally {
+			await capped.close();
+		}
 	});
 
 	test("the refusal of a full repository answers before the body ends, from the commands alone", async () => {
@@ -372,7 +455,9 @@ test.describe("repository size", () => {
 		// The start of a pack, and the body never ends.
 		request.write(incompressible(256 * 1024));
 
-		const answer = await responseOf(request);
+		// The connection stays open to drop the rest of the pack, so the
+		// response does not end: the answer is all there before it.
+		const answer = await answerOf(request, "ng refs/heads/main push refused\n");
 		expect(answer.status).toBe(200);
 		expect(answer.body).toContain("\x02MSG-REPOSITORY-FULL no room left\n");
 		expect(answer.body).toContain("unpack ok\n");
