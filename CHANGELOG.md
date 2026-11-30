@@ -24,13 +24,24 @@
   corrige reconstrói o texto em qualquer ponto do histórico de edição, com
   player (1x a 16x, pausas longas comprimidas), linha do tempo de trechos e
   eventos da telemetria, conferência com a resposta salva, precisão dos
-  horários, estatísticas e relógio do aluno. `?t=` abre num instante e
-  `?present=1` liga o modo de apresentação. Link "Ver replay" no bloco de
+  horários, estatísticas e relógio do aluno. `?t=` abre num instante. Link "Ver replay" no bloco de
   histórico de cada questão da tentativa. A tela fica numa janela de editor
   (maximizada, com o enunciado ao lado): texto com o que o trecho inseriu e
   removeu, linha do tempo em horários relativos ao início da tentativa, cada
   trecho com detalhes (duração, ritmo, intervalo entre teclas, texto inserido
   e removido) e faixa de atividade por tipo de edição.
+- `manage check-json` valida cada linha das colunas `Json` do banco contra o
+  schema da sua forma armazenada e sai com 1 quando alguma falha.
+  `pnpm run package --rehearse` roda o comando na cópia migrada, então um
+  banco com dados num formato antigo para o empacotamento.
+- Numa prova que bloqueia colar, o aluno pode copiar, recortar ou arrastar
+  texto das próprias respostas e colar de volta: a página lembra o que saiu das
+  caixas de resposta e aceita só esse texto. A lista de cópias e colagens
+  marca essas como "entre respostas".
+- Enquanto a chamada de um encontro está aberta, o aluno vê o check-in na home
+  (seção "Chamada aberta") e na agenda, mesmo se o encontro não é hoje ou se
+  ele estava ausente. O professor pode abrir a chamada de um encontro marcado
+  como feriado, depois de um aviso.
 
 ### Changed
 
@@ -53,9 +64,32 @@
 - `db.answerEdit.history` lê o histórico inteiro de uma resposta, para o
   replay; `segmentAnswerEdits` o agrupa em trechos, e o resumo sai dos mesmos
   trechos.
+- A home do professor monta os contadores com `db.course.instructorStatistics`,
+  que agrega no banco e não lê payloads, textos de feedback nem documentos de
+  questão em massa. Num curso de 100 alunos com 5 provas, o carregamento caiu
+  de 378 ms e 11 MiB lidos para 100 ms e 0,7 MiB.
+- Um repositório de equipe aceita um push por vez; um segundo push simultâneo
+  recebe 429. Um push a um repositório cheio é recusado a partir dos comandos,
+  sem receber o pack, e um push maior que o espaço livre mostra o espaço que
+  resta. O hook recusa reescrever a `main` (`push --force`).
+- A correção por questão navega com as setas do título em todas as questões,
+  não só nas corrigidas automaticamente.
 
 ### Fixed
 
+- Um push interrompido (timeout ou cliente que desconecta) deixava a
+  quarentena do git no disco, contando na cota da equipe até o repositório
+  ficar cheio. Um `push --force` recusado deixava o pack sem ref, também na
+  cota.
+- Um texto numérico intermediário inválido (como `-`) salvava a resposta como
+  vazia ao sair da caixa, no autosave de 30 s ou ao fechar a aba.
+- O editor de rubrica descartava o que o professor digitava enquanto a última
+  aplicação recarregava.
+- Com colar bloqueado, soltar um arquivo na questão de upload era recusado
+  como colagem.
+- Abrir a prova numa aba em segundo plano zerava o tempo com a página oculta.
+- `manage upgrade-questions` falhava numa questão já atual que guarda
+  `rubric` ao lado do documento.
 - Uma `EXAM` com notas liberadas podia voltar a abrir: `PATCH` com
   `status: ONGOING`, tempo extra ou uma data nova reabria a janela, e quem
   faltou podia começar enquanto os colegas viam a nota. Agora `exam.update`

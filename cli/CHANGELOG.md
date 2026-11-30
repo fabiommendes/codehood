@@ -5,6 +5,12 @@ CLI shares the server's version and is released with it.
 
 ## Unreleased
 
+### Fixed
+
+- `codehood assignment status` escreve os caracteres de controle do nome e dos
+  membros de uma equipe como `\xNN`, também para nomes gravados antes de o
+  servidor recusá-los.
+
 ## 0.7.1 (2026-11-20)
 
 ## 0.7.0 (2026-11-20)
