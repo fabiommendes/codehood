@@ -13,6 +13,8 @@ export interface ReplayEvent {
 	/// Characters of a copy or paste.
 	length: number | null;
 	blocked: boolean;
+	/// A copy from an answer, or a paste of text copied from one.
+	internal: boolean;
 }
 
 export interface ReplayPayload {

@@ -31,11 +31,15 @@ export const plainAttemptEventKind = z.enum([
 export const resizeEventData = z.object({ width: counter, height: counter });
 
 /// A copy or a paste; never the text itself.
+///
+/// `source` is where it happened: a paste always happens in an answer.
+/// `internal` marks text that stays among the answers of the page: a copy or a cut from an answer, or a paste or a drop of a text the student had copied from one.
 export const clipboardEventData = z.object({
 	question: z.string().max(200).optional(),
 	source: z.enum(["statement", "answer", "other"]),
 	length: counter,
 	blocked: z.boolean(),
+	internal: z.boolean().optional(),
 });
 
 export const attemptEventTuple = z.union([

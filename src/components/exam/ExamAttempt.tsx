@@ -72,8 +72,10 @@ import {
 } from "./code-draft";
 import { type CodeSends, hasPendingSend, sendsOf } from "./code-sends";
 import { collectEarlyInput, replayEarlyInput } from "./early-input";
+import { InternalCopies } from "./internal-copies";
 import {
 	type ClipboardKind,
+	type CopyKind,
 	QUESTION_FRAME_SELECTOR,
 	QuestionFrame,
 } from "./QuestionFrame";
@@ -150,6 +152,25 @@ const CLIPBOARD_TOAST_MS = 4000;
 
 /// Selector of the controls the student types an answer in.
 const ANSWER_CONTROLS = "textarea, input, [contenteditable], .cm-editor";
+
+/// The text selected inside an answer control: the selection of a text box, or the page's selection when it lies inside `control`.
+function selectedIn(control: Element): string {
+	if (
+		control instanceof HTMLTextAreaElement ||
+		control instanceof HTMLInputElement
+	) {
+		const { selectionStart, selectionEnd, value } = control;
+		return selectionStart === null || selectionEnd === null
+			? ""
+			: value.slice(selectionStart, selectionEnd);
+	}
+	const selection = window.getSelection();
+	if (!selection || selection.rangeCount === 0) return "";
+	const range = selection.getRangeAt(0);
+	return control.contains(range.commonAncestorContainer)
+		? selection.toString()
+		: "";
+}
 
 /// The box every state sentence of an attempt sits in.
 const NOTICE = "rounded-box border border-info bg-info/5 p-4 text-sm";
@@ -720,9 +741,14 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		);
 	}
 
+	/// Texts the student copied, cut or dragged out of an answer on this page; pasting one back is moving their own text.
+	const internalCopies = new InternalCopies();
+
 	/// Applies the exam's copy and paste rules to an event of the question `slug` and records it for the telemetry; never throws.
 	///
 	/// A drop into an answer is a paste: text dragged from another window, or from the statement, comes in without the clipboard.
+	/// A paste or a drop of a text copied from an answer of this page is internal: `blockPaste` lets it in.
+	/// A copy from an answer is left to `onCopied`, which sees the text the editor put on the clipboard.
 	function onClipboard(
 		slug: string,
 		kind: ClipboardKind,
@@ -735,6 +761,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 			const blockCopy = props.clipboard?.blockCopy ?? false;
 			const blockPaste = props.clipboard?.blockPaste ?? false;
 			let blocked = false;
+			let internal = false;
 			let length = 0;
 			if (kind === "paste" || kind === "drop") {
 				if (!inAnswer) return;
@@ -747,15 +774,17 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 					return;
 				const data =
 					"clipboardData" in event ? event.clipboardData : event.dataTransfer;
-				length = data?.getData("text/plain").length ?? 0;
-				blocked = blockPaste;
+				const text = data?.getData("text/plain") ?? "";
+				length = text.length;
+				internal = internalCopies.has(text);
+				blocked = blockPaste && !internal;
 				if (blocked) {
 					event.preventDefault();
 					event.stopPropagation();
 					showClipboardToast(m.exams_attempt_paste_disabled());
 				}
 			} else if (inAnswer) {
-				length = window.getSelection()?.toString().length ?? 0;
+				return;
 			} else {
 				const selected = window.getSelection()?.toString() ?? "";
 				// Nothing selected copies nothing: the clipboard keeps what it held.
@@ -781,9 +810,41 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 				source: inAnswer ? "answer" : "statement",
 				length,
 				blocked,
+				...(internal ? { internal } : {}),
 			});
 		} catch {
 			// The rules and the record must never hold up an answer.
+		}
+	}
+
+	/// Remembers the text copied, cut or dragged out of an answer of the question `slug`, and records a copy or a cut for the telemetry; never throws.
+	///
+	/// Runs once the answer's own control handled the event: a code editor writes its text to the event, a text box leaves it to the browser and keeps the selection.
+	/// A copy from an answer is never blocked: `blockCopy` is about the statement.
+	function onCopied(
+		slug: string,
+		kind: CopyKind,
+		event: ClipboardEvent | DragEvent,
+	): void {
+		try {
+			const target = event.target instanceof Element ? event.target : null;
+			const control = target?.closest(ANSWER_CONTROLS);
+			if (!control) return;
+			const data =
+				"clipboardData" in event ? event.clipboardData : event.dataTransfer;
+			const text = data?.getData("text/plain") || selectedIn(control);
+			if (text === "") return;
+			internalCopies.remember(text);
+			if (kind === "dragstart") return;
+			history?.recordClipboard("copy", {
+				question: slug,
+				source: "answer",
+				length: text.length,
+				blocked: false,
+				internal: true,
+			});
+		} catch {
+			// The record must never hold up an answer.
 		}
 	}
 
@@ -1503,6 +1564,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 									onClipboard={(kind, event) =>
 										onClipboard(entry.slug, kind, event)
 									}
+									onCopied={(kind, event) => onCopied(entry.slug, kind, event)}
 								>
 									<AnswerField
 										question={entry.question}

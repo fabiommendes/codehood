@@ -113,6 +113,7 @@ export class AttemptEventCollector {
 			source: data.source,
 			length: data.length,
 			blocked: data.blocked,
+			...(data.internal ? { internal: true } : {}),
 		});
 	}
 

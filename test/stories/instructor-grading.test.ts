@@ -2249,6 +2249,18 @@ test("instructor: find answers that came from a copied question", async ({
 				12_000,
 				{ question: "q-sky", source: "answer", length: 41, blocked: true },
 			],
+			// Text she had copied from one of her own answers.
+			[
+				"paste",
+				15_000,
+				{
+					question: "q-sky",
+					source: "answer",
+					length: 12,
+					blocked: false,
+					internal: true,
+				},
+			],
 		],
 	});
 	// Pat pasted the copied text with both warnings and no marker of her own.
@@ -2309,12 +2321,12 @@ test("instructor: find answers that came from a copied question", async ({
 		).toHaveCount(0);
 	});
 
-	await test.step("under the question the copies and pastes of the student are listed with their length and whether they were blocked", async () => {
+	await test.step("under the question the copies and pastes of the student are listed with their length, whether they were blocked and whether the text came from her answers", async () => {
 		const events = question("Sky question")
 			.getByRole("list", { name: "Copies and pastes" })
 			.getByTestId("clipboard-event");
 
-		await expect(events).toHaveCount(3);
+		await expect(events).toHaveCount(4);
 		await expect(events.nth(0)).toHaveAttribute("data-kind", "copy");
 		await expect(events.nth(0)).toHaveAttribute("data-length", "21");
 		await expect(events.nth(0)).toHaveAttribute("data-blocked", "false");
@@ -2322,9 +2334,15 @@ test("instructor: find answers that came from a copied question", async ({
 		await expect(events.nth(1)).toHaveAttribute("data-length", "320");
 		await expect(events.nth(2)).toHaveAttribute("data-kind", "paste");
 		await expect(events.nth(2)).toHaveAttribute("data-blocked", "true");
+		await expect(events.nth(2)).toHaveAttribute("data-internal", "false");
+		await expect(events.nth(3)).toHaveAttribute("data-internal", "true");
+		await expect(events.nth(3)).toContainText("between answers");
 		await expect(
 			question("Sky question").getByTestId("clipboard-counts"),
-		).toHaveText("Copies: 1 · Pastes: 2");
+		).toHaveText("Copies: 1 · Pastes: 3");
+		await expect(
+			question("Sky question").getByTestId("clipboard-internal"),
+		).toHaveText("Between the student's own answers: 1");
 		await expect(
 			question("Sea question").getByRole("list", { name: "Copies and pastes" }),
 		).toHaveCount(0);

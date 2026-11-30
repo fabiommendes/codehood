@@ -9,6 +9,8 @@ export interface QuestionClipboardEvent {
 	kind: "copy" | "paste";
 	length: number;
 	blocked: boolean;
+	/// Text that stayed among the answers: copied from an answer, or pasted after such a copy.
+	internal: boolean;
 	serverMs: number;
 }
 
@@ -91,6 +93,7 @@ export function attemptTelemetry(
 					kind: event.kind,
 					length: data.length ?? 0,
 					blocked: data.blocked ?? false,
+					internal: data.internal === true,
 					serverMs: event.serverMs,
 				});
 				telemetry.clipboard.set(question, list);
@@ -108,6 +111,8 @@ export function attemptTelemetry(
 export interface ClipboardSummary {
 	copies: number;
 	pastes: number;
+	/// Copies and pastes of text that stayed among the answers, counted in `copies` and `pastes` too.
+	internal: number;
 	shown: readonly QuestionClipboardEvent[];
 	/// Events left out of `shown`.
 	more: number;
@@ -122,6 +127,7 @@ export function clipboardSummary(
 	return {
 		copies,
 		pastes: events.length - copies,
+		internal: events.filter((event) => event.internal).length,
 		shown: events.slice(0, limit),
 		more: Math.max(0, events.length - limit),
 	};

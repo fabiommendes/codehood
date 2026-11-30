@@ -27,15 +27,17 @@ const kindLabels = {
   events.length > 0 && (
     <div class="text-sm">
       <p data-testid="clipboard-counts">{m.grades_clipboard_counts({ copies: summary.copies, pastes: summary.pastes })}</p>
+      {summary.internal > 0 && <p class="text-muted" data-testid="clipboard-internal">{m.grades_clipboard_internal_counts({ count: summary.internal })}</p>}
       <ul class="list-disc pl-5" aria-label={m.grades_clipboard_title()}>
         {summary.shown.map((event) => (
-          <li data-testid="clipboard-event" data-kind={event.kind} data-length={event.length} data-blocked={String(event.blocked)}>
+          <li data-testid="clipboard-event" data-kind={event.kind} data-length={event.length} data-blocked={String(event.blocked)} data-internal={String(event.internal)}>
             {m.grades_clipboard_item({
               kind: kindLabels[event.kind],
               length: event.length,
               when: formatDateTime(new Date(event.serverMs), { year: "numeric" }),
             })}
             {event.blocked && <span class="badge badge-warning badge-sm ml-2">{m.grades_clipboard_blocked()}</span>}
+            {event.internal && <span class="badge badge-ghost badge-sm ml-2">{m.grades_clipboard_internal()}</span>}
           </li>
         ))}
       </ul>

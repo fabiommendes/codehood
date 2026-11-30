@@ -110,9 +110,50 @@ export async function pasteInto(page: Page, field: Locator): Promise<void> {
 	await page.keyboard.press("ControlOrMeta+v");
 }
 
-/// Drops `text` on `field` the way a drag from another window does, with no clipboard involved.
-export async function dropInto(field: Locator, text: string): Promise<void> {
-	await field.evaluate((node, value) => {
+/**
+ * Starts a drag of the text selected in `field`, the way the browser does when the student drags a selection.
+ *
+ * Selects `start` to `end` of a text box, or everything inside any other element, and returns the dragged text.
+ * The browser fills the drag with the selection, which the page reads while the event bubbles.
+ */
+export async function dragFrom(
+	field: Locator,
+	start = 0,
+	end?: number,
+): Promise<string> {
+	return field.evaluate(
+		(node, [from, to]) => {
+			let text: string;
+			if (node instanceof HTMLTextAreaElement) {
+				node.focus();
+				node.setSelectionRange(from, to ?? node.value.length);
+				text = node.value.slice(from, to ?? node.value.length);
+			} else {
+				const range = document.createRange();
+				range.selectNodeContents(node);
+				const selection = window.getSelection();
+				selection?.removeAllRanges();
+				selection?.addRange(range);
+				text = selection?.toString() ?? "";
+			}
+			const data = new DataTransfer();
+			data.setData("text/plain", text);
+			node.dispatchEvent(
+				new DragEvent("dragstart", {
+					bubbles: true,
+					cancelable: true,
+					dataTransfer: data,
+				}),
+			);
+			return text;
+		},
+		[start, end] as const,
+	);
+}
+
+/// Drops `text` on `field` the way a drag from another window does, with no clipboard involved; true when the page cancelled the drop.
+export async function dropInto(field: Locator, text: string): Promise<boolean> {
+	return field.evaluate((node, value) => {
 		const data = new DataTransfer();
 		data.setData("text/plain", value);
 		const box = node.getBoundingClientRect();
@@ -123,9 +164,13 @@ export async function dropInto(field: Locator, text: string): Promise<void> {
 			clientX: box.left + 4,
 			clientY: box.top + 4,
 		};
+		let prevented = false;
 		for (const type of ["dragenter", "dragover", "drop"]) {
-			node.dispatchEvent(new DragEvent(type, init));
+			const event = new DragEvent(type, init);
+			node.dispatchEvent(event);
+			if (type === "drop") prevented = event.defaultPrevented;
 		}
+		return prevented;
 	}, text);
 }
 

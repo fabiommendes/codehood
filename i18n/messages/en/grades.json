@@ -519,6 +519,8 @@
 	"grades_clipboard_blocked": "blocked",
 	"grades_clipboard_counts": "Copies: {copies} · Pastes: {pastes}",
 	"grades_clipboard_more": "and {count} more",
+	"grades_clipboard_internal": "between answers",
+	"grades_clipboard_internal_counts": "Between the student's own answers: {count}",
 	"grades_telemetry_title": "Telemetry",
 	"grades_telemetry_off": "Telemetry not collected",
 	"grades_telemetry_hidden": "Time with the page hidden",

@@ -316,6 +316,21 @@ instructor released from the paste block pastes normally, and the top of their
 exam warns only about copying.
 
 
+### Move my own text between the answers of an exam that blocks copying and pasting
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>
+
+Student answering an exam that blocks copying and pasting cuts a paragraph from
+one answer and pastes it back, then pastes it into another answer, and nothing
+is refused: the page remembers what they copied from their own answers and lets
+that text back in. Copying from the code editor and pasting into it works the
+same way, and so does dragging a selection from one answer to another. Text
+from another window, or from the statement, is still refused with the notice.
+The instructor's list of copies and pastes marks the ones between the student's
+own answers, so they do not read as text brought in from outside.
+
+
 ### Copy a question from an exam
 
     status: todo

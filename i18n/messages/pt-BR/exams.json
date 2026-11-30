@@ -394,6 +394,7 @@
 	"exams_replay_event_copy": "Cópia de {length} caracteres",
 	"exams_replay_event_paste": "Colagem de {length} caracteres",
 	"exams_replay_event_blocked": "bloqueada",
+	"exams_replay_event_internal": "entre respostas",
 	"exams_replay_stats": "Estatísticas",
 	"exams_replay_skew": "Relógio do aluno",
 	"exams_replay_skew_ahead": "{duration} adiantado",

@@ -1210,6 +1210,7 @@ function EventLine(props: { event: ReplayEvent }): JSX.Element {
 		<span class="text-muted">
 			{label}
 			{event.blocked ? ` (${m.exams_replay_event_blocked()})` : ""}
+			{event.internal ? ` (${m.exams_replay_event_internal()})` : ""}
 		</span>
 	);
 }

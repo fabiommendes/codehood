@@ -7,6 +7,7 @@ import {
 	capitalChoice,
 	capitalShortAnswer,
 	capitalShortAnswerManual,
+	essay,
 	sumCode,
 } from "@/mdq/fixtures";
 import { courseHref } from "@/urls";
@@ -14,6 +15,7 @@ import { expect, type Page, test } from "../fixtures";
 import {
 	clipboardText,
 	copyFrom,
+	dragFrom,
 	dropInto,
 	fillClipboard,
 	injected,
@@ -1792,6 +1794,178 @@ test("student: answer an exam that blocks copying and pasting", async ({
 		await copyFrom(page, statement);
 		await expect(page.getByText(TEXT.toastCopy, { exact: true })).toBeVisible();
 		await expect.poll(() => clipboardText(page)).toBe(startWarning());
+	});
+});
+
+test("student: move my own text between the answers of an exam that blocks copying and pasting", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const student = await seedUser({ role: "STUDENT", username: "mover" });
+	const course = await persistedCourseFactory.create();
+	await db.enrollment.create(
+		{ course: course.id, username: student.username },
+		FULL_ACCESS,
+	);
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: course.instructor.username,
+		edition: course.edition.slug,
+	});
+	const stem = "Describe the water cycle.";
+	for (const [slug, question] of [
+		["cycle", essay({ id: "cycle", stem, content: "plain" })],
+		[
+			"rain",
+			essay({
+				id: "rain",
+				stem: "Where does rain come from?",
+				content: "plain",
+			}),
+		],
+		["sum", sumCode],
+	] as const) {
+		await db.question.create(
+			{ course: course.id, slug, status: "PUBLISHED", version: "1", question },
+			FULL_ACCESS,
+		);
+	}
+	const exam = await persistedExamFactory.create({
+		course: course.id,
+		slug: "moving-quiz",
+		title: "Moving quiz",
+		type: "QUIZ",
+		status: "ONGOING",
+		blockCopy: true,
+		blockPaste: true,
+		questions: [{ slug: "cycle" }, { slug: "rain" }, { slug: "sum" }],
+	});
+	const first = page
+		.getByRole("region", { name: "Question 1" })
+		.getByRole("textbox");
+	const second = page
+		.getByRole("region", { name: "Question 2" })
+		.getByRole("textbox");
+	const editor = page
+		.getByRole("region", { name: "Question 3" })
+		.locator(".cm-content");
+	const statement = page.getByText(stem, { exact: true });
+	const toastPaste = page.getByText(TEXT.toastPaste, { exact: true });
+	const saved = (question: string) =>
+		savedAnswer(course.id, exam.slug, student.username, question);
+	const written = "Water evaporates.\nIt falls as rain.";
+
+	await logInAs(page, student);
+	await page.goto(`${href}/exams/${exam.slug}`);
+	await page.getByRole("button", { name: /^Start/ }).click();
+	await expect(page.getByText(TEXT.noticeBoth, { exact: true })).toBeVisible();
+
+	await test.step("text cut from an answer pastes back into it and into another answer, with no notice", async () => {
+		await first.fill(written);
+		await first.focus();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.press("ControlOrMeta+x");
+		await expect(first).toHaveValue("");
+
+		await pasteInto(page, first);
+		await expect(first).toHaveValue(written);
+		await pasteInto(page, second);
+		await expect(second).toHaveValue(written);
+
+		await expect(toastPaste).toHaveCount(0);
+		await expect.poll(() => saved("cycle")).toBe(written);
+		await expect.poll(() => saved("rain")).toBe(written);
+	});
+
+	await test.step("the code editor takes typing", async () => {
+		await editor.click();
+		await page.keyboard.press("ControlOrMeta+End");
+		await page.keyboard.type("# typed by hand");
+		await page.keyboard.press("Escape");
+
+		await expect(editor).toContainText("# typed by hand");
+	});
+
+	await test.step("code copied from the editor pastes back into it", async () => {
+		await editor.click();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.press("ControlOrMeta+c");
+		await page.keyboard.press("ControlOrMeta+End");
+		await page.keyboard.press("Enter");
+		await page.keyboard.press("ControlOrMeta+v");
+
+		await expect(
+			editor.locator(".cm-line", { hasText: "def add(a, b):" }),
+		).toHaveCount(2);
+		await expect(toastPaste).toHaveCount(0);
+	});
+
+	await test.step("text from outside the answers is still refused: another window, or a copy of the statement", async () => {
+		await fillClipboard(page, "text from another window");
+		await pasteInto(page, second);
+		await expect(toastPaste).toBeVisible();
+		await expect(second).toHaveValue(written);
+
+		await copyFrom(page, statement);
+		await expect(page.getByText(TEXT.toastCopy, { exact: true })).toBeVisible();
+		await pasteInto(page, first);
+		await expect(toastPaste).toBeVisible();
+		await expect(first).toHaveValue(written);
+	});
+
+	await test.step("text dragged out of an answer drops into an answer; text dragged from the statement does not", async () => {
+		await expect(toastPaste).toHaveCount(0, { timeout: 10_000 });
+		const dragged = await dragFrom(first, 0, "Water evaporates.".length);
+		expect(await dropInto(second, dragged)).toBe(false);
+		await expect(toastPaste).toHaveCount(0);
+
+		const fromStatement = await dragFrom(statement);
+		expect(await dropInto(second, fromStatement)).toBe(true);
+		await expect(toastPaste).toBeVisible();
+	});
+
+	await test.step("the telemetry tells the pastes between answers from the refused ones", async () => {
+		await page.getByRole("button", { name: "Submit quiz" }).click();
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: /submit|confirm/i })
+			.click();
+		await expect(page.getByText("Submitted").first()).toBeVisible();
+
+		const clipboardEvents = async () =>
+			(await prisma.attemptEventBatch.findMany())
+				.flatMap((batch) => batch.events as unknown[][])
+				.filter(([kind]) => kind === "copy" || kind === "paste")
+				.map(([kind, , data]) => ({ kind, ...(data as object) }));
+		await expect.poll(clipboardEvents).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: "copy",
+					question: "sum",
+					source: "answer",
+					internal: true,
+					blocked: false,
+				}),
+				expect.objectContaining({
+					kind: "paste",
+					question: "sum",
+					internal: true,
+					blocked: false,
+				}),
+				expect.objectContaining({
+					kind: "paste",
+					question: "rain",
+					internal: true,
+					blocked: false,
+				}),
+			]),
+		);
+		const refused = (await clipboardEvents()).filter(
+			(event) => event.kind === "paste" && "blocked" in event && event.blocked,
+		);
+		expect(refused.length).toBeGreaterThanOrEqual(3);
+		for (const event of refused) expect(event).not.toHaveProperty("internal");
 	});
 });
 

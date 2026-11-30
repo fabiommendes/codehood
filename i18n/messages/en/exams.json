@@ -394,6 +394,7 @@
 	"exams_replay_event_copy": "Copy of {length} characters",
 	"exams_replay_event_paste": "Paste of {length} characters",
 	"exams_replay_event_blocked": "blocked",
+	"exams_replay_event_internal": "between answers",
 	"exams_replay_stats": "Statistics",
 	"exams_replay_skew": "Student's clock",
 	"exams_replay_skew_ahead": "{duration} ahead",

@@ -110,12 +110,17 @@ const events: ReplayEvent[] = (eventsRead?.events ?? [])
 		return data?.question === questionSlug;
 	})
 	.map((event) => {
-		const data = event.data as { length?: number; blocked?: boolean } | null;
+		const data = event.data as {
+			length?: number;
+			blocked?: boolean;
+			internal?: boolean;
+		} | null;
 		return {
 			kind: event.kind,
 			serverMs: event.serverMs,
 			length: typeof data?.length === "number" ? data.length : null,
 			blocked: data?.blocked === true,
+			internal: data?.internal === true,
 		};
 	});
 const label = `${m.exams_attempt_question_short({ number: position + 1 })} ${title}`;

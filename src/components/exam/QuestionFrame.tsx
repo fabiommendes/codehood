@@ -9,6 +9,9 @@ export const QUESTION_SCROLL_MARGIN = "scroll-mt-48";
 /// What reaches a question through the clipboard or a drag: a drop brings text in like a paste.
 export type ClipboardKind = "copy" | "paste" | "drop";
 
+/// What takes text out of a question: a copy, a cut, or the start of a drag.
+export type CopyKind = "copy" | "cut" | "dragstart";
+
 /// Selects the frame of every question on the page.
 export const QUESTION_FRAME_SELECTOR = "section[id^='question-']";
 
@@ -35,6 +38,8 @@ export interface QuestionFrameProps {
 		kind: ClipboardKind,
 		event: ClipboardEvent | DragEvent,
 	) => void;
+	/// Hears every copy, cut and drag start of the question after its own controls did, with the text they put on the clipboard or the drag.
+	onCopied?: (kind: CopyKind, event: ClipboardEvent | DragEvent) => void;
 	children: JSX.Element;
 }
 
@@ -44,6 +49,7 @@ export interface QuestionFrameProps {
  */
 export function QuestionFrame(props: QuestionFrameProps): JSX.Element {
 	/// Listens while capturing, so a paste or a drop is cancelled before the editor inside reads it.
+	/// Copies are heard again while bubbling, once a code editor has written its text to the event.
 	const listenClipboard = (body: HTMLElement) => {
 		for (const kind of ["copy", "paste", "drop"] as const) {
 			body.addEventListener(
@@ -51,6 +57,11 @@ export function QuestionFrame(props: QuestionFrameProps): JSX.Element {
 				(event) =>
 					props.onClipboard?.(kind, event as ClipboardEvent | DragEvent),
 				true,
+			);
+		}
+		for (const kind of ["copy", "cut", "dragstart"] as const) {
+			body.addEventListener(kind, (event) =>
+				props.onCopied?.(kind, event as ClipboardEvent | DragEvent),
 			);
 		}
 	};

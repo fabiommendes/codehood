@@ -94,28 +94,40 @@ test("blurs, full screen entries and resizes are counted", () => {
 });
 
 test("copies and pastes are grouped by question in time order", () => {
-	const clip = (question: string, length: number, blocked: boolean) => ({
+	const clip = (
+		question: string,
+		length: number,
+		blocked: boolean,
+		internal?: boolean,
+	) => ({
 		question,
 		source: "answer",
 		length,
 		blocked,
+		...(internal === undefined ? {} : { internal }),
 	});
 	const result = attemptTelemetry(
 		[
 			at("paste", 30, clip("b", 5, true)),
 			at("copy", 10, clip("a", 21, false)),
-			at("paste", 20, clip("a", 320, false)),
+			at("paste", 20, clip("a", 320, false, true)),
 			at("copy", 40, { source: "other", length: 3, blocked: false }),
 		],
 		null,
 	);
 
 	expect(result.clipboard.get("a")).toEqual([
-		{ kind: "copy", length: 21, blocked: false, serverMs: 10 },
-		{ kind: "paste", length: 320, blocked: false, serverMs: 20 },
+		{ kind: "copy", length: 21, blocked: false, internal: false, serverMs: 10 },
+		{
+			kind: "paste",
+			length: 320,
+			blocked: false,
+			internal: true,
+			serverMs: 20,
+		},
 	]);
 	expect(result.clipboard.get("b")).toEqual([
-		{ kind: "paste", length: 5, blocked: true, serverMs: 30 },
+		{ kind: "paste", length: 5, blocked: true, internal: false, serverMs: 30 },
 	]);
 	expect(result.clipboard.size).toBe(2);
 });
@@ -177,6 +189,7 @@ test("the clipboard summary counts every event and lists only the first ones", (
 			kind: i % 5 === 0 ? "copy" : "paste",
 			length: i,
 			blocked: false,
+			internal: i % 2 === 0,
 			serverMs: i,
 		}),
 	);
@@ -185,6 +198,7 @@ test("the clipboard summary counts every event and lists only the first ones", (
 
 	expect(summary.copies).toBe(5);
 	expect(summary.pastes).toBe(20);
+	expect(summary.internal).toBe(13);
 	expect(summary.shown.map((event) => event.serverMs)).toEqual([
 		0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 	]);
@@ -193,12 +207,13 @@ test("the clipboard summary counts every event and lists only the first ones", (
 
 test("a short clipboard list is shown whole", () => {
 	const events: QuestionClipboardEvent[] = [
-		{ kind: "copy", length: 1, blocked: false, serverMs: 1 },
+		{ kind: "copy", length: 1, blocked: false, internal: false, serverMs: 1 },
 	];
 
 	expect(clipboardSummary(events)).toEqual({
 		copies: 1,
 		pastes: 0,
+		internal: 0,
 		shown: events,
 		more: 0,
 	});

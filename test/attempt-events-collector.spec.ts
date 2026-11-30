@@ -289,6 +289,41 @@ test.describe("record", () => {
 		]);
 	});
 
+	test("an internal paste keeps its flag, and a paste that is not internal carries none", () => {
+		const h = setup(1000);
+		h.collector.start();
+
+		h.collector.record("paste", {
+			question: "essay-1",
+			source: "answer",
+			length: 5,
+			blocked: false,
+			internal: true,
+		});
+		h.collector.record("paste", {
+			question: "essay-1",
+			source: "answer",
+			length: 5,
+			blocked: false,
+			internal: false,
+		});
+
+		expect(
+			collected(h)
+				.events.slice(1)
+				.map(([, , data]) => data),
+		).toEqual([
+			{
+				question: "essay-1",
+				source: "answer",
+				length: 5,
+				blocked: false,
+				internal: true,
+			},
+			{ question: "essay-1", source: "answer", length: 5, blocked: false },
+		]);
+	});
+
 	test("a copy without a question has no `question` key", () => {
 		const h = setup(1000);
 		h.collector.start();
