@@ -109,6 +109,54 @@ test("exam page: Clear empties a numeric answer at once", async ({ page }) => {
 	await expect.poll(saved).toBeNull();
 });
 
+/// The ways a pending answer leaves for the server without another keystroke.
+const departures: Record<string, (page: Page) => Promise<void>> = {
+	"the save interval runs out": (page) => page.waitForTimeout(1500),
+	"the student leaves the box": (page) => page.getByRole("textbox").blur(),
+	"the page is hidden and closed": (page) =>
+		page.evaluate(() => {
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				get: () => "hidden",
+			});
+			document.dispatchEvent(new Event("visibilitychange"));
+			window.dispatchEvent(new Event("pagehide"));
+		}),
+};
+
+for (const [departure, leave] of Object.entries(departures)) {
+	test(`exam page: a numeric box that holds no number yet keeps the saved answer when ${departure}`, async ({
+		page,
+	}) => {
+		const { saved } = await numericExam(
+			page,
+			`half-typed-${Object.keys(departures).indexOf(departure)}`,
+		);
+		const box = page.getByRole("textbox");
+		await box.fill("12");
+		await expect.poll(saved).toBe("12");
+		const sent = sentPayloads(page);
+
+		// Emptied and a minus sign, on the way to -5, in one task.
+		await box.evaluate((input: HTMLInputElement) => {
+			for (const value of ["", "-"]) {
+				input.value = value;
+				input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+			}
+		});
+		await leave(page);
+		await expect(box).toHaveValue("-");
+		expect(await saved()).toBe("12");
+
+		// Saves run in order, so a null sent before would be listed first.
+		await box.press("End");
+		await box.pressSequentially("5");
+		await box.blur();
+		await expect.poll(saved).toBe("-5");
+		expect(sent).not.toContain(null);
+	});
+}
+
 /// An open exam with the given questions, the student signed in and the attempt started.
 async function startedExam(
 	page: Page,

@@ -436,11 +436,24 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		});
 	}
 
-	function saveNow(slug: string): void {
+	/// Whether the numeric box of `slug` holds a text that is no number yet (`-`, `1e`) while its pending answer is empty: a step of the typing, which must not overwrite the answer saved.
+	function halfTyped(slug: string): boolean {
+		const index = props.questions.findIndex((it) => it.slug === slug);
+		if (props.questions[index]?.question.type !== "numeric") return false;
+		if (pending.get(slug) !== null) return false;
+		const box = document
+			.getElementById(`question-${index + 1}`)
+			?.querySelector<HTMLInputElement>(".mdq-numeric-input");
+		return !!box && box.value.trim() !== "";
+	}
+
+	/// Sends the pending answer of `slug`; a half-typed number stays pending until it is a number or empty, unless the student `cleared` it.
+	function saveNow(slug: string, cleared = false): void {
 		schedule.cancel(slug);
 
 		const payload = pending.get(slug);
 		if (payload === undefined) return;
+		if (!cleared && halfTyped(slug)) return;
 		pending.delete(slug);
 		const send = ++sends;
 		dispatched.set(slug, send);
@@ -509,11 +522,11 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 		});
 	}
 
-	/// Sends everything still pending; resolves to whether every answer is saved.
+	/// Sends everything still pending; resolves to whether every answer is saved, a half-typed number counting as its saved answer.
 	async function flush(): Promise<boolean> {
 		for (const slug of [...pending.keys()]) saveNow(slug);
 		await queue;
-		return pending.size === 0;
+		return [...pending.keys()].every(halfTyped);
 	}
 
 	/// Sends what is pending, and again every second while the server may still accept it after `limit`; resolves to whether every answer is saved.
@@ -1427,7 +1440,7 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 												return;
 											}
 											change(entry.slug, entry.question.type, null);
-											saveNow(entry.slug);
+											saveNow(entry.slug, true);
 										}}
 									>
 										<svg
