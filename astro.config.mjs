@@ -90,7 +90,12 @@ export default defineConfig({
 		// Vite re-optimizes and the page's stale request fails with 504
 		// ("Outdated Optimize Dep"), which the runner shows as a load failure.
 		// The exam page's edit history session is loaded the same way and
-		// brings zod with it.
+		// brings zod with it. The language editors and Shiki grammars of the
+		// runner plugins, the statement renderer of `mdq` and the actions
+		// client are also first met after startup; a re-optimization then
+		// breaks every page already open ("Failed to fetch dynamically
+		// imported module"). `mdq > x` names a dependency of the linked `mdq`,
+		// which resolves from its own node_modules.
 		optimizeDeps: {
 			include: [
 				"@xterm/xterm",
@@ -101,9 +106,29 @@ export default defineConfig({
 				"@codemirror/commands",
 				"@codemirror/language",
 				"@codemirror/lint",
+				"@codemirror/autocomplete",
+				"@codemirror/search",
+				"@codemirror/lang-javascript",
+				"@codemirror/lang-python",
+				"@codemirror/legacy-modes/mode/elm",
+				"@codemirror/legacy-modes/mode/lua",
+				"@codemirror/legacy-modes/mode/scheme",
 				"@replit/codemirror-vscode-keymap",
 				"shiki/core",
 				"shiki/engine/javascript",
+				"shiki/langs/elm.mjs",
+				"shiki/langs/javascript.mjs",
+				"shiki/langs/lua.mjs",
+				"shiki/langs/prolog.mjs",
+				"shiki/langs/python.mjs",
+				"shiki/langs/scheme.mjs",
+				"shiki/langs/typescript.mjs",
+				"astro/actions/runtime/entrypoints/client.js",
+				"mdq > @noble/hashes/sha2.js",
+				"mdq > @noble/hashes/utils.js",
+				"mdq > fraction.js",
+				"mdq > markdown-it",
+				"mdq > yaml",
 				"zod",
 				"zod/v4/core",
 			],
