@@ -221,6 +221,7 @@ export function lastWindowEnd(schedule: ExamSchedule): Date | null {
 		if (exception.dropped) continue;
 		const end = windowEnd(personalTiming(base, exception));
 		if (!last || !end) return null;
+		// Stryker disable next-line EqualityOperator: on a tie `last` and `end` are the same instant, so either one is the answer.
 		if (end > last) last = end;
 	}
 	return last;
@@ -353,6 +354,7 @@ function submittedState(
 export function resultsReleased(
 	exam: BaseTiming,
 	now: Date,
+	// Stryker disable next-line ArrayDeclaration: only a QUIZ reads the exceptions, after checking its own phase is closed; an exception with no field leaves that phase as it is, so a default holding one changes nothing.
 	exceptions: readonly ExceptionTiming[] = [],
 ): boolean {
 	switch (exam.type) {
@@ -450,6 +452,7 @@ export function gradeReleaseBlocker(
 	exam: BaseTiming,
 	results: readonly Pick<ExamResult, "pending">[],
 	now: Date,
+	// Stryker disable next-line ArrayDeclaration: the exceptions are read only once the exam's own phase is closed; an exception with no field leaves that phase as it is, so a default holding one changes nothing.
 	exceptions: readonly ExceptionTiming[] = [],
 ): GradeReleaseBlocker | null {
 	if (exam.type !== "EXAM") return "not-an-exam";

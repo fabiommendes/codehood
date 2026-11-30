@@ -32,5 +32,5 @@
 		}
 	},
 	"include": [".astro/types.d.ts", "**/*"],
-	"exclude": ["dist", "tmp", "src/runner/plugins/elm/packages"]
+	"exclude": ["dist", "tmp", ".stryker-tmp", "src/runner/plugins/elm/packages"]
 }

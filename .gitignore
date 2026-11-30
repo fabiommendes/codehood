@@ -80,3 +80,7 @@ elm-stuff/
 r2.toml
 .serena/
 skills-lock.json
+
+# Mutation testing (pnpm run test:mutation): reports and Stryker's sandboxes
+/reports/
+.stryker-tmp/

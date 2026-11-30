@@ -164,6 +164,7 @@ run `pnpm run typecheck` yourself rather than trusting a green Biome run.
 | `pnpm run test`     | Run both scopes, `unit` first                 |
 | `pnpm run test:perf`| Run `e2e` on the seeded and on a full database, compare the routes |
 | `pnpm run test:tour`| Screenshot every screen as each role, check no route or component is left out |
+| `pnpm run test:mutation`| Mutation testing (StrykerJS) of the exam and auth core, hours long, weekly in CI. Report in `reports/mutation/`. See `stryker.config.mjs` |
 | `pnpm run lint`     | Run linter, typecheck, and story coverage     |
 | `pnpm run manage`   | Run management CLI commands                   |
 | `pnpm run db:seed`  | Seed the dev database                         |

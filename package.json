@@ -44,6 +44,7 @@
 		"test:runner": "playwright test -c packages/runner/playwright.config.ts",
 		"test:plugins": "playwright test -c src/runner/plugins/playwright.config.ts",
 		"test:scheme": "pnpm --filter @codehood/runner-scheme test",
+		"test:mutation": "stryker run",
 		"test-ui": "tsx test/run.ts --ui",
 		"load": "ENVIRONMENT=prod tsx test/load/run.ts",
 		"ui-report": "playwright show-report",

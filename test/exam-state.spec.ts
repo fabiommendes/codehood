@@ -8,6 +8,7 @@ import {
 	attemptDeadline,
 	attemptOf,
 	attemptState,
+	canReopenAttempt,
 	type ExamPhase,
 	type ExamTiming,
 	type ExceptionTiming,
@@ -16,9 +17,11 @@ import {
 	examSchedule,
 	gradeReleaseBlocker,
 	hiddenFromStudents,
+	isEmptyAttempt,
 	isFinished,
 	lastWindowEnd,
 	personalTiming,
+	previewTiming,
 	released,
 	releaseMoment,
 	resultsReleased,
@@ -574,6 +577,15 @@ test("releaseMoment: an EXAM releases at gradesReleasedAt once reached", () => {
 	expect(releaseMoment(sched(exam), at(400))).toEqual(at(300));
 });
 
+test("releaseMoment: a QUIZ completed by hand releases at its window end when now is exactly that end", () => {
+	// Completed by hand, so released at once; the window ends at 10:00 + 120.
+	const quiz = timed({ type: "QUIZ", status: "COMPLETED" });
+	expect(releaseMoment(sched(quiz), at(120))).toEqual(at(120));
+	expect(
+		releaseMoment(sched(quiz), new Date(at(120).getTime() - 1)),
+	).toBeNull();
+});
+
 test("releaseMoment: a PRACTICE exam is released with no known moment", () => {
 	expect(releaseMoment(sched(timed({ type: "PRACTICE" })), at(30))).toBeNull();
 });
@@ -683,6 +695,20 @@ test("personalTiming: the student's extra time adds to the exam's own", () => {
 test("personalTiming: extra time adds to an exam that has none of its own", () => {
 	const own = personalTiming(timed({ extraTime: null }), extra(45));
 	expect(windowEnd(own)).toEqual(at(135));
+});
+
+test("personalTiming: no extra time on either side stays null, not a zero duration", () => {
+	const own = personalTiming(timed({ extraTime: null }), {
+		extraTime: null,
+		scheduledAt: at(2000),
+	});
+	expect(own.extraTime).toBeNull();
+	expect(
+		personalTiming(timed({ extraTime: { minutes: 0 } }), {
+			extraTime: { minutes: 0 },
+			scheduledAt: null,
+		}).extraTime,
+	).toBeNull();
 });
 
 test("personalTiming: extra time moves the deadline of a scheduled exam", () => {
@@ -1305,4 +1331,42 @@ test("B4: a practice exam and an ongoing exam have open attachments", () => {
 	expect(
 		examState.attachmentsOpen(untimed({ status: "ONGOING" }), null, at(600)),
 	).toBe(true);
+});
+
+// ---------------------------------------------------------------------------
+// previewTiming, canReopenAttempt, isEmptyAttempt
+// ---------------------------------------------------------------------------
+
+test("previewTiming: the simulation runs as ONGOING with no date, whatever the exam's status", () => {
+	for (const status of [
+		"DRAFT",
+		"SCHEDULED",
+		"COMPLETED",
+		"ARCHIVED",
+	] as const) {
+		const preview = previewTiming(timed({ status }));
+		expect(preview.status).toBe("ONGOING");
+		expect(preview.scheduledAt).toBeNull();
+	}
+});
+
+test("canReopenAttempt: allowed exactly at the attempt's deadline, refused 1 ms after", () => {
+	// Unscheduled and ONGOING, so the exam stays open; the attempt started at
+	// 10:15 and has 90 + 30 minutes, so its deadline is 10:00 + 135.
+	const exam = timed({ status: "ONGOING", scheduledAt: null });
+	const started = attempt({ createdAt: at(15), acceptingSubmissions: false });
+	expect(canReopenAttempt(exam, null, started, at(135))).toBe(true);
+	expect(canReopenAttempt(exam, null, started, justAfter(at(135)))).toBe(false);
+});
+
+test("isEmptyAttempt: an attempt the instructor created with no submissions listed is empty", () => {
+	expect(isEmptyAttempt({ createdBy: "teacher" })).toBe(true);
+	expect(isEmptyAttempt({ createdBy: "teacher", submissions: [] })).toBe(true);
+	expect(
+		isEmptyAttempt({
+			createdBy: "teacher",
+			submissions: [{ createdBy: null }],
+		}),
+	).toBe(false);
+	expect(isEmptyAttempt({ createdBy: null })).toBe(false);
 });

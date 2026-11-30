@@ -1,0 +1,204 @@
+name: Mutation
+
+# Mutation testing (StrykerJS) is too slow for every push: it runs the unit
+# specs once per mutant, about a minute each. Weekly, and by hand. The files
+# are split into shards that run side by side (scripts/mutation/shards.ts),
+# and their reports are merged into one. See stryker.config.mjs.
+on:
+  schedule:
+    # Sundays, 23:00 UTC.
+    - cron: "0 23 * * 0"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignore the previous results and test every mutant again"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+# `ENVIRONMENT` has no default and a fresh checkout has no `.env`, so the
+# seed, the generators and the build would all refuse to run without it.
+env:
+  ENVIRONMENT: dev
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Only tsx is needed to read the configuration and the files.
+      - name: Split the mutated files into shards
+        id: shards
+        run: echo "shards=$(npx --yes tsx@4 scripts/mutation/shards.ts)" >> "$GITHUB_OUTPUT"
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.shards) }}
+    # `mdq` is linked from `../mdq/mdq-js`, so the two repositories are
+    # checked out side by side.
+    defaults:
+      run:
+        working-directory: codehood
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: codehood
+
+      # `tools/config/mdq-ref` pins the mdq commit codehood is built and tested against.
+      - name: Read the pinned mdq commit
+        id: mdq-ref
+        run: echo "sha=$(tr -d '[:space:]' < '${{ github.workspace }}/codehood/tools/config/mdq-ref')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: fabiommendes/mdq-spec
+          ref: ${{ steps.mdq-ref.outputs.sha }}
+          path: mdq
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            codehood/pnpm-lock.yaml
+            mdq/mdq-js/pnpm-lock.yaml
+
+      - name: Build mdq
+        working-directory: mdq/mdq-js
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the mdq checkout against tools/config/mdq-ref
+        run: pnpm exec tsx scripts/check-siblings.ts --ci
+
+      # Same as the `test` job of ci.yml, should a unit spec open a browser.
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Generate Prisma client
+        run: pnpm exec prisma generate
+
+      # `src/generated/` is gitignored, and the seed imports from it.
+      - name: Generate sources
+        run: pnpm run generate
+
+      - name: Generate Astro files
+        run: pnpm run astro sync
+
+      # The merged report of the last run: results of mutants whose code did
+      # not change are reused. Every shard reads all of it and reruns its own.
+      - name: Restore the previous results
+        uses: actions/cache/restore@v4
+        with:
+          path: codehood/reports/mutation/stryker-incremental.json
+          key: mutation-incremental-${{ github.run_id }}
+          restore-keys: mutation-incremental-
+
+      # The command runner cannot tell when only a spec changed, so a reused
+      # survivor could hide a test that now kills it. The first run of each
+      # month starts over.
+      - name: Choose a full or an incremental run
+        id: mode
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE" = "true" ] || [ "$(date -u +%-d)" -le 7 ]; then
+            echo "args=--force" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Stryker
+        env:
+          MUTATE: ${{ matrix.mutate }}
+        run: |
+          mkdir -p reports/mutation
+          jq -n --arg mutate "$MUTATE" '{mutate: $mutate}' > reports/mutation/shard.json
+          pnpm run test:mutation --mutate "$MUTATE" ${{ steps.mode.outputs.args }}
+
+      - name: Upload the shard report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-shard-${{ matrix.shard }}
+          path: |
+            codehood/reports/mutation/shard.json
+            codehood/reports/mutation/mutation.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  report:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # The same directory as the shards: a cache entry is only found under the
+    # path it was saved with.
+    defaults:
+      run:
+        working-directory: codehood
+    env:
+      # merge.ts builds the HTML page from the bundle Stryker's own reporter
+      # uses, installed outside the project (it needs no other dependency).
+      NODE_PATH: ${{ runner.temp }}/mutation-tools/node_modules
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: codehood
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Stryker and tsx
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mutation-tools" --ignore-scripts --no-audit --no-fund \
+            "@stryker-mutator/core@$(jq -r '.devDependencies["@stryker-mutator/core"]' package.json)" tsx@4
+          echo "$RUNNER_TEMP/mutation-tools/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-shard-*
+          path: codehood/shards
+
+      - name: Merge the shard reports
+        run: tsx scripts/mutation/merge.ts shards reports/mutation
+
+      - name: Write the job summary
+        run: tsx scripts/mutation/summary.ts reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results for the next run
+        run: cp reports/mutation/mutation.json reports/mutation/stryker-incremental.json
+
+      - name: Save the results for the next run
+        uses: actions/cache/save@v4
+        with:
+          path: codehood/reports/mutation/stryker-incremental.json
+          key: mutation-incremental-${{ github.run_id }}
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: codehood/reports/mutation/
+          retention-days: 90
