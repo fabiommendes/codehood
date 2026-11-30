@@ -3,6 +3,7 @@ import { z } from "astro/zod";
 import { FULL_ACCESS } from "@/auth/actor";
 import { requireUser } from "@/auth/require-user";
 import { FieldError } from "@/core/error";
+import { instructorStatisticsInput } from "@/core/schemas/course";
 import { enrollmentAdd, enrollmentDrop } from "@/core/schemas/enrollment";
 import {
 	passphraseGenerate,
@@ -153,6 +154,26 @@ export const course = {
 				{ actor },
 			);
 			return { value: passphrase.value, expiresAt: passphrase.expiresAt };
+		}),
+	}),
+
+	/**
+	 * What the instructor's home counts in the courses the caller teaches: the
+	 * ones named, or all of them. Action-only on purpose: the home page calls
+	 * `db.course.instructorStatistics` on the server, and no REST route or CLI
+	 * needs these counts, so the service op is registered nowhere in
+	 * `src/api/`.
+	 */
+	instructorStatistics: defineAction({
+		input: instructorStatisticsInput,
+		handler: withServiceErrors(async (input, context) => {
+			const actor = requireUser(context);
+			return db.course.instructorStatistics(
+				input.courses === undefined
+					? {}
+					: { courses: input.courses.map((ref) => parseCourseParams(ref)) },
+				{ actor },
+			);
 		}),
 	}),
 };
