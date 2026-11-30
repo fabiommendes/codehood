@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { isScalar, parseDocument, visit } from "yaml";
 import { buildOpenApiDocument } from "@/api/registry/openapi-document";
 import { expect, test } from "./fixtures";
 
@@ -42,25 +43,53 @@ function operations(): Operation[] {
 	return found;
 }
 
-/// The method and path of every request in the collection, read from its `http` block.
-function requests(
-	dir = COLLECTION,
-): { file: string; method: string; path: string }[] {
+/// Every `.yml` file of the collection, by its path relative to it.
+function collectionFiles(dir = COLLECTION): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) return requests(full);
-		if (!entry.name.endsWith(".yml")) return [];
-		const text = readFileSync(full, "utf8");
-		const method = /^\s+method:\s*(\S+)/m.exec(text)?.[1];
-		const url = /^\s+url:\s*(\S+)/m.exec(text)?.[1];
-		if (!method || !url) return [];
+		if (entry.isDirectory()) return collectionFiles(full);
+		return entry.name.endsWith(".yml") ? [path.relative(COLLECTION, full)] : [];
+	});
+}
+
+/// The method and path of every request in the collection, read from its parsed `http` block.
+function requests(): { file: string; method: string; path: string }[] {
+	return collectionFiles().flatMap((file) => {
+		const parsed = parseDocument(
+			readFileSync(path.join(COLLECTION, file), "utf8"),
+		).toJS() as { http?: { method?: unknown; url?: unknown } } | null;
+		const method = parsed?.http?.method;
+		const url = parsed?.http?.url;
+		if (typeof method !== "string" || typeof url !== "string") return [];
 		const route = url
 			.replace(/^https?:\/\/[^/]+/, "")
 			.replace(/\?.*$/, "")
 			.replace(/(.)\/$/, "$1");
-		return [{ file: path.relative(COLLECTION, full), method, path: route }];
+		return [{ file, method, path: route }];
 	});
 }
+
+/// The problems of one collection file as YAML: parse errors, and a key that is itself a map, which an unquoted `{{variable}}` value becomes.
+function yamlProblems(file: string): string[] {
+	const document = parseDocument(
+		readFileSync(path.join(COLLECTION, file), "utf8"),
+	);
+	const problems = document.errors.map((error) => `${file}: ${error.message}`);
+	visit(document, {
+		Pair(_, pair) {
+			if (pair.key !== null && !isScalar(pair.key)) {
+				problems.push(
+					`${file}: ${String(pair.key)} is a map, not text; quote a value that starts with {{`,
+				);
+			}
+		},
+	});
+	return problems;
+}
+
+test("every file of test/bruno is YAML whose {{variables}} stay text", () => {
+	expect(collectionFiles().flatMap(yamlProblems)).toEqual([]);
+});
 
 test("every REST operation has at least one request in test/bruno", () => {
 	const ops = operations();

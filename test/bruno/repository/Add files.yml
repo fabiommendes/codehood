@@ -9,7 +9,7 @@ http:
   body:
     type: multipart-form
     data:
-      - name: {{fileHash}}
+      - name: "{{fileHash}}"
         type: file
         value:
           - ./main.py

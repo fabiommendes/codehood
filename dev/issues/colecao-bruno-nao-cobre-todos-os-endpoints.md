@@ -49,3 +49,13 @@ Havia 44 operações (contando `examAutosaves`, que entrou na main depois da v0.
 
 Os corpos multipart usam o formato `multipart-form` do OpenCollection, sem
 exemplo anterior na coleção. Não abri no Bruno para conferir.
+
+**Revisão.** A revisão achou `name: {{fileHash}}` sem aspas em
+`test/bruno/repository/Add files.yml`: em YAML isso é um mapa, não o texto
+`{{fileHash}}`, então a parte multipart não sairia com o nome do hash. E
+`test/bruno-coverage.spec.ts` lia `method:`/`url:` por regex, sem fazer parse do
+YAML, por isso não pegou. Corrigido: o valor ganhou aspas; o spec agora faz o
+parse de cada `.yml` com a lib `yaml`, tira método e URL do bloco `http`
+parseado e tem um teste novo que falha com erro de parse ou com chave que é
+mapa (o que um `{{variável}}` sem aspas vira). O teste novo falhava no arquivo
+antigo.
