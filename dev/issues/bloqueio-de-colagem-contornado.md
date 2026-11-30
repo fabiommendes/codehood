@@ -58,3 +58,13 @@ Testes, em `test/stories/student-exams.test.ts` (e2e):
   transferência ficou como estava. Sem o conserto: `prevented: true`, texto `""`.
   O Chromium não envia `copy` com a seleção vazia pelo teclado, então o
   passo dispara o evento direto.
+
+**Revisão.** A revisão achou que, com `blockPaste`, arrastar um arquivo para o
+seletor (`input type="file"`) de uma questão de upload caía no ramo de colagem:
+`ANSWER_CONTROLS` inclui qualquer `input`, o `drop` era cancelado, o arquivo não
+entrava, aparecia o aviso de colagem e a telemetria ganhava uma colagem de 0
+caracteres. Corrigido em `onClipboard`: só um `drop` que traz texto conta como
+colagem; o que cai num `input[type=file]` ou não traz `text/plain` passa
+direto. Teste novo em `test/stories/student-exams.test.ts` ("drop a file on an
+upload question of an exam that blocks pasting"), que falhava com o `drop`
+cancelado.

@@ -738,6 +738,13 @@ export default function ExamAttempt(props: ExamAttemptProps): JSX.Element {
 			let length = 0;
 			if (kind === "paste" || kind === "drop") {
 				if (!inAnswer) return;
+				// Only text dropped is a paste: a file dropped on the picker of an upload question is the upload itself.
+				if (
+					"dataTransfer" in event &&
+					(target?.closest("input[type=file]") ||
+						!event.dataTransfer?.types.includes("text/plain"))
+				)
+					return;
 				const data =
 					"clipboardData" in event ? event.clipboardData : event.dataTransfer;
 				length = data?.getData("text/plain").length ?? 0;

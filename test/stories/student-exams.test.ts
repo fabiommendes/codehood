@@ -1612,6 +1612,42 @@ test("student: answer an exam question with files", async ({ page }) => {
 	});
 });
 
+test("student: drop a file on an upload question of an exam that blocks pasting", async ({
+	page,
+}) => {
+	const { student, exam, href } = await uploadExam("upl-drop");
+	await prisma.exam.update({
+		where: { id: exam.id },
+		data: { blockPaste: true },
+	});
+	await logInAs(page, student);
+	await page.goto(`${href}/exams/${exam.slug}`);
+	await page.getByRole("button", { name: /^Start/ }).click();
+	await expect(page.getByText(TEXT.noticePaste)).toBeVisible();
+
+	await test.step("the file picker takes a dropped file, which is no paste", async () => {
+		const picker = page
+			.getByRole("region", { name: "Question 1" })
+			.locator("input[type=file]");
+		const prevented = await picker.evaluate((node) => {
+			const data = new DataTransfer();
+			data.items.add(
+				new File(["%PDF-1.4"], "stack.pdf", { type: "application/pdf" }),
+			);
+			const event = new DragEvent("drop", {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer: data,
+			});
+			node.dispatchEvent(event);
+			return event.defaultPrevented;
+		});
+
+		expect(prevented).toBe(false);
+		await expect(page.getByText(TEXT.toastPaste)).toHaveCount(0);
+	});
+});
+
 test("student: answer an exam that blocks copying and pasting", async ({
 	page,
 	context,
