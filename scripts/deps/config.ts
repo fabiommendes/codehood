@@ -1,0 +1,118 @@
+/**
+ * The one place that decides how files become modules and what the intended
+ * architecture is. Everything else in `scripts/deps/` reads from here.
+ */
+
+import type { Group } from "./types";
+
+export type CollapseRule = {
+	/** Folder prefix, no trailing slash. `*` matches one path segment. */
+	prefix: string;
+	/** Collapse to the first `depth` path segments below the repository root. */
+	depth?: number;
+	/** Or collapse everything under `prefix` into this fixed module id. */
+	module?: string;
+};
+
+export type Tier = {
+	name: string;
+	/**
+	 * Module id prefixes; the longest match across all tiers wins. `=id`
+	 * matches that module alone.
+	 */
+	modules: string[];
+};
+
+export const CONFIG = {
+	/** Folders handed to dependency-cruiser. */
+	roots: ["src", "test", "scripts", "packages"],
+	/** Regular expressions (dependency-cruiser syntax) of paths left out. */
+	exclude: [
+		"(^|/)node_modules/",
+		"^src/generated/",
+		"^dist/",
+		"^tmp/(?!deps/shadow/)",
+		"^\\.\\./",
+		"(^|/)\\.tmp/",
+		"^src/runner/plugins/elm/packages/",
+		"\\.d\\.ts$",
+		"\\.css$",
+		"(^|/)playwright\\.config\\.ts$",
+	],
+	/** Regular expressions; the first match decides the group of a file. */
+	groups: [
+		{ pattern: "^packages/[^/]+/test/", group: "test" },
+		{ pattern: "^src/runner/plugins/[^/]+/test/", group: "test" },
+		{ pattern: "^src/", group: "src" },
+		{ pattern: "^packages/", group: "packages" },
+		{ pattern: "^test/", group: "test" },
+		{ pattern: "^scripts/", group: "scripts" },
+	] satisfies { pattern: string; group: Group }[],
+
+	/**
+	 * File -> module. Ordered: the first rule whose prefix contains the file
+	 * wins, so specific prefixes come first. `*` stands for one path segment.
+	 * A file shallower than `depth` falls into its own folder
+	 * (`src/components/Foo.astro` -> `src/components`).
+	 */
+	collapse: [
+		{ prefix: "src/pages/[discipline]/[course]", depth: 5 },
+		{ prefix: "src/pages", depth: 3 },
+		{ prefix: "src/components", depth: 3 },
+		{ prefix: "src/core/schemas", depth: 3 },
+		{ prefix: "src/db/services", depth: 3 },
+		{ prefix: "src/services", depth: 3 },
+		{ prefix: "src/runner/plugins/*/test", module: "test/runner-plugins" },
+		{ prefix: "src/runner/plugins", depth: 3 },
+		{ prefix: "src", depth: 2 },
+		{ prefix: "packages/*/test", module: "test/packages" },
+		{ prefix: "packages", depth: 2 },
+		{ prefix: "test", depth: 2 },
+		{ prefix: "scripts", module: "scripts" },
+	] satisfies CollapseRule[],
+	/**
+	 * A module with fewer files than this is folded into the module of its
+	 * parent folder, so one-page folders do not become nodes of their own.
+	 */
+	foldSmallerThan: 3,
+
+	/**
+	 * The intended architecture, lowest tier first: a module may import its own
+	 * tier and the ones before it. This is a hypothesis read from AGENTS.md,
+	 * not something the code enforces. It only feeds the "upward imports"
+	 * section of the report and the proposed lint rules; the layers themselves
+	 * are computed from the imports alone.
+	 */
+	tiers: [
+		{
+			name: "base",
+			modules: ["src/typing", "src/utils", "src/core", "src/i18n", "packages"],
+		},
+		{
+			name: "domínio",
+			modules: ["src/mdq", "src/urls", "src/forms", "src/config", "src/runner"],
+		},
+		{ name: "serviços puros", modules: ["src/services"] },
+		{ name: "dados", modules: ["src/db", "src/auth", "src/fixtures"] },
+		{
+			name: "interface",
+			modules: [
+				"src/api",
+				"src/actions",
+				"src/rpc",
+				"src/commands",
+				"src/perf",
+				"=src",
+			],
+		},
+		{ name: "componentes", modules: ["src/components", "src/layouts"] },
+		{ name: "páginas", modules: ["src/pages"] },
+	] satisfies Tier[],
+
+	/** Groups that make up the architecture view; the rest is tooling. */
+	architectureGroups: ["src", "packages"] satisfies Group[],
+	outDir: "tmp/deps",
+	shadowDir: "tmp/deps/shadow",
+};
+
+export type Config = typeof CONFIG;

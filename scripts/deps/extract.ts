@@ -1,0 +1,155 @@
+/**
+ * Step 1: the file-level import graph, from dependency-cruiser.
+ *
+ * The cruiser resolves tsconfig `paths` (`@/*` and the virtual `codehood:*`
+ * ids, which tsconfig maps to their Node implementation) and tells type-only
+ * imports apart (`tsPreCompilationDeps`). `.astro` files go through the shadow
+ * tree of `astro.ts`.
+ */
+
+import "./ts-redirect";
+import fs from "node:fs";
+import path from "node:path";
+import { cruise, type IModule } from "dependency-cruiser";
+import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
+import { unshadow, writeShadowTree } from "./astro";
+import { CONFIG } from "./config";
+import { proposedRules } from "./rules";
+import type { FileEdge, FileGraph, FileNode, Group, ImportKind } from "./types";
+
+const KIND_STRENGTH: Record<ImportKind, number> = {
+	type: 0,
+	dynamic: 1,
+	value: 2,
+};
+
+function groupOf(file: string): Group | undefined {
+	return CONFIG.groups.find((g) => new RegExp(g.pattern).test(file))?.group;
+}
+
+function kindOf(dependencyTypes: readonly string[], dynamic: boolean) {
+	// `type-import` is the `import("x").Foo` type expression.
+	if (
+		dependencyTypes.includes("type-only") ||
+		dependencyTypes.includes("type-import")
+	) {
+		return "type" satisfies ImportKind;
+	}
+	return (dynamic ? "dynamic" : "value") satisfies ImportKind;
+}
+
+/// 1-based line of the first quoted occurrence of `spec`, or 0.
+function lineOf(lines: string[], spec: string): number {
+	const index = lines.findIndex(
+		(line) => line.includes(`"${spec}"`) || line.includes(`'${spec}'`),
+	);
+	return index + 1;
+}
+
+export type Extraction = {
+	graph: FileGraph;
+	/** Violations of the proposed lint rules found by this run, per rule. */
+	ruleViolations: Record<string, number>;
+};
+
+export async function extract(repoRoot: string): Promise<Extraction> {
+	const shadowCount = writeShadowTree(repoRoot, ["src"], CONFIG.shadowDir);
+	console.info(`deps: ${shadowCount} .astro files shadowed`);
+
+	const tsConfigFile = path.join(repoRoot, "tsconfig.json");
+	const result = await cruise(
+		[...CONFIG.roots, CONFIG.shadowDir],
+		{
+			baseDir: repoRoot,
+			tsPreCompilationDeps: true,
+			tsConfig: { fileName: tsConfigFile },
+			exclude: { path: CONFIG.exclude },
+			doNotFollow: { path: ["node_modules"] },
+			moduleSystems: ["es6", "cjs"],
+			// Evaluated only to size the proposal in the report.
+			ruleSet: proposedRules(CONFIG.tiers, `${CONFIG.shadowDir}/`),
+			validate: true,
+			enhancedResolveOptions: {
+				extensions: [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json"],
+				conditionNames: ["import", "types", "node", "default"],
+				exportsFields: ["exports"],
+			},
+		},
+		undefined,
+		{ tsConfig: extractTSConfig(tsConfigFile) },
+	);
+	if (typeof result.output === "string") {
+		throw new Error("dependency-cruiser returned text instead of its graph");
+	}
+
+	const files = new Map<string, FileNode>();
+	const sources = new Map<string, string[]>();
+	const cruised: IModule[] = result.output.modules;
+	// The real `.astro` files also show up, as import targets with no
+	// dependencies of their own; their shadow carries the imports.
+	for (const module of cruised) {
+		const id = unshadow(module.source, CONFIG.shadowDir);
+		const group = groupOf(id);
+		if (!group || module.coreModule || module.couldNotResolve) continue;
+		const abs = path.join(repoRoot, id);
+		if (files.has(id) || !fs.existsSync(abs)) continue;
+		const lines = fs.readFileSync(abs, "utf8").split("\n");
+		sources.set(id, lines);
+		files.set(id, { id, group, lines: lines.length });
+	}
+
+	const edges = new Map<string, FileEdge>();
+	const external: Record<string, number> = {};
+	for (const module of cruised) {
+		const from = unshadow(module.source, CONFIG.shadowDir);
+		if (!files.has(from)) continue;
+		const shadowed = from !== module.source;
+		for (const dep of module.dependencies) {
+			if (dep.coreModule) continue;
+			const to = unshadow(dep.resolved, CONFIG.shadowDir);
+			if (dep.couldNotResolve || !files.has(to)) {
+				// Paths that left the cruised folders (a package.json) are not ids.
+				if (!/^[./]/.test(dep.module)) {
+					external[dep.module] = (external[dep.module] ?? 0) + 1;
+				}
+				continue;
+			}
+			if (to === from) continue;
+			const kind = kindOf(dep.dependencyTypes, dep.dynamic);
+			const key = `${from}\n${to}`;
+			const known = edges.get(key);
+			if (known && KIND_STRENGTH[known.kind] >= KIND_STRENGTH[kind]) continue;
+			// A shadow holds absolute specifiers; show the path as the file has it.
+			const spec =
+				shadowed && path.isAbsolute(dep.module)
+					? relativeSpec(repoRoot, from, dep.module)
+					: dep.module;
+			const line = lineOf(sources.get(from) ?? [], spec);
+			edges.set(key, { from, to, kind, spec, line });
+		}
+	}
+
+	const ruleViolations: Record<string, number> = {};
+	for (const violation of result.output.summary.violations) {
+		const name = violation.rule.name;
+		ruleViolations[name] = (ruleViolations[name] ?? 0) + 1;
+	}
+
+	const graph: FileGraph = {
+		generatedAt: new Date().toISOString(),
+		files: [...files.values()].sort((a, b) => a.id.localeCompare(b.id)),
+		edges: [...edges.values()].sort(
+			(a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
+		),
+		external: Object.fromEntries(
+			Object.entries(external).sort(([a], [b]) => a.localeCompare(b)),
+		),
+	};
+	return { graph, ruleViolations };
+}
+
+function relativeSpec(repoRoot: string, from: string, absolute: string) {
+	const fromDir = path.dirname(path.join(repoRoot, from));
+	const rel = path.relative(fromDir, absolute).split(path.sep).join("/");
+	return rel.startsWith(".") ? rel : `./${rel}`;
+}

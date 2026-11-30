@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependências do Codehood</title>
+<style data-slot="style"></style>
+</head>
+<body>
+<header class="bar">
+	<nav id="crumbs" class="crumbs" aria-label="Nível de zoom"></nav>
+	<div class="search">
+		<input id="search" type="search" placeholder="Buscar módulo ou arquivo  /" aria-label="Buscar módulo ou arquivo" autocomplete="off" spellcheck="false">
+		<ul id="results" class="results" hidden></ul>
+	</div>
+	<div id="filter-chip" class="filter-chip" hidden></div>
+	<div class="options">
+		<label class="check" title="Desenha também as arestas implícitas por um caminho mais longo"><input id="opt-all" type="checkbox"> todas as arestas</label>
+		<label class="check" title="Cada ciclo vira um nó, como no algoritmo estrito de camadas"><input id="opt-condensed" type="checkbox"> condensar ciclos</label>
+		<label class="check" title="Conta imports só de tipo como arestas (tracejadas) e recalcula as camadas"><input id="opt-types" type="checkbox"> imports de tipo</label>
+		<label class="check" title="Inclui test/ e scripts/"><input id="opt-tooling" type="checkbox"> test e scripts</label>
+	</div>
+	<div class="tools">
+		<button type="button" id="zoom-out" title="Afastar" aria-label="Afastar">−</button>
+		<button type="button" id="zoom-in" title="Aproximar" aria-label="Aproximar">+</button>
+		<button type="button" id="fit" title="Enquadrar (0)">enquadrar</button>
+		<button type="button" id="theme" title="Alternar tema claro e escuro" aria-label="Alternar tema">◐</button>
+	</div>
+</header>
+<main>
+	<section class="stage" aria-label="Grafo de dependências">
+		<svg id="graph" role="img" aria-label="Grafo de dependências entre módulos"></svg>
+		<div id="status" class="status" role="status">Carregando…</div>
+	</section>
+	<aside id="panel" class="panel" aria-label="Detalhes"></aside>
+</main>
+<script id="deps-data" type="application/json"></script>
+<script src="https://cdn.jsdelivr.net/npm/elkjs@0.11.1/lib/elk.bundled.js"></script>
+<script data-slot="viewer"></script>
+</body>
+</html>
