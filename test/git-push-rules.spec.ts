@@ -227,6 +227,23 @@ test.describe("malformed and rewritten history", () => {
 		expect(await readMain(team.id)).toBe(good);
 	});
 
+	test("a refused force-push leaves none of its objects in the repository", async () => {
+		const team = await newTeam();
+		const good = await firstPush(team);
+		const before = await repositoryBytes(team.id);
+		await commitFiles(team.dir, { "big.bin": incompressible(300_000) });
+		// The new file folded into the first commit: history no longer descends from main.
+		await git(team.dir, ["reset", "--soft", "HEAD~1"]);
+		await git(team.dir, ["commit", "--amend", "--quiet", "-m", "rewritten"]);
+
+		const result = await push(team, "--force", "main");
+
+		expect(result.code).not.toBe(0);
+		expect(await readMain(team.id)).toBe(good);
+		expect(await repositoryBytes(team.id)).toBeLessThan(before + 50_000);
+		expect(result.stderr).toContain("remote: MSG-NOT-FAST-FORWARD");
+	});
+
 	test("deleting main with an empty source is refused", async () => {
 		const team = await newTeam();
 		const good = await firstPush(team);

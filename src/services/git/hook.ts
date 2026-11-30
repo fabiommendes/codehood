@@ -19,6 +19,8 @@ import { REPOSITORY_ROOT } from "@/core/constants";
 /// The messages a refused push shows. `{path}`, `{limit}` and `{room}` are replaced.
 export type PushMessages = {
 	wrongRef: string;
+	/// A push that rewrites `main`: refused here, before git would keep its objects without a ref.
+	nonFastForward: string;
 	closed: string;
 	notEnrolled: string;
 	fileTooLarge: string;
@@ -103,12 +105,25 @@ const updates = stdin
 	.split("\n")
 	.filter(Boolean)
 	.map((line) => {
-		const [, next, ref] = line.split(" ");
-		return { next, ref };
+		const [old, next, ref] = line.split(" ");
+		return { old, next, ref };
 	});
 
 for (const update of updates) {
 	if (update.ref !== "refs/heads/main") refuse("wrongRef");
+}
+
+// git refuses a rewrite too (receive.denyNonFastForwards), but only after the
+// hook, once the pack has left the quarantine: its objects would stay with no ref.
+for (const update of updates) {
+	if (update.old === ZERO || update.next === ZERO) continue;
+	const check = spawnSync("git", [
+		...GIT, "merge-base", "--is-ancestor", update.old, update.next,
+	]);
+	if (check.status === 1) refuse("nonFastForward");
+	if (check.status !== 0) {
+		fail("git merge-base failed: " + (check.stderr ?? "").toString("utf8"));
+	}
 }
 
 const tips = updates.map((update) => update.next).filter((sha) => sha !== ZERO);
@@ -258,6 +273,7 @@ export async function probePreReceiveHook(file: string): Promise<void> {
 		deny: [],
 		messages: {
 			wrongRef: PROBE_MESSAGE,
+			nonFastForward: PROBE_MESSAGE,
 			closed: PROBE_MESSAGE,
 			notEnrolled: PROBE_MESSAGE,
 			fileTooLarge: PROBE_MESSAGE,

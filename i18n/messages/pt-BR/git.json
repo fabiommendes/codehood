@@ -1,5 +1,6 @@
 {
 	"git_push_wrong_ref": "Só a branch main é aceita.",
+	"git_push_not_fast_forward": "Este push reescreve o histórico da main, o que não é aceito: faça pull, junte seus commits por cima dela e envie de novo.",
 	"git_push_closed": "Este trabalho está encerrado para pushes.",
 	"git_push_not_enrolled": "Você não tem matrícula ativa neste curso.",
 	"git_push_file_too_large": "{path} é maior que {limit}.",

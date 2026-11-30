@@ -51,6 +51,7 @@ export function pushMessages(): PushMessages {
 	// so they travel as they are.
 	return {
 		wrongRef: m.git_push_wrong_ref(),
+		nonFastForward: m.git_push_not_fast_forward(),
 		closed: m.git_push_closed(),
 		notEnrolled: m.git_push_not_enrolled(),
 		fileTooLarge: m.git_push_file_too_large({

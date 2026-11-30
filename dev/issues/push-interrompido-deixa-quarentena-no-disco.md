@@ -142,3 +142,20 @@ timeout e segura o lock do repositório até acabar. Testes em
 `test/git-push-rules.spec.ts` (pack de 5 MB com saída limpa; teto de 1 MB
 injetado por `maxDiscardedBytes`, conexão cortada e nada em disco) e
 `test/git-refusal.spec.ts`.
+
+**Revisão.** A revisão achou um caminho irmão: um `push --force` que o
+`pre-receive` aceitava e o git recusava depois como non-fast-forward
+(`receive.denyNonFastForwards`) já tinha migrado a quarentena para `objects/`;
+o pack ficava lá sem ref, contando na cota, e `removeQuarantines` não o
+alcança. Reproduzido pelo `receivePack` com um cliente git real: um amend com
+300 kB recusado deixava o repositório ~300 kB maior. Corrigido no próprio hook
+(`src/services/git/hook.ts`): para cada atualização da `main` com sha antigo e
+novo, `git merge-base --is-ancestor` decide, e um push que não descende da
+`main` é recusado com a mensagem nova `nonFastForward`
+(`git_push_not_fast_forward`, en e pt-BR). Recusado pelo hook, o git descarta a
+quarentena. Escolhido em vez de podar objetos inalcançáveis depois do push:
+podar exigiria `repack`+`prune` sob o lock a cada recusa, caro e com risco
+para leituras simultâneas; o hook evita que os objetos entrem. O
+`receive.denyNonFastForwards` fica como segunda barreira. Teste novo em
+`test/git-push-rules.spec.ts` ("a refused force-push leaves none of its objects
+in the repository"), que falhava com 317 kB contra o limite de 50 kB.

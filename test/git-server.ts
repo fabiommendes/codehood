@@ -165,6 +165,7 @@ export function defaultRules(overrides: Partial<PushRules> = {}): PushRules {
 		...overrides,
 		messages: {
 			wrongRef: "MSG-WRONG-REF only main is accepted",
+			nonFastForward: "MSG-NOT-FAST-FORWARD main was rewritten",
 			closed: "MSG-CLOSED the assignment is closed",
 			notEnrolled: "MSG-NOT-ENROLLED no active enrollment",
 			fileTooLarge: "MSG-FILE-TOO-LARGE {path} is over {limit}",
