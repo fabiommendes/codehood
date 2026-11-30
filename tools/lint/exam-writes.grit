@@ -1,0 +1,76 @@
+language js
+
+// Writes to the `exam`, `response` and `examException` tables go through
+// `db.exam`, `db.response` and `db.examException`. Those services hold the
+// release guard (dev/models/exam-lifecycle, NobodyAnswersAfterRelease): an
+// `EXAM` with released grades is never reopened (`refuseReopeningReleased`),
+// its attempts never take answers again, and no makeup is scheduled after it.
+// A raw Prisma write skips the guard, whatever it is called on (`prisma`, `tx`,
+// a client parameter) and whatever the operation: a created or deleted attempt
+// lets a student start over, a created exam or exception carries any window.
+//
+// Caught: a delegate write (`tx.exam.update`, also passed as a value, as in
+// `invalidIfExists(tx.response.create, ...)`); a Prisma-shaped call on `db`,
+// one object argument where a service takes options too; and the
+// `conditional-write` helpers that write a row by model name. `touch` only
+// moves `updatedAt` and stays allowed. Not caught: `tx[model]`, nested writes
+// under another model, raw SQL.
+//
+// `biome.json` applies this rule outside the owning services, the seed, the
+// fixtures and the specs. A single write that cannot reopen anything is
+// suppressed where it stands, with `biome-ignore lint/plugin/exam-writes` and
+// the reason, rather than excluding its whole file.
+or {
+	`$recv.$model.$op` as $found where {
+		$model <: or {
+			`exam`,
+			`response`,
+			`examException`
+		},
+		$op <: or {
+			`create`,
+			`createMany`,
+			`createManyAndReturn`,
+			`update`,
+			`updateMany`,
+			`updateManyAndReturn`,
+			`upsert`,
+			`delete`,
+			`deleteMany`
+		},
+		$recv <: not `db`
+	},
+	`db.$model.$op($arg)` as $found where {
+		$model <: or {
+			`exam`,
+			`response`,
+			`examException`
+		},
+		$op <: or {
+			`create`,
+			`createMany`,
+			`createManyAndReturn`,
+			`update`,
+			`updateMany`,
+			`updateManyAndReturn`,
+			`upsert`,
+			`delete`,
+			`deleteMany`
+		},
+		$arg <: JsObjectExpression()
+	},
+	`$helper($tx, $name, $...)` as $found where {
+		$helper <: or {
+			`guardedUpdate`,
+			`guardedDelete`,
+			`writeCache`
+		},
+		$name <: or {
+			`"exam"`,
+			`"response"`,
+			`"examException"`
+		}
+	}
+} where {
+	register_diagnostic(span=$found, message="Do not write the `exam`, `response` or `examException` tables directly: call `db.exam`, `db.response` or `db.examException`. Those services hold the release guard (`refuseReopeningReleased`), so an EXAM with released grades is never reopened, answered again or given a makeup. A file that owns one of these tables is listed in `biome.json`.", severity="error")
+}

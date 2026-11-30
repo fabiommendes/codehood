@@ -121,6 +121,19 @@
 		},
 		{
 			"includes": [
+				"**",
+				"!src/db/services/exam.service.ts",
+				"!src/db/services/response.service.ts",
+				"!src/db/services/exam-exception.service.ts",
+				"!src/db/empty-attempt.ts",
+				"!src/db/bootstrap.ts",
+				"!src/fixtures/**",
+				"!test/**"
+			],
+			"plugins": ["./tools/lint/exam-writes.grit"]
+		},
+		{
+			"includes": [
 				"src/components/**/*.tsx",
 				"src/services/answer-edits/**",
 				"!src/services/answer-edits/server-batch.ts"

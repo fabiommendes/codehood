@@ -559,6 +559,7 @@ export async function freezeQuestionVersions(
 			data: { version: hash },
 		});
 	}
+	// biome-ignore lint/plugin/exam-writes: stamps only `questionsFrozenAt`, which neither reopens the exam nor its attempts
 	await writeCache(
 		tx,
 		"exam",
