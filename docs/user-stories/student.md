@@ -331,6 +331,18 @@ The instructor's list of copies and pastes marks the ones between the student's
 own answers, so they do not read as text brought in from outside.
 
 
+### Drop a file on an upload question of an exam that blocks pasting
+
+    status: todo
+    url: /<discipline>/<course>/exams/<exam>
+
+Student answering an exam that blocks pasting drags a PDF from their computer
+onto the file picker of a question that asks for files. The file is sent and
+listed like one picked through the dialog, with no notice about pasting:
+dropping a file is not pasting text. Dropping text onto an answer box is still
+refused.
+
+
 ### Copy a question from an exam
 
     status: todo
