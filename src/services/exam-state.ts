@@ -448,7 +448,7 @@ export type GradeReleaseBlocker =
  */
 export function gradeReleaseBlocker(
 	exam: BaseTiming,
-	results: ExamResult[],
+	results: readonly Pick<ExamResult, "pending">[],
 	now: Date,
 	exceptions: readonly ExceptionTiming[] = [],
 ): GradeReleaseBlocker | null {
@@ -557,7 +557,7 @@ export function isFinished(state: AttemptState): boolean {
 /** The first thing stopping the release of grades of the schedule's exam at `now`, or `null`, see {@link gradeReleaseBlocker}. */
 export function releaseBlocker(
 	schedule: ExamSchedule,
-	results: ExamResult[],
+	results: readonly Pick<ExamResult, "pending">[],
 	now: Date,
 ): GradeReleaseBlocker | null {
 	return gradeReleaseBlocker(schedule.base, results, now, [

@@ -1,14 +1,10 @@
 import type { UserActor } from "@/auth/actor";
 import { type Course, db } from "@/db";
-import { loadResultPolicy } from "@/db/result-policy";
-import { questionProblems } from "@/mdq";
-import { adjustmentsByResponse, examResult } from "@/services/exam-result";
 import {
-	type ExamRegrades,
 	type InstructorHome,
 	instructorHome,
 	type RegradeQueueItem,
-	regradeQueue,
+	sortRegradeQueue,
 	type TaughtCourse,
 	type TaughtEvent,
 	type TaughtExam,
@@ -22,6 +18,8 @@ import { durationToMinutes, startOfLocalDay } from "./schedule-time";
  * Loads the courses `actor` teaches and builds their home page sections at `now`.
  *
  * Each course costs one query per kind of data, never one per exam or student.
+ * The attempts come counted by `db.course.instructorStatistics`: their pending
+ * answers, never the answers themselves or the grading passes.
  * Meetings, roll calls and reports are left out when building for `only`.
  *
  * @param only Builds the sections for this course alone, which the caller
@@ -41,8 +39,15 @@ export async function loadInstructorHome(
 		codes.filter((code, i) => codes.indexOf(code) !== i),
 	);
 
+	const statistics = await db.course.instructorStatistics(
+		{ courses: courses.map((course) => course.id) },
+		{ actor },
+	);
+
 	const loaded = await Promise.all(
-		courses.map(async (course) => {
+		courses.map(async (course, index) => {
+			const counted = statistics[index];
+			if (!counted) throw new Error(`no statistics for course ${course.id}`);
 			const ref = {
 				discipline: course.discipline.slug,
 				instructor: course.instructor.username,
@@ -57,47 +62,21 @@ export async function loadInstructorHome(
 					? course.edition.slug
 					: undefined,
 			};
-			const [
-				exams,
-				attempts,
-				feedback,
-				sanctions,
-				questions,
-				exceptions,
-				open,
-				policyOf,
-			] = await Promise.all([
+			const [exams, exceptions] = await Promise.all([
 				db.exam.findMany({ course: course.id }, { actor }),
-				db.response.findMany({ course: course.id, practice: false }, { actor }),
-				db.feedback.findMany({ course: course.id }, { actor }),
-				db.examAdjustment.findMany({ course: course.id }, { actor }),
-				db.question.findMany({ course: course.id, public: false }, { actor }),
 				loadCourseExceptions(course.id),
-				db.regradeRequest.findMany(
-					{ course: course.id, status: "OPEN" },
-					{ actor },
-				),
-				loadResultPolicy(course.id),
 			]);
-
-			const sanctionsOf = adjustmentsByResponse(sanctions);
+			const attemptsOf = new Map(
+				counted.exams.map(({ exam, attempts }) => [exam, attempts]),
+			);
 			const taughtExams: TaughtExam[] = exams.map((exam) => ({
 				course: home,
 				exam,
-				enrolled: course.enrollmentCount,
+				enrolled: counted.enrolled,
 				exceptions: exceptions.get(exam.slug),
-				attempts: attempts
-					.filter((attempt) => attempt.exam === exam.slug)
-					.map((attempt) => ({
-						attempt,
-						result: examResult(
-							exam.questions,
-							attempt.submissions,
-							feedback,
-							sanctionsOf.get(attempt.publicId) ?? [],
-							policyOf(exam),
-						),
-					})),
+				attempts: (attemptsOf.get(exam.slug) ?? []).map(
+					({ pending, ...attempt }) => ({ attempt, result: { pending } }),
+				),
 			}));
 			const [rollCalls, openReports] = only
 				? [[], 0]
@@ -107,16 +86,16 @@ export async function loadInstructorHome(
 					]);
 			const taughtCourse: TaughtCourse = {
 				course: home,
-				questionsWithProblems: questions.filter(
-					({ question }) => questionProblems(question).length > 0,
-				).length,
+				questionsWithProblems: counted.questionsWithProblems,
 				openReports,
 			};
-			const regrades: ExamRegrades[] = exams.map((exam) => ({
-				course: home,
-				exam,
-				requests: open.filter((request) => request.exam === exam.slug),
-			}));
+			const queued = new Map(
+				counted.regrades.map(({ exam, ...queue }) => [exam, queue]),
+			);
+			const regrades: RegradeQueueItem[] = exams.flatMap((exam) => {
+				const queue = queued.get(exam.slug);
+				return queue ? [{ course: home, exam, ...queue }] : [];
+			});
 			return { course, home, taughtExams, taughtCourse, regrades, rollCalls };
 		}),
 	);
@@ -166,6 +145,6 @@ export async function loadInstructorHome(
 			now,
 			taughtEvents,
 		),
-		regrades: regradeQueue(loaded.flatMap(({ regrades }) => regrades)),
+		regrades: sortRegradeQueue(loaded.flatMap(({ regrades }) => regrades)),
 	};
 }

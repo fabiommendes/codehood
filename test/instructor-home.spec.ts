@@ -279,13 +279,14 @@ test("toGrade: sums pending answers over the closed attempts of an exam", () => 
 
 test("toGrade: only pending answers count, not unanswered ones", () => {
 	const quiz = closedExam();
+	const unanswered: ExamResult = {
+		questions: [outcome("unanswered"), outcome("unanswered")],
+		total: 0,
+		pending: 0,
+	};
 	const blank: TaughtExam["attempts"][number] = {
 		attempt: { createdAt: at(-DAY), acceptingSubmissions: false },
-		result: {
-			questions: [outcome("unanswered"), outcome("unanswered")],
-			total: 0,
-			pending: 0,
-		},
+		result: unanswered,
 	};
 
 	const home = instructorHome([taught(quiz, [blank])], [], NOW);

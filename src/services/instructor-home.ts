@@ -2,8 +2,8 @@
  * What an instructor's home page leads with, across every course they teach.
  *
  * Pure: the page loads the taught courses, their exams, every student's
- * attempt with its result, and the question bank's problems; this picks what
- * needs the instructor at `now`.
+ * attempt with its pending answers, and the question bank's problems; this
+ * picks what needs the instructor at `now`.
  */
 
 import type { Exam, RegradeRequest } from "@/db";
@@ -32,16 +32,17 @@ export interface TaughtExam {
 	exam: Exam;
 	/// Students actively enrolled in the course.
 	enrolled: number;
-	/// Every student's graded attempt, each with its result as the instructor sees it (all feedback, released or not).
+	/// Every student's graded attempt, each with its pending answers as the instructor sees them (all feedback, released or not).
 	/// `author` picks the student's exception; an attempt without one is judged by the exam's own timing.
-	/// `createdBy` and `submissions` tell the empty attempt ({@link isEmptyAttempt}), which no counter counts.
+	/// `empty` tells the empty attempt, which no counter counts; without it, `createdBy` and `submissions` tell it ({@link isEmptyAttempt}).
 	attempts: {
 		attempt: AttemptTiming & {
 			author?: string;
+			empty?: boolean;
 			createdBy?: string | null;
 			submissions?: readonly { createdBy?: string | null }[];
 		};
-		result: ExamResult;
+		result: Pick<ExamResult, "pending">;
 	}[];
 	/// The exam's exceptions, by username. Absent means none.
 	exceptions?: ReadonlyMap<string, ExceptionTiming>;
@@ -160,7 +161,7 @@ export function instructorHome(
 		.map(({ course, exam, enrolled, attempts, schedule, personalWindows }) => {
 			const states = attempts.map(({ attempt }) => ({
 				state: attemptOf(schedule, attempt.author ?? null, attempt, now),
-				empty: isEmptyAttempt(attempt),
+				empty: emptyAttempt(attempt),
 			}));
 			return {
 				course,
@@ -208,8 +209,7 @@ export function instructorHome(
 		.map(({ course, exam, attempts }) => ({
 			course,
 			exam,
-			attempts: attempts.filter(({ attempt }) => !isEmptyAttempt(attempt))
-				.length,
+			attempts: attempts.filter(({ attempt }) => !emptyAttempt(attempt)).length,
 		}));
 
 	const problems = courses
@@ -287,8 +287,15 @@ function personalWindowsOf(schedule: ExamSchedule, now: Date): number {
 }
 
 /// How many answered questions of one attempt have no verdict yet.
-function pendingIn(result: ExamResult): number {
+function pendingIn(result: Pick<ExamResult, "pending">): number {
 	return result.pending;
+}
+
+/// Whether `attempt` is the empty attempt: as given, or told by its author and submissions.
+function emptyAttempt(
+	attempt: TaughtExam["attempts"][number]["attempt"],
+): boolean {
+	return attempt.empty ?? isEmptyAttempt(attempt);
 }
 
 /// The regrade requests of one exam of a course the instructor teaches, any status.
@@ -325,7 +332,14 @@ export function regradeQueue(
 		);
 		return oldest ? [{ course, exam, open: open.length, oldest }] : [];
 	});
-	return items.sort(
+	return sortRegradeQueue(items);
+}
+
+/** The exams already counted, in the order of {@link regradeQueue}: most open requests first, then the older oldest request. */
+export function sortRegradeQueue(
+	items: readonly RegradeQueueItem[],
+): RegradeQueueItem[] {
+	return [...items].sort(
 		(a, b) => b.open - a.open || a.oldest.getTime() - b.oldest.getTime(),
 	);
 }
