@@ -48,6 +48,29 @@ test("admin: triage the reports queue", async ({ page }) => {
 		await expect(page.getByRole("article")).toHaveCount(1);
 	});
 
+	await test.step("the filters mark the current choice, and each link keeps the other filter", async () => {
+		const status = page.getByRole("group", {
+			name: "Filter by status",
+			exact: true,
+		});
+		const type = page.getByRole("group", {
+			name: "Filter by type",
+			exact: true,
+		});
+		await expect(
+			type.getByRole("link", { name: "Bug", exact: true }),
+		).toHaveAttribute("aria-current", "true");
+		await expect(
+			type.getByRole("link", { name: "All", exact: true }),
+		).not.toHaveAttribute("aria-current");
+		await expect(
+			status.getByRole("link", { name: "Open", exact: true }),
+		).toHaveAttribute("aria-current", "true");
+		await expect(
+			status.getByRole("link", { name: "Resolved", exact: true }),
+		).toHaveAttribute("href", /[?&]status=RESOLVED&kind=BUG(&|$)/);
+	});
+
 	await test.step("the screenshot of a report is shown and loads", async () => {
 		const item = page.getByRole("article").filter({ hasText: "overflows" });
 		await expect(item).toContainText("390x844");

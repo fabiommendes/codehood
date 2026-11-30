@@ -64,10 +64,11 @@ function choose<V extends string>(props: ToggleGroupProps<V>, option: V): void {
 /**
  * A row of joined buttons that picks one value (`single`) or several (`multiple`).
  *
- * The chosen buttons are solid `primary` and bold, the others plain, so the
- * state shows without relying on hue. A choice with `href` renders a link and
- * marks the current one with `aria-current`; the others render a button with
- * `aria-pressed`.
+ * The chosen buttons are solid `primary`, the others plain. Every choice keeps
+ * the button's own weight, so selecting one never shifts the others; the
+ * fill's contrast, not a weight change, marks the choice. A choice with
+ * `href` renders a link and marks the current one with `aria-current`; the
+ * others render a button with `aria-pressed`.
  */
 export default function ToggleGroup<V extends string>(
 	props: ToggleGroupProps<V>,

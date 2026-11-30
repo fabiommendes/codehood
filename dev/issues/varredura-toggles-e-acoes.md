@@ -32,13 +32,16 @@ Duas regras de consistência, aplicadas em `src/pages/` e `src/components/`.
 
 ### Cor
 
-Selecionado: `btn-primary` sólido e `font-semibold`. Não selecionado: `btn`
-padrão com peso normal. `btn-active` sozinho muda só o fundo para um cinza
+Selecionado: `btn-primary` sólido. Não selecionado: `btn` padrão. Todas as
+opções ficam no peso do próprio botão (f23839ed tirou o `font-normal` das não
+selecionadas para a largura não mudar ao selecionar). `btn-active` sozinho muda só o fundo para um cinza
 quase igual ao do botão comum, que era o defeito. Primário foi mantido: o
 verde sólido com texto claro tem contraste alto nos dois temas e o grupo é
 pequeno (`btn-sm`), então não pesa ao lado do resto. `secondary`/`accent` e
 variantes `soft`/`outline` foram descartados por contraste menor contra o
-botão comum. O peso da fonte dá uma segunda pista que não depende de matiz.
+botão comum. Não há segunda pista de peso: trocar o peso mudaria a largura
+das opções (`test/design-components.spec.ts`, "selecting a toggle does not
+change the width of any choice").
 
 ## Inventário
 
@@ -87,3 +90,14 @@ Deixados: `src/pages/getting-started.astro` (botão em linha com texto, não
 `src/pages/design/elements.astro`: seção `ToggleGroup` e uma instância dentro
 de cada tema do bloco "Both themes" (`src/components/design/ToggleGroupDemo.tsx`).
 `src/pages/design/components/reports.astro` já mostra os filtros de relatório.
+
+## Implementação
+
+**Revisão.** A revisão achou que esta issue e o docstring de `ToggleGroup.tsx`
+prometiam `font-semibold` no item selecionado como segunda pista, mas o código
+aplica só `btn-primary`; e que o ramo `href` (filtros de relatório, com
+`aria-current`) não tinha teste. A classe não foi acrescentada: f23839ed a tirou
+de propósito para a seleção não deslocar as outras opções, e um teste garante a
+largura. Corrigidos o texto da seção "Cor" e o docstring. Teste novo: passo de
+`test/stories/admin-reports.test.ts` que confere `aria-current` no filtro atual
+e que o link de status mantém `kind`.
