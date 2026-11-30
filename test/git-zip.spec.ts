@@ -255,7 +255,10 @@ test.describe("writeZip memory", () => {
 				let left = FILE_SIZE;
 				return new Readable({
 					read() {
-						if (left === 0) return this.push(null);
+						if (left === 0) {
+							this.push(null);
+							return;
+						}
 						const size = Math.min(CHUNK, left);
 						left -= size;
 						pulled += size;

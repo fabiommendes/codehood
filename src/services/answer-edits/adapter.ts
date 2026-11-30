@@ -198,7 +198,8 @@ export class AnswerEditAdapter {
 			this.fields.delete(key);
 			/// A field still opening is detached by `open` once the coordinator answers.
 			if (this.killed || !wasReady) return;
-			this.guard(() => this.coordinator.detach(entry.field), null);
+			/// Fire and forget: `guard` never rejects, it records the failure itself.
+			void this.guard(() => this.coordinator.detach(entry.field), null);
 		} catch (error) {
 			this.record(null, error);
 		}
@@ -235,7 +236,8 @@ export class AnswerEditAdapter {
 			} catch (error) {
 				this.record(null, error);
 			}
-			this.guard(
+			/// `finish` resolves the caller; `guard` never rejects.
+			void this.guard(
 				async () => {
 					/// Wait for both, so a quick failure of one does not cut the other short.
 					const results = await Promise.allSettled([
@@ -264,7 +266,8 @@ export class AnswerEditAdapter {
 			entry.monitor = null;
 		}
 		this.record(null, reason);
-		this.guard(() => this.coordinator.dispose(), null);
+		/// Fire and forget: `guard` never rejects, it records the failure itself.
+		void this.guard(() => this.coordinator.dispose(), null);
 	}
 
 	/**
@@ -291,7 +294,8 @@ export class AnswerEditAdapter {
 				/// Without a timer the ceiling cannot be enforced, so the caller is not held.
 				return resolve();
 			}
-			this.guard(() => this.coordinator.discard(), null, finish);
+			/// `finish` resolves the caller; `guard` never rejects.
+			void this.guard(() => this.coordinator.discard(), null, finish);
 		});
 	}
 
@@ -403,7 +407,8 @@ export class AnswerEditAdapter {
 		);
 		if (wasClosed || this.killed) return;
 		/// Best effort: ownership of whatever is pending moves off the broken handle.
-		this.guard(() => this.coordinator.detach(entry.field), null);
+		/// Fire and forget: `guard` never rejects.
+		void this.guard(() => this.coordinator.detach(entry.field), null);
 	}
 
 	/// Tell the coordinator the field's history has a hole, so the server can show it.

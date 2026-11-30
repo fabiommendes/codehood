@@ -185,7 +185,7 @@ function indexedDbHandle(
 			});
 		},
 		revoke() {
-			if (revocation) return revocation;
+			if (revocation !== undefined) return revocation;
 			for (const peer of session.peers) {
 				if (peer.token === session.token) peer.invalidate();
 			}

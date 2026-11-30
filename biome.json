@@ -32,6 +32,11 @@
 			"complexity": {
 				"noUselessEscapeInRegex": "off"
 			},
+			"nursery": {
+				"noFloatingPromises": "error",
+				"noMisusedPromises": "error",
+				"useExhaustiveSwitchCases": "error"
+			},
 			"style": {
 				"noRestrictedImports": {
 					"level": "error",

@@ -253,9 +253,10 @@ test("a request that never answers times out, and the answer is sent again", asy
 	const s = await setup({ page });
 	await page.clock.install();
 	let calls = 0;
-	await page.route(ANSWER_ACTION, (route: Route) => {
-		// The first request hangs for good.
-		if (++calls > 1) return route.continue();
+	await page.route(ANSWER_ACTION, async (route: Route) => {
+		// The first request hangs for good: it is never continued nor fulfilled.
+		if (++calls === 1) return;
+		await route.continue();
 	});
 	await page.goto(s.url);
 	await answerBox(page).fill("after the hang");

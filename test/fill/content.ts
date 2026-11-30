@@ -486,6 +486,11 @@ export function questionContent(
 				},
 			};
 		}
+		default: {
+			/// CODE returns above; tsc proves every other type has its case.
+			const unhandled: never = type;
+			throw new Error(`Unhandled question type: ${String(unhandled)}`);
+		}
 	}
 }
 

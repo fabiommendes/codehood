@@ -100,7 +100,7 @@ export class BaseSerializableError<T extends BaseErrorResponse> extends Error {
  * Thrown when the user submits invalid data.
  */
 export class InvalidData extends BaseSerializableError<InvalidDataResponse> {
-	readonly code = "invalid-data";
+	override readonly code = "invalid-data";
 	readonly errors: InvalidDataResponse["errors"];
 	readonly target?: InvalidDataResponse["data"];
 	readonly data?: InvalidDataResponse["data"];
@@ -153,7 +153,7 @@ export class InvalidData extends BaseSerializableError<InvalidDataResponse> {
 		this.data = args?.data;
 	}
 
-	protected _toJsonExtra(): {
+	protected override _toJsonExtra(): {
 		errors: InvalidDataResponse["errors"];
 		data?: InvalidDataResponse["data"];
 	} {
@@ -268,8 +268,8 @@ export class WeakPassword extends InvalidData {
  * ```
  */
 export class NotFound extends BaseSerializableError<NotFoundResponse> {
-	readonly code = "not-found";
-	readonly status: 404 = 404;
+	override readonly code = "not-found";
+	override readonly status: 404 = 404;
 	readonly id: string | number;
 	readonly context?: JSONValue;
 	// TODO: define ResourceType enum
@@ -303,7 +303,7 @@ export class NotFound extends BaseSerializableError<NotFoundResponse> {
 		this.context = context;
 	}
 
-	protected _toJsonExtra(): {
+	protected override _toJsonExtra(): {
 		id: string | number;
 		resource: string;
 		context?: JSONValue;
@@ -320,8 +320,8 @@ export class NotFound extends BaseSerializableError<NotFoundResponse> {
  * Thrown when the user is not allowed to perform an action on a resource.
  */
 export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
-	readonly code = "not-allowed";
-	readonly status: 403 | 401 | 409;
+	override readonly code = "not-allowed";
+	override readonly status: 403 | 401 | 409;
 	readonly action: NotAllowedAction;
 	readonly target?: JSONValue;
 	readonly actor?: string;
@@ -359,7 +359,7 @@ export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
 		});
 	}
 
-	protected _toJsonExtra(): {
+	protected override _toJsonExtra(): {
 		action: NotAllowedAction;
 		target?: JSONValue;
 	} {
@@ -374,8 +374,8 @@ export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
  * Thrown when an operation would violate a internal business rule.
  */
 export class RuleViolation extends BaseSerializableError<RuleViolationResponse> {
-	readonly code = "rule-violation";
-	readonly status: 500 = 500;
+	override readonly code = "rule-violation";
+	override readonly status: 500 = 500;
 	readonly actor?: string;
 	readonly target?: JSONValue;
 	readonly info?: JSONValue;
@@ -393,7 +393,7 @@ export class RuleViolation extends BaseSerializableError<RuleViolationResponse> 
 		this.info = info;
 	}
 
-	protected _toJsonExtra(): {
+	protected override _toJsonExtra(): {
 		actor?: string;
 		target?: JSONValue;
 		info?: JSONValue;
@@ -413,14 +413,14 @@ export class RuleViolation extends BaseSerializableError<RuleViolationResponse> 
  * is what separates this from every other 500: retrying is the right move.
  */
 export class Unavailable extends BaseSerializableError<InternalErrorResponse> {
-	readonly code = "internal-error";
-	readonly status: 503 = 503;
+	override readonly code = "internal-error";
+	override readonly status: 503 = 503;
 
 	constructor(message: string = m.errors_service_unavailable()) {
 		super(message, "internal-error", 503);
 	}
 
-	protected _toJsonExtra(): Record<string, never> {
+	protected override _toJsonExtra(): Record<string, never> {
 		return {};
 	}
 }
@@ -431,14 +431,14 @@ export class Unavailable extends BaseSerializableError<InternalErrorResponse> {
  * The request was valid; repeating it later may succeed.
  */
 export class TooManyRequests extends BaseSerializableError<TooManyRequestsResponse> {
-	readonly code = "too-many-requests";
-	readonly status: 429 = 429;
+	override readonly code = "too-many-requests";
+	override readonly status: 429 = 429;
 
 	constructor(message: string = m.errors_too_many_requests()) {
 		super(message, "too-many-requests", 429);
 	}
 
-	protected _toJsonExtra(): Record<string, never> {
+	protected override _toJsonExtra(): Record<string, never> {
 		return {};
 	}
 }
@@ -451,8 +451,8 @@ export class TooManyRequests extends BaseSerializableError<TooManyRequestsRespon
  * exist, so the caller can reread and retry.
  */
 export class PreconditionFailed extends BaseSerializableError<PreconditionFailedResponse> {
-	readonly code = "precondition-failed";
-	readonly status: 412 = 412;
+	override readonly code = "precondition-failed";
+	override readonly status: 412 = 412;
 	readonly updatedAt: Date | null;
 
 	constructor(updatedAt: Date | null, message?: string) {
@@ -464,7 +464,7 @@ export class PreconditionFailed extends BaseSerializableError<PreconditionFailed
 		this.updatedAt = updatedAt;
 	}
 
-	protected _toJsonExtra(): { updatedAt: string | null } {
+	protected override _toJsonExtra(): { updatedAt: string | null } {
 		return { updatedAt: this.updatedAt?.toISOString() ?? null };
 	}
 }

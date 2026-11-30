@@ -157,7 +157,7 @@ export async function createEditor(
 		constructor(readonly text: string) {
 			super();
 		}
-		eq(other: Removed) {
+		override eq(other: Removed) {
 			return other.text === this.text;
 		}
 		toDOM() {

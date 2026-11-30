@@ -11,7 +11,9 @@
 		"jsxImportSource": "solid-js",
 		"incremental": true,
 		"noUncheckedIndexedAccess": true,
-		// "noImplicitReturns": true,
+		"noImplicitReturns": true,
+		"noImplicitOverride": true,
+		"noFallthroughCasesInSwitch": true,
 		"forceConsistentCasingInFileNames": true,
 		"paths": {
 			"@/*": ["./src/*"],

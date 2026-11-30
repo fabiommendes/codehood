@@ -231,7 +231,7 @@ export class AnswerEditCoordinator {
 		if (this.revoked || this.discarded) return Promise.resolve();
 		this.cancelPersist?.();
 		this.cancelPersist = null;
-		if (this.persistence) return this.persistence;
+		if (this.persistence !== null) return this.persistence;
 		for (const entry of this.fields.values()) {
 			if (entry.status.durability === "unavailable")
 				entry.attemptedVersion = -1;
@@ -249,7 +249,7 @@ export class AnswerEditCoordinator {
 	 */
 	flush(options: { afterReconciliation?: boolean } = {}): Promise<void> {
 		if (this.stopped || this.revoked) return Promise.resolve();
-		if (this.delivery) return this.delivery;
+		if (this.delivery !== null) return this.delivery;
 		/// Only the final flush waits: a reconciliation that hangs must not hold the periodic ones back.
 		const reconciling = options.afterReconciliation
 			? [...this.fields.values()].flatMap((entry) =>
@@ -284,7 +284,7 @@ export class AnswerEditCoordinator {
 	 * Stop scheduling and retain local work without clearing it or extending deadlines.
 	 */
 	dispose(): Promise<void> {
-		if (this.disposal) return this.disposal;
+		if (this.disposal !== null) return this.disposal;
 		this.stopped = true;
 		this.stopCallbacks();
 		this.disposal = this.persist().then(() => {
@@ -354,7 +354,7 @@ export class AnswerEditCoordinator {
 	 * Fence old callbacks immediately, then erase only this owner's local data.
 	 */
 	logout(): Promise<void> {
-		if (this.revocation) return this.revocation;
+		if (this.revocation !== null) return this.revocation;
 		this.revoked = true;
 		this.stopped = true;
 		this.stopCallbacks();
@@ -469,7 +469,7 @@ export class AnswerEditCoordinator {
 
 	/// Check the entry's baseline against the server in the background, rebasing on divergence.
 	private reconcile(entry: RegisteredField, force = false): Promise<void> {
-		if (entry.reconciling) return entry.reconciling;
+		if (entry.reconciling !== null) return entry.reconciling;
 		entry.reconciling = this.inspectAndAdopt(entry, force)
 			.catch(ignoreScheduled)
 			.finally(() => {
@@ -490,7 +490,7 @@ export class AnswerEditCoordinator {
 			if (!this.isCurrent(entry)) return;
 			server = await this.options.transport.inspect(this.ref(entry.field));
 			if (!this.isCurrent(entry)) return;
-		} while (this.delivery);
+		} while (this.delivery !== null);
 		entry.canWrite = server.canWrite;
 		const reconciled = reconcileCheckpoint(
 			entry.handle.exportCheckpoint(),
@@ -853,7 +853,12 @@ export class AnswerEditCoordinator {
 	}
 
 	private schedulePersistence(): void {
-		if (this.stopped || this.revoked || this.cancelPersist || this.persistence)
+		if (
+			this.stopped ||
+			this.revoked ||
+			this.cancelPersist ||
+			this.persistence !== null
+		)
 			return;
 		this.cancelPersist = this.options.scheduler.schedule(
 			PERSIST_DELAY_MS,
@@ -866,7 +871,12 @@ export class AnswerEditCoordinator {
 	}
 
 	private scheduleDelivery(): void {
-		if (this.stopped || this.revoked || this.cancelDelivery || this.delivery)
+		if (
+			this.stopped ||
+			this.revoked ||
+			this.cancelDelivery ||
+			this.delivery !== null
+		)
 			return;
 		if (
 			!this.eventsPending &&

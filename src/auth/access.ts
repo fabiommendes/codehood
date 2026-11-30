@@ -67,6 +67,7 @@ export function accessError(
 		return new NotFound(action.split(".")[0] ?? action);
 	}
 	if (rank(access) < rank(needed)) return new NotAllowed(action, opts);
+	return undefined;
 }
 
 /**
