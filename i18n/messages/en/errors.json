@@ -43,7 +43,6 @@
 	"errors_time_slot_duration_positive": "A time slot's duration must be greater than zero.",
 	"errors_time_slot_past_midnight": "A time slot cannot run past midnight.",
 	"errors_time_slot_overlap": "This slot overlaps slot \"{slug}\" on {day}.",
-	"errors_holiday_has_no_roll_call": "A holiday event has no roll call.",
 	"errors_cancelled_has_no_roll_call": "A cancelled event has no roll call.",
 	"errors_check_in_students_only": "Only students can check in.",
 	"errors_check_in_dropped": "The student dropped this course.",

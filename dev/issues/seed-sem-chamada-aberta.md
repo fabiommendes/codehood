@@ -63,3 +63,17 @@ Testado também:
   com 1 por uma rota que nenhum papel alcança
   (`exams/[slug]/replay/[attempt]/[question]`), que também já está assim na
   main.
+
+### Chamada aberta em qualquer dia (2026-11-30)
+
+A chamada aberta só existia quando o curso tinha "Office hours" no dia do
+seed, então em muitos dias o dev ficava sem nenhuma. Agora
+`openRollCallMeeting` (`src/db/bootstrap.ts`) escolhe a primeira aula de hoje
+de qualquer tipo, menos cancelada (o feriado passou a aceitar chamada, ver
+`chamada-aberta-sempre-aceita-check-in.md`); sem aula hoje, a aula passada mais
+recente; e, se o período ainda não começou, a próxima. As três aulas com chamada
+fechada fixa (semanas 1 a 3) ficam de fora. A chamada continua convidando e
+fechando 6 horas depois do seed, então segue sendo a que fecha por último e
+`rollCallUrl` em `test/tour/starts.ts` não muda. `test/seed-states.spec.ts`
+confere que a única chamada aberta é a da primeira aula de hoje, ou a da aula
+passada mais recente.

@@ -9,7 +9,7 @@ import type { Resource } from "@/db";
 import { m } from "@/i18n";
 import type { CalendarEntry } from "@/services/calendar-entries";
 import { rollCallOpenable } from "@/services/roll-call-window";
-import type { CourseUrls } from "@/urls";
+import { type CourseUrls, urls } from "@/urls";
 import { eventKindLabel } from "@/utils/calendar-event-display";
 import { scheduleWeekId } from "@/utils/course-tabs-nav";
 import { examTypeLabels, formatDuration } from "@/utils/exam-display";
@@ -33,6 +33,8 @@ interface Props {
 	rollCallKeys?: ReadonlySet<string>;
 	/// A student's own result in the past meetings with a roll call, by `<week>/<timeSlot>`.
 	attendance?: ReadonlyMap<string, "present" | "absent">;
+	/// Meetings whose roll call is open and the student has not checked in to, by `<week>/<timeSlot>`: they offer the check-in instead of an absence.
+	checkIns?: ReadonlySet<string>;
 	/// The instant that decides which meetings offer a roll call; defaults to the moment of the render.
 	now?: Date;
 }
@@ -46,6 +48,7 @@ const {
 	rollCallManager,
 	rollCallKeys = new Set<string>(),
 	attendance = new Map<string, "present" | "absent">(),
+	checkIns = new Set<string>(),
 	now = new Date(),
 } = Astro.props;
 
@@ -146,10 +149,14 @@ function faded(entry: CalendarEntry): boolean {
               {entry.kind === "event" && attendance.get(rollCallKey(entry.event)) === "present" && (
                 <span class="badge badge-success badge-sm">{m.schedule_badge_present()}</span>
               )}
-              {entry.kind === "event" && attendance.get(rollCallKey(entry.event)) === "absent" && (
+              {entry.kind === "event" && checkIns.has(rollCallKey(entry.event)) ? (
+                <Link href={urls.checkIn()} class="btn btn-primary btn-sm">
+                  {m.courses_home_check_in()}
+                </Link>
+              ) : entry.kind === "event" && attendance.get(rollCallKey(entry.event)) === "absent" && (
                 <span class="badge badge-error badge-sm">{m.schedule_badge_absent()}</span>
               )}
-              {entry.kind === "event" && rollCallManager && entry.event.kind === "REGULAR" && (
+              {entry.kind === "event" && rollCallManager && entry.event.kind !== "CANCELLED" && (
                 rollCallKeys.has(rollCallKey(entry.event)) ? (
                   <Link
                     href={links.rollCall(entry.event.week, entry.event.timeSlot.slug)}
@@ -164,6 +171,7 @@ function faded(entry: CalendarEntry): boolean {
                     course={rollCallManager.course}
                     week={entry.event.week}
                     timeSlot={entry.event.timeSlot.slug}
+                    holiday={entry.event.kind === "HOLIDAY"}
                   />
                 )
               )}

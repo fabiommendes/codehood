@@ -570,6 +570,19 @@ Schedule tab marks each past meeting that had one as present or absent. The
 attendance page shows only their own row.
 
 
+### Check in while the roll call is open, after an absence and on another day
+
+    status: implemented
+    url: /[discipline]/[course]/schedule
+
+Instructor reopened the roll call of last week's class, a makeup or a call
+opened late, after the student had already been counted absent. While it is
+open the student is offered the check-in everywhere: a "Roll call open" section
+on their home, the shortcut on the course home, and a link on that meeting in
+the Schedule tab in place of the absence. The code records the attendance, and
+the meeting reads present from then on.
+
+
 ### Join the class through the roll call
 
     status: implemented

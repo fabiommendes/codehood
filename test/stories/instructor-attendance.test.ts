@@ -18,12 +18,13 @@ import { futureDate, logInAs, resetDatabase, seedUser } from "./helpers";
  * Schedule (`<course>/schedule`)
  *   - Each meeting is an element whose id starts with `event-` and that holds
  *     the meeting title.
- *   - Eligible meetings (not holiday, not cancelled) hold a button "Roll call"
+ *   - Eligible meetings (not cancelled) hold a button "Roll call"
  *     when they have no roll call yet, and a link "Roll call" when they do.
  *     The button shows only on the meeting's day, until the meeting ends.
  *   - The button opens a dialog with a checkbox "Counts as an invite"
  *     (unchecked) and a button "Open roll call". Submitting lands on the
- *     management page.
+ *     management page. For a meeting marked as a holiday the dialog first
+ *     warns "This meeting is marked as a holiday." (prefix).
  *
  * Management page (`<course>/roll-call/<week>/<timeSlot>`)
  *   - Heading with the meeting title.
@@ -118,7 +119,7 @@ test("instructor: Take the roll call in class", async ({ page, browser }) => {
 	await logInAs(page, instructor);
 	await page.goto(`${href}/schedule`);
 
-	await test.step("a holiday offers no roll call", async () => {
+	await test.step("a holiday on another day offers no roll call", async () => {
 		const holiday = meeting(page, "ia-Spring break");
 		await expect(holiday).toBeVisible();
 		await expect(
@@ -478,6 +479,55 @@ test("instructor: Read the course's attendance", async ({ page }) => {
 			"ra-gone,Gus Gone,ra-gone,dropped,1,0,0,1,3,33.33",
 			"ra-late,Lia Late,ra-late,active,-,1,0,1,3,33.33",
 		]);
+	});
+});
+
+test("instructor: Open the roll call of a meeting marked as a holiday", async ({
+	page,
+}) => {
+	const instructor = await seedUser({
+		role: "INSTRUCTOR",
+		username: "ih-teacher",
+	});
+	const course = await persistedCourseFactory.create({
+		instructor: instructor.username,
+		startDate: addDays(todayIn(), -28),
+		endDate: addDays(todayIn(), 70),
+	});
+	const href = courseHref({
+		discipline: course.discipline.slug,
+		instructor: instructor.username,
+		edition: course.edition.slug,
+	});
+	const slot = await persistedTimeSlotFactory.create({
+		course: course.id,
+		day: futureDate(0).day,
+		start: { hour: 0, minute: 0 },
+		duration: { hours: 23, minutes: 59 },
+	});
+	// Week 4 meets today, registered as a holiday.
+	await calendarEvent(course.id, slot.id, 4, "ih-Moved class", "HOLIDAY");
+
+	await logInAs(page, instructor);
+	await page.goto(`${href}/schedule`);
+
+	await test.step("the dialog warns that the meeting is a holiday", async () => {
+		await meeting(page, "ih-Moved class")
+			.getByRole("button", { name: "Roll call" })
+			.click();
+		const dialog = page.getByRole("dialog");
+		await expect(
+			dialog.getByText(/^This meeting is marked as a holiday\./),
+		).toBeVisible();
+	});
+
+	await test.step("confirming opens the roll call anyway", async () => {
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: "Open roll call" })
+			.click();
+		await expect(page).toHaveURL(`${href}/roll-call/4/${slot.slug}`);
+		await expect(page.getByText("Roll call open")).toBeVisible();
 	});
 });
 

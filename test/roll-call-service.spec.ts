@@ -235,19 +235,40 @@ test("T3-01", async () => {
 	expect(created.closesAt.getTime()).toBeLessThanOrEqual(after + FIFTEEN_MIN);
 });
 
-test("T3-02", async () => {
+test("T3-02 a cancelled meeting gets no roll call", async () => {
 	const ctx = await setup();
-	for (const [week, kind] of [
-		[1, "HOLIDAY"],
-		[2, "CANCELLED"],
-	] as const) {
-		const event = await makeEvent(ctx, week, kind);
+	const event = await makeEvent(ctx, 2, "CANCELLED");
 
-		await expect(
-			db.rollCall.create({ event: { id: event.id } }, ctx.opts),
-		).rejects.toBeInstanceOf(InvalidData);
-		expect(await countRollCalls(event.id)).toBe(0);
-	}
+	await expect(
+		db.rollCall.create({ event: { id: event.id } }, ctx.opts),
+	).rejects.toBeInstanceOf(InvalidData);
+	expect(await countRollCalls(event.id)).toBe(0);
+});
+
+test("T3-02b a meeting marked as a holiday gets a roll call that counts as a class", async () => {
+	const ctx = await setup();
+	const student = await enrollStudent(ctx.course);
+	await prisma.enrollment.update({
+		where: {
+			username_courseId: {
+				username: student.username,
+				courseId: ctx.course.id,
+			},
+		},
+		data: { createdAt: new Date("2026-01-01T00:00:00Z") },
+	});
+	const event = await makeEvent(ctx, 1, "HOLIDAY");
+
+	const created = await db.rollCall.create(
+		{ event: { id: event.id } },
+		ctx.opts,
+	);
+
+	expect(created.closesAt.getTime()).toBeGreaterThan(Date.now());
+	expect(await countRollCalls(event.id)).toBe(1);
+	const report = await db.rollCall.courseAttendance(ctx.course.id, ctx.opts);
+	expect(report.events.map((e) => e.week)).toEqual([1]);
+	expect(report.students[0]?.total).toBe(1);
 });
 
 test("T3-03", async () => {

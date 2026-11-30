@@ -23,6 +23,7 @@ import {
 	viewerTiming,
 } from "@/services/exam-state";
 import { formatGradeValue } from "@/services/grades-table";
+import { pendingCheckIns } from "@/services/roll-call-window";
 import { urls } from "@/urls";
 import { breadcrumbs } from "@/utils/breadcrumbs";
 import { eventKindLabel } from "@/utils/calendar-event-display";
@@ -213,6 +214,9 @@ const openExams = studentView
 		)
 	: [];
 const rollCallKeys = new Set(rollCalls.map((r) => `${r.week}/${r.timeSlot}`));
+/// Meetings whose roll call is open and the student has not checked in to.
+const checkIns =
+	isEnrolled && !canWrite ? pendingCheckIns(rollCalls, now) : undefined;
 /// A student's own result in the meetings with a roll call.
 const attendanceCells = new Map<string, "present" | "absent">();
 for (const [key, cell] of Object.entries(attendanceStudent?.cells ?? {})) {
@@ -340,6 +344,7 @@ const sectionLinks = studentView
                 rollCallManager={canWrite ? courseParams : undefined}
                 rollCallKeys={rollCallKeys}
                 attendance={attendanceCells}
+                checkIns={checkIns}
               />
             </div>
           ) : (

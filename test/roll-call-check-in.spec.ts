@@ -482,6 +482,68 @@ test("T4-13 student with a MANUAL entry and note keeps both after checking in", 
 	expect(row?.note).toBe("atestado");
 });
 
+test("T4-13b a student counted absent checks in once the roll call reopens", async () => {
+	const f = await openRollCall({ closesAt: new Date(Date.now() - MINUTE) });
+	const student = await enrollStudent(f.course);
+	await prisma.enrollment.update({
+		where: {
+			username_courseId: { username: student.username, courseId: f.course.id },
+		},
+		data: { createdAt: new Date("2026-01-01T00:00:00Z") },
+	});
+	// The instructor marked them present by hand, then took it back: absent.
+	await db.rollCall.update(
+		pk(f.rollCall),
+		{ attendances: { [student.username]: { note: "atestado" } } },
+		f.opts,
+	);
+	await db.rollCall.update(
+		pk(f.rollCall),
+		{ attendances: { [student.username]: null } },
+		f.opts,
+	);
+	const before = await db.rollCall.courseAttendance(f.course.id, {
+		actor: student,
+	});
+	expect(Object.values(before.students[0]?.cells ?? {})).toEqual(["absent"]);
+	await db.rollCall.open(pk(f.rollCall), f.opts);
+
+	const result = await db.rollCall.checkIn(
+		{
+			code: codeOf(f.rollCall),
+			rollCallId: pk(f.rollCall).id,
+			deviceId: tag("dev"),
+		},
+		{ actor: student },
+	);
+
+	expect(result.repeat).toBe(false);
+	expect((await attendanceRow(f.rollCall, student))?.source).toBe("CODE");
+	const after = await db.rollCall.courseAttendance(f.course.id, {
+		actor: student,
+	});
+	expect(Object.values(after.students[0]?.cells ?? {})).toEqual(["present"]);
+});
+
+test("T4-13c an open roll call takes the check-in for a meeting on another day", async () => {
+	for (const week of [1, 10]) {
+		const ctx = await setup();
+		// The term ran from January to May: neither week meets today.
+		const event = await makeEvent(ctx, week);
+		expect(event.startAt.toDateString()).not.toBe(new Date().toDateString());
+		const rollCall = await seedRollCall(event.id);
+		const student = await enrollStudent(ctx.course);
+
+		const typed = await db.rollCall.checkIn(
+			{ code: codeOf(rollCall), deviceId: tag("dev") },
+			{ actor: student },
+		);
+
+		expect(typed.title).toBe(event.title);
+		expect(await attendanceRow(rollCall, student)).not.toBeNull();
+	}
+});
+
 test("T4-14 repeating a check-in keeps joined ENROLLMENT", async () => {
 	const f = await openRollCall({ actsAsInvite: true });
 	const newcomer = await makeUser("STUDENT");

@@ -19,13 +19,16 @@ export interface OpenRollCallDialogProps {
 	label?: string;
 	/// Shown above the form, e.g. when the roll call would open outside the meeting.
 	warning?: string;
+	/// Whether the meeting is marked as a holiday, which the dialog warns about.
+	holiday?: boolean;
 }
 
 /**
  * A "Roll call" button that opens a dialog to start the meeting's roll call.
  *
  * The dialog asks whether the roll call counts as an invite, opens it and
- * sends the instructor to its management page.
+ * sends the instructor to its management page. A meeting marked as a holiday
+ * gets a warning first, since the instructor may still open its roll call.
  */
 export default function OpenRollCallDialog(
 	props: OpenRollCallDialogProps,
@@ -65,6 +68,11 @@ export default function OpenRollCallDialog(
 					<p class="mt-2 text-sm text-base-content/70">
 						{m.attendance_open_body()}
 					</p>
+					<Show when={props.holiday}>
+						<Alert variant="warning" class="mt-3">
+							<span>{m.attendance_open_holiday()}</span>
+						</Alert>
+					</Show>
 					<Show when={props.warning}>
 						<Alert variant="warning" class="mt-3">
 							<span>{props.warning}</span>

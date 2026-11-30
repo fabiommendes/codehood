@@ -145,6 +145,7 @@
 	"courses_home_view_roll_call": "Ver chamada",
 	"courses_home_open_roll_call": "Abrir chamada",
 	"courses_home_check_in": "Registrar presença",
+	"courses_home_roll_call_open": "Chamada aberta",
 	"courses_home_no_grade": "Sem nota",
 	"courses_home_no_resources_instructor": "Nenhum material enviado ainda.",
 	"courses_home_no_resources_student": "Nenhum material ainda. O corpo docente os publica pela CLI.",

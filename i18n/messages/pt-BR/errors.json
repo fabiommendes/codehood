@@ -43,7 +43,6 @@
 	"errors_time_slot_duration_positive": "A duração de um horário deve ser maior que zero.",
 	"errors_time_slot_past_midnight": "Um horário não pode passar da meia-noite.",
 	"errors_time_slot_overlap": "Este horário se sobrepõe ao horário \"{slug}\" em {day}.",
-	"errors_holiday_has_no_roll_call": "Uma aula de feriado não tem chamada.",
 	"errors_cancelled_has_no_roll_call": "Uma aula cancelada não tem chamada.",
 	"errors_check_in_students_only": "Somente estudantes podem fazer check-in.",
 	"errors_check_in_dropped": "O estudante abandonou esta turma.",

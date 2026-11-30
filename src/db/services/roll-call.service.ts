@@ -143,9 +143,12 @@ export const makeRollCallService = defineService<RollCallT>()(() => {
 	/**
 	 * Opens the roll call of an event for 15 min.
 	 *
+	 * A meeting marked as a holiday may still get one: the holiday may be
+	 * registered wrong, or the class moved to that day. A cancelled meeting may not.
+	 *
 	 * @throws {@link NotFound} If the event does not exist.
 	 * @throws {@link NotAllowed} If the actor may not manage the course's roll calls.
-	 * @throws {@link InvalidData} If the event is a holiday or cancelled, or already has a roll call.
+	 * @throws {@link InvalidData} If the event is cancelled, or already has a roll call.
 	 */
 	const create = op({
 		args: [rollCallCreate],
@@ -164,15 +167,12 @@ export const makeRollCallService = defineService<RollCallT>()(() => {
 			);
 			ensurePerm(opts.actor, "roll-call.manage", event.course);
 
-			if (event.kind === "HOLIDAY" || event.kind === "CANCELLED") {
+			if (event.kind === "CANCELLED") {
 				throw new InvalidData({
 					event: [
 						{
 							code: "invalid",
-							message:
-								event.kind === "HOLIDAY"
-									? m.errors_holiday_has_no_roll_call()
-									: m.errors_cancelled_has_no_roll_call(),
+							message: m.errors_cancelled_has_no_roll_call(),
 						},
 					],
 				});
@@ -500,6 +500,10 @@ export const makeRollCallService = defineService<RollCallT>()(() => {
 
 	/**
 	 * Marks the acting student present with a code typed or scanned now.
+	 *
+	 * Only the code and the window count: an open roll call takes the check-in
+	 * whatever the day of its meeting, and whether or not the student was
+	 * counted absent before it opened.
 	 *
 	 * Without `rollCallId`, the code is matched against every open roll call,
 	 * preferring a course the student is enrolled in. A repeat check-in changes

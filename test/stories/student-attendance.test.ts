@@ -45,7 +45,8 @@ import {
  *   - When the check-in created the enrollment: "You joined <discipline name>."
  *
  * Course home (`<course>`)
- *   - While a roll call is open: a link "Check in".
+ *   - While a roll call is open: a link "Check in", whatever the day of its
+ *     meeting and even when the student was counted absent before.
  *   - A section "Attendance" with the text "Attendance: <present> of <total>
  *     (<percent>%)" and the attendance table below. The student's own row only.
  *   - The page `<course>/attendance` sends a student to the section
@@ -53,7 +54,13 @@ import {
  *
  * Schedule (`<course>/schedule`)
  *   - Each meeting is an element whose id starts with `event-`. A past meeting
- *     with a roll call holds the text "Present" or "Absent" (exact).
+ *     with a roll call holds the text "Present" or "Absent" (exact). While its
+ *     roll call is open and the student has not checked in, it holds a link
+ *     "Check in" instead of "Absent".
+ *
+ * Home (`/home`)
+ *   - While a roll call of one of the student's courses is open and they have
+ *     not checked in: a section "Roll call open" with a link "Check in".
  *
  * Attendance table (course home for a student)
  *   - Table with column headers "Student", one per meeting titled with the
@@ -235,6 +242,75 @@ test("student: Check in to class", async ({ page }) => {
 		).toBeVisible();
 		await expect(
 			meeting(page, "sa-Hashing").getByText("Absent", { exact: true }),
+		).toBeVisible();
+	});
+});
+
+test("student: Check in while the roll call is open, after an absence and on another day", async ({
+	page,
+}) => {
+	const instructor = await seedUser({
+		role: "INSTRUCTOR",
+		username: "sl-teacher",
+	});
+	const { course, href, slot } = await classroom(instructor.username);
+	// Week 4 meets today, so week 3 met a week ago.
+	const lastWeek = await calendarEvent(course.id, slot.id, 3, "sl-Recursion");
+	const ana = await enrolledStudent(course.id, "sl-ana", "Ana Prado");
+	await prisma.enrollment.update({
+		where: {
+			username_courseId: { username: ana.username, courseId: course.id },
+		},
+		data: { createdAt: new Date(lastWeek.startAt.getTime() - DAY) },
+	});
+	const rollCall = await openRollCall(course.id, slot.id, 3);
+	await db.rollCall.close({ id: rollCall.id }, FULL_ACCESS);
+
+	await logInAs(page, ana);
+
+	await test.step("with the roll call closed, the meeting counts as an absence", async () => {
+		await page.goto(`${href}/schedule`);
+		await expect(
+			meeting(page, "sl-Recursion").getByText("Absent", { exact: true }),
+		).toBeVisible();
+		await page.goto(href);
+		await expect(page.getByRole("link", { name: "Check in" })).toHaveCount(0);
+	});
+
+	await db.rollCall.open({ id: rollCall.id }, FULL_ACCESS);
+
+	await test.step("once it reopens, the home offers the check-in", async () => {
+		await page.goto("/home");
+		const section = page.locator("section").filter({
+			has: page.getByRole("heading", { name: "Roll call open" }),
+		});
+		await expect(section.getByRole("link", { name: "Check in" })).toBeVisible();
+	});
+
+	await test.step("the course home offers it too", async () => {
+		await page.goto(href);
+		await expect(
+			page.getByRole("link", { name: "Check in" }).first(),
+		).toBeVisible();
+	});
+
+	await test.step("the schedule offers it on the meeting instead of the absence", async () => {
+		await page.goto(`${href}/schedule`);
+		const entry = meeting(page, "sl-Recursion");
+		await expect(entry.getByText("Absent", { exact: true })).toHaveCount(0);
+		await entry.getByRole("link", { name: "Check in" }).click();
+		await expect(page).toHaveURL("/check-in");
+	});
+
+	await test.step("the code records the attendance for last week's meeting", async () => {
+		await fillField(page, "Code", currentCode(rollCall));
+		await page.getByRole("button", { name: "Register" }).click();
+		await expect(
+			page.getByText("Attendance recorded for sl-Recursion"),
+		).toBeVisible();
+		await page.goto(`${href}/schedule`);
+		await expect(
+			meeting(page, "sl-Recursion").getByText("Present", { exact: true }),
 		).toBeVisible();
 	});
 });

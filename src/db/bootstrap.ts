@@ -1588,7 +1588,7 @@ function mondayOfWeek(date: Date, weeks: number): IsoDate {
 	return monday.toISOString().slice(0, 10) as IsoDate;
 }
 
-/// Roll calls on the past cs101 meetings, covering the attendance states the grid shows, and an open one on today's office hours.
+/// Roll calls on the past cs101 meetings, covering the attendance states the grid shows, and an open one on today's first meeting (or the latest past one).
 ///
 /// Enrollment dates and attendance sources are set directly, because the services
 /// only create enrollments at the current time and only record manual entries.
@@ -1702,15 +1702,15 @@ async function seedRollCalls(
 	// The remaining past meetings that actually took place get a closed roll
 	// call with a varying crowd: hopper never misses, the others now and then,
 	// and only students already enrolled at the time can check in.
-	// Today's office hours keep theirs open even once the meeting started, so
-	// a check-in, and the sign-up of a visitor, succeed in dev and in the tour.
-	const today = await todaysOfficeHours(course);
-	if (today) await seedOpenRollCall(today.id);
+	// One meeting keeps its roll call open for hours, so a check-in, and the
+	// sign-up of a visitor, succeed in dev and in the tour whatever the day.
+	const meetings = await db.calendarEvent.findMany({ course }, FULL_ACCESS);
+	const open = openRollCallMeeting(meetings, [first.id, second.id, third.id]);
+	if (open) await seedOpenRollCall(open.id);
 
 	const special = new Set(
-		[first.id, second.id, third.id, today?.id].filter((id) => id !== undefined),
+		[first.id, second.id, third.id, open?.id].filter((id) => id !== undefined),
 	);
-	const meetings = await db.calendarEvent.findMany({ course }, FULL_ACCESS);
 	const enrolledSince: Record<string, Date | undefined> = {
 		hopper: opening.startAt,
 		hamilton: opening.startAt,
@@ -1966,18 +1966,26 @@ async function setEnrollmentDate(
 	});
 }
 
-/// The office hours the seed puts on the day it runs, if the term has a week there.
-function todaysOfficeHours(course: Course["id"]) {
-	return prisma.calendarEvent
-		.findMany({
-			where: { courseId: course, timeSlot: { slug: "office-hours" } },
-			select: { id: true, startAt: true },
-		})
-		.then((events) =>
-			events.find(
-				(event) => localDateOf(event.startAt) === localDateOf(new Date()),
-			),
-		);
+/**
+ * The meeting whose roll call the seed leaves open: today's first one of any
+ * kind but cancelled, else the latest past one, else the next one ahead.
+ *
+ * The meetings in `taken` already hold a closed roll call and are skipped.
+ */
+function openRollCallMeeting<
+	T extends { id: CalendarEvent["id"]; kind: string; startAt: Date },
+>(meetings: T[], taken: CalendarEvent["id"][]): T | undefined {
+	const now = new Date();
+	const candidates = meetings
+		.filter((event) => event.kind !== "CANCELLED" && !taken.includes(event.id))
+		.sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
+	return (
+		candidates.find(
+			(event) => localDateOf(event.startAt) === localDateOf(now),
+		) ??
+		candidates.filter((event) => event.startAt < now).at(-1) ??
+		candidates.find((event) => event.startAt > now)
+	);
 }
 
 /// How long the roll call the seed leaves open stays open after the seed runs.

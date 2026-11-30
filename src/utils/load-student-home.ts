@@ -16,6 +16,12 @@ import { urls } from "@/urls";
 import { loadCourseExceptions } from "./load-exam-exceptions";
 import { startOfLocalDay } from "./schedule-time";
 
+/// An open roll call of a course the student takes that they have not checked in to yet.
+export interface HomeCheckIn {
+	course: HomeCourse;
+	closesAt: Date;
+}
+
 /**
  * Loads what `actor` takes as a student and builds their home page sections at `now`.
  *
@@ -25,7 +31,7 @@ import { startOfLocalDay } from "./schedule-time";
 export async function loadStudentHome(
 	actor: UserActor,
 	now: Date,
-): Promise<StudentHome & { regrades: HomeRegrade[] }> {
+): Promise<StudentHome & { regrades: HomeRegrade[]; checkIns: HomeCheckIn[] }> {
 	const courses = (
 		await db.course.findMany({ member: actor.username }, { actor })
 	).filter((course) => course.instructor.username !== actor.username);
@@ -51,6 +57,7 @@ export async function loadStudentHome(
 				exceptions,
 				requests,
 				policyOf,
+				rollCalls,
 			] = await Promise.all([
 				db.exam.findMany({ course: course.id }, { actor }),
 				db.response.findMany(
@@ -71,6 +78,7 @@ export async function loadStudentHome(
 					{ actor },
 				),
 				loadResultPolicy(course.id),
+				db.rollCall.findMany({ course: course.id }, { actor }),
 			]);
 
 			const sanctionsOf = adjustmentsByResponse(sanctions);
@@ -124,7 +132,14 @@ export async function loadStudentHome(
 						]
 					: [];
 			});
-			return { course, home, homeExams, regrades };
+			// A student reads only their own attendance, so an open roll call
+			// with none still waits for them, whatever its meeting's day.
+			const checkIns: HomeCheckIn[] = rollCalls
+				.filter(
+					(r) => r.closesAt > now && Object.keys(r.attendances).length === 0,
+				)
+				.map((r) => ({ course: home, closesAt: r.closesAt }));
+			return { course, home, homeExams, regrades, checkIns };
 		}),
 	);
 
@@ -159,5 +174,8 @@ export async function loadStudentHome(
 			perCourse.flatMap(({ regrades }) => regrades),
 			now,
 		),
+		checkIns: perCourse
+			.flatMap(({ checkIns }) => checkIns)
+			.sort((a, b) => a.closesAt.getTime() - b.closesAt.getTime()),
 	};
 }

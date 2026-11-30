@@ -734,7 +734,7 @@ that is still ahead has no column and no count.
 
 Instructor is in the middle of a lecture and wants the class marked present
 without a quiz. From the Schedule tab they open the roll call of that meeting; a
-holiday offers no such button. They put the projection on the screen, a large QR
+cancelled meeting offers no such button. They put the projection on the screen, a large QR
 code with a code in text that keeps changing, and watch students appear on the
 roll call page as they check in.
 
@@ -743,6 +743,17 @@ marked present by hand with a note. When two students checked in from the same
 browser, both rows say so; nothing is blocked, and the instructor removes the
 one who was not really there. Closing the roll call refuses any further
 check-in, and reopening it gives the class another 15 minutes.
+
+
+### Open the roll call of a meeting marked as a holiday
+
+    status: implemented
+    url: /[discipline]/[course]/schedule
+
+The calendar says today is a holiday, but the class is happening: the holiday
+was registered wrong, or the class moved to this day. The meeting still offers
+the roll call; the dialog warns that it is marked as a holiday and opens it once
+the instructor confirms. The meeting then counts as a class in the attendance.
 
 
 ### Read the course's attendance

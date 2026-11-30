@@ -145,6 +145,7 @@
 	"courses_home_view_roll_call": "View roll call",
 	"courses_home_open_roll_call": "Open roll call",
 	"courses_home_check_in": "Check in",
+	"courses_home_roll_call_open": "Roll call open",
 	"courses_home_no_grade": "No grade",
 	"courses_home_no_resources_instructor": "No resources pushed yet.",
 	"courses_home_no_resources_student": "No resources yet. The instructor publishes them with the CLI.",

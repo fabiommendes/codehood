@@ -78,6 +78,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import type { PrismaClient } from "@/db/client";
+import { localDateOf } from "@/utils/schedule-time";
 import {
 	openSeededDatabase,
 	type SeededDatabase,
@@ -827,14 +828,23 @@ test("the dev instructor's home is empty", () => {
 
 // Attendance
 
-test("today's office hours keep an open roll call that invites, and it is the one that closes last", async () => {
+test("today's first meeting, or the latest past one, keeps an open roll call that invites, and it is the one that closes last", async () => {
 	const open = await prisma.rollCall.findMany({
 		where: { closesAt: { gt: new Date() }, event: { course: seededCourses } },
-		include: { event: { include: { timeSlot: true } } },
+		include: { event: true },
 	});
-	expect(
-		open.map((r) => ({ slot: r.event.timeSlot.slug, invite: r.actsAsInvite })),
-	).toEqual([{ slot: "office-hours", invite: true }]);
+	expect(open.map((r) => r.actsAsInvite)).toEqual([true]);
+	const [openEvent] = open.map((r) => r.event);
+	const meetings = await prisma.calendarEvent.findMany({
+		where: { courseId: openEvent?.courseId, kind: { not: "CANCELLED" } },
+		orderBy: { startAt: "asc" },
+	});
+	const today = meetings.filter(
+		(e) => localDateOf(e.startAt) === localDateOf(new Date()),
+	);
+	// Today's first meeting has it, or the latest past one when today has none.
+	const past = meetings.filter((e) => e.startAt.getTime() < Date.now());
+	expect(openEvent?.id).toBe((today[0] ?? past.at(-1))?.id);
 	// `test/tour/starts.ts` mints its check-in links from that one.
 	const last = await prisma.rollCall.findFirstOrThrow({
 		orderBy: { closesAt: "desc" },
