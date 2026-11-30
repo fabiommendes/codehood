@@ -14,7 +14,7 @@ import {
 	NotFound,
 	TooManyRequests,
 } from "@/core/error";
-import type { CourseId, ReportId } from "@/core/schemas/base";
+import type { CourseId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	type Page,
@@ -175,7 +175,7 @@ export function makeReportService(
 						{
 							filename: file.filename,
 							buffer: file.bytes,
-							attachedTo: { type: "REPORT", id: row.id as ReportId },
+							attachedTo: { type: "REPORT", id: row.id },
 						},
 						{ ...opts, tx, expectedUpdatedAt: undefined },
 					);
@@ -501,7 +501,7 @@ async function toReport(
 	});
 	const triages = hasPerm(actor, "report.triage", targetOf(row));
 	return {
-		id: row.id as ReportId,
+		id: row.id,
 		publicId: row.publicId,
 		kind: row.kind,
 		message: row.message,

@@ -27,7 +27,7 @@ export type TxOp<Args extends unknown[], R> = (
 	...args: [...Args, ServiceOptsWithoutTx]
 ) => Promise<R>;
 
-// biome-ignore lint/suspicious/noExplicitAny: matches any operation's arguments
+// biome-ignore lint/suspicious/noExplicitAny: matches any operation's arguments; `unknown[]` would refuse ops with typed parameters, and `never[]` could not be called with the arguments `defineService` forwards.
 type AnyTxOp = (tx: PrismaTx, ...args: any[]) => Promise<unknown>;
 
 /// The shape `defineService()` takes when no CRUD shape is given: nothing is constrained.

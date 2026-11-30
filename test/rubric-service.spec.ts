@@ -41,7 +41,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { InvalidData, NotFound } from "@/core/error";
-import { db } from "@/db";
+import { db, type schema } from "@/db";
 import { prisma } from "@/db/client";
 import {
 	createRubricScenario,
@@ -718,7 +718,9 @@ test("review ignores a superseded submission: only the newest submission of the 
 			score: "0.75",
 			graderId: s.instructor.username,
 			rubricId: rubric.id,
-			rubricItems: { create: [{ itemId: rubric.itemIds.fresh as number }] },
+			rubricItems: {
+				create: [{ itemId: rubric.itemIds.fresh as schema.RubricItemId }],
+			},
 		},
 	});
 

@@ -75,7 +75,7 @@ async function makeCourse() {
 		},
 		FULL_ACCESS,
 	);
-	return { id: course.id as CourseId, natural, instructor };
+	return { id: course.id, natural, instructor };
 }
 
 async function enrolled(course: CourseId) {

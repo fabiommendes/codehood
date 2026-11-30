@@ -24,7 +24,9 @@ import {
 	type AssignmentId,
 	type CourseId,
 	instant,
+	type RepositoryId,
 	type TeamId,
+	type TeamPushId,
 	username,
 } from "@/core/schemas/base";
 import {
@@ -104,9 +106,9 @@ export type TeamAccess = {
 		baseSha: string | null;
 	};
 	assignment: {
-		id: number;
+		id: AssignmentId;
 		slug: string;
-		courseId: number;
+		courseId: CourseId;
 		opensAt: Date | null;
 		dueAt: Date;
 		closesAt: Date | null;
@@ -143,13 +145,13 @@ export function makeTeamService(
 	}
 
 	/// Deletes the folders of teams whose rows are gone; one that stays is left to `prune-team-repositories`.
-	async function dropFolders(ids: number[]): Promise<void> {
+	async function dropFolders(ids: TeamId[]): Promise<void> {
 		await Promise.allSettled(ids.map((id) => disk.removeBareRepository(id)));
 	}
 
 	/// Creates the folder of a team that has rows already, undoing them if the disk fails.
 	async function createFolder(
-		teamId: number,
+		teamId: TeamId,
 		seed: TemplateSeed | null,
 		opts: ServiceOpts,
 	): Promise<void> {
@@ -211,7 +213,7 @@ export function makeTeamService(
 				});
 				return created;
 			});
-			const row = await findTeam(tx, { id: team.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: team.id }, opts.actor);
 			return {
 				teamId: team.id,
 				seed,
@@ -306,7 +308,7 @@ export function makeTeamService(
 			// after the insert is what guarantees the last seat has one owner.
 			if ((await seats()) > assignment.teamMax) throw full;
 
-			const row = await findTeam(tx, { id: found.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: found.id }, opts.actor);
 			return toMine(tx, row, student, publicUrl);
 		},
 	});
@@ -318,7 +320,7 @@ export function makeTeamService(
 			tx: PrismaTx,
 			pk: TeamPK,
 			opts: ServiceOptsWithoutTx,
-		): Promise<number[]> => {
+		): Promise<TeamId[]> => {
 			rejectExpectedUpdatedAt(opts);
 			const { team, student } = await ownTeam(tx, pk, opts.actor);
 			if (isIndividual(team.assignment)) {
@@ -388,7 +390,7 @@ export function makeTeamService(
 					tempTokenExpiresAt: null,
 				},
 			});
-			const row = await findTeam(tx, { id: team.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: team.id }, opts.actor);
 			return toMine(tx, row, student, publicUrl);
 		},
 	});
@@ -417,7 +419,7 @@ export function makeTeamService(
 					tempTokenExpiresAt: new Date(Date.now() + TEAM_TEMP_TOKEN_TTL_MS),
 				},
 			});
-			const row = await findTeam(tx, { id: team.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: team.id }, opts.actor);
 			return toMine(tx, row, student, publicUrl);
 		},
 	});
@@ -441,7 +443,7 @@ export function makeTeamService(
 				where: { teamId_username: { teamId: team.id, username: student } },
 				data: { tempToken: null, tempTokenExpiresAt: null },
 			});
-			const row = await findTeam(tx, { id: team.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: team.id }, opts.actor);
 			return toMine(tx, row, student, publicUrl);
 		},
 	});
@@ -473,11 +475,7 @@ export function makeTeamService(
 				select: { teamId: true },
 			});
 			if (!member) return null;
-			const row = await findTeam(
-				tx,
-				{ id: member.teamId as TeamId },
-				opts.actor,
-			);
+			const row = await findTeam(tx, { id: member.teamId }, opts.actor);
 			return toMine(tx, row, opts.actor.username, publicUrl);
 		},
 	});
@@ -530,7 +528,7 @@ export function makeTeamService(
 				}
 				return created;
 			});
-			const row = await findTeam(tx, { id: team.id as TeamId }, opts.actor);
+			const row = await findTeam(tx, { id: team.id }, opts.actor);
 			return { teamId: team.id, seed, team: toTeam(row) };
 		},
 	});
@@ -594,7 +592,7 @@ export function makeTeamService(
 					},
 				});
 			}
-			return toTeam(await findTeam(tx, { id: team.id as TeamId }, opts.actor));
+			return toTeam(await findTeam(tx, { id: team.id }, opts.actor));
 		},
 	});
 
@@ -623,7 +621,7 @@ export function makeTeamService(
 				where: { teamId: team.id, username: student },
 			});
 			if (gone.count === 0) throw new NotFound("team-member");
-			return toTeam(await findTeam(tx, { id: team.id as TeamId }, opts.actor));
+			return toTeam(await findTeam(tx, { id: team.id }, opts.actor));
 		},
 	});
 
@@ -646,7 +644,7 @@ export function makeTeamService(
 			const team = await findTeam(tx, pk, opts.actor);
 			managed(team.assignment.course, opts.actor, "team.update");
 			await tx.team.update({ where: { id: team.id }, data: { dueAt } });
-			return toTeam(await findTeam(tx, { id: team.id as TeamId }, opts.actor));
+			return toTeam(await findTeam(tx, { id: team.id }, opts.actor));
 		},
 	});
 
@@ -675,7 +673,7 @@ export function makeTeamService(
 			await invalidIfExists(() =>
 				tx.team.update({ where: { id: team.id }, data: { name } }),
 			);
-			return toTeam(await findTeam(tx, { id: team.id as TeamId }, opts.actor));
+			return toTeam(await findTeam(tx, { id: team.id }, opts.actor));
 		},
 	});
 
@@ -686,7 +684,7 @@ export function makeTeamService(
 			tx: PrismaTx,
 			pk: TeamPK,
 			opts: ServiceOptsWithoutTx,
-		): Promise<number[]> => {
+		): Promise<TeamId[]> => {
 			rejectExpectedUpdatedAt(opts);
 			const team = await findTeam(tx, pk, opts.actor);
 			managed(team.assignment.course, opts.actor, "team.delete");
@@ -824,7 +822,7 @@ export function makeTeamService(
 			tx: PrismaTx,
 			pk: AssignmentPK,
 			opts: ServiceOptsWithoutTx,
-		): Promise<Record<number, number>> => {
+		): Promise<Record<TeamId, number>> => {
 			const assignment = await findAssignment(tx, pk, opts.actor);
 			if (!assignment) throw new NotFound("assignment");
 			managed(assignment.course, opts.actor, "team.read");
@@ -879,7 +877,7 @@ export function makeTeamService(
 			tx: PrismaTx,
 			pk: TeamPK,
 			opts: ServiceOptsWithoutTx,
-		): Promise<number> => {
+		): Promise<TeamId> => {
 			if (opts.actor !== SYSTEM) throw new NotAllowed("team.update");
 			return teamIdOf(tx, pk);
 		},
@@ -889,7 +887,7 @@ export function makeTeamService(
 	const recordMain = op({
 		run: async (
 			tx: PrismaTx,
-			teamId: number,
+			teamId: TeamId,
 			main: string,
 			readAt: Date,
 			opts: ServiceOptsWithoutTx,
@@ -944,7 +942,7 @@ export function makeTeamService(
 			tx: PrismaTx,
 			pk: TeamPK,
 			opts: ServiceOptsWithoutTx,
-		): Promise<{ teamId: number; required: string[] }> => {
+		): Promise<{ teamId: TeamId; required: string[] }> => {
 			const team = await findTeam(tx, pk, opts.actor);
 			const course = team.assignment.course;
 			const actor = opts.actor;
@@ -1041,7 +1039,7 @@ export function makeTeamService(
 			where: {
 				username_courseId: {
 					username: row.username,
-					courseId: assignment.courseId as CourseId,
+					courseId: assignment.courseId,
 				},
 			},
 			select: { status: true },
@@ -1049,7 +1047,7 @@ export function makeTeamService(
 		return {
 			member: { username: row.username, name: row.user.name },
 			team: {
-				id: row.team.id as TeamId,
+				id: row.team.id,
 				publicId: row.team.publicId,
 				name: row.team.name,
 				dueAt: row.team.dueAt ?? assignment.dueAt,
@@ -1100,7 +1098,7 @@ export function makeTeamService(
 			where: { publicId: input.publicId, assignmentId: assignment.id },
 			select: { id: true, publicId: true },
 		});
-		return team ? { id: team.id as TeamId, publicId: team.publicId } : null;
+		return team ? { id: team.id, publicId: team.publicId } : null;
 	}
 
 	/**
@@ -1132,7 +1130,7 @@ export function makeTeamService(
 			select: { id: true, publicId: true },
 		});
 		if (!team) throw new NotFound("team");
-		return { id: team.id as TeamId, publicId: team.publicId };
+		return { id: team.id, publicId: team.publicId };
 	}
 
 	const crud = defineService()(() => ({
@@ -1217,7 +1215,7 @@ async function findTeam(
 }
 
 /// The id of the team `pk` names.
-async function teamIdOf(tx: PrismaTx, pk: TeamPK): Promise<number> {
+async function teamIdOf(tx: PrismaTx, pk: TeamPK): Promise<TeamId> {
 	const row = await tx.team.findFirst({
 		where: "id" in pk ? { id: pk.id } : { publicId: pk.publicId },
 		select: { id: true },
@@ -1300,7 +1298,7 @@ function individualRefusal(): InvalidData {
 /// Refuses a student who already belongs to a team of the assignment.
 async function ensureNotInTeam(
 	tx: PrismaTx,
-	assignmentId: number,
+	assignmentId: AssignmentId,
 	student: string,
 ): Promise<void> {
 	const member = await tx.teamMember.findUnique({
@@ -1317,9 +1315,9 @@ async function ensureNotInTeam(
 /// Refuses a name another team of the assignment already has.
 async function ensureNameFree(
 	tx: PrismaTx,
-	assignmentId: number,
+	assignmentId: AssignmentId,
 	name: string,
-	except: number | null,
+	except: TeamId | null,
 ): Promise<void> {
 	const taken = await tx.team.findUnique({
 		where: { assignmentId_name: { assignmentId, name } },
@@ -1335,7 +1333,7 @@ async function ensureNameFree(
 /// Refuses a username with no active enrollment in the course.
 async function ensureEnrolled(
 	tx: PrismaTx,
-	courseId: number,
+	courseId: CourseId,
 	usernames: string[],
 ): Promise<void> {
 	if (usernames.length === 0) return;
@@ -1391,8 +1389,8 @@ type TeamRow = Prisma.TeamGetPayload<{ include: typeof MEMBERS_INCLUDE }> & {
 };
 
 function toPush(row: {
-	id: number;
-	teamId: number;
+	id: TeamPushId;
+	teamId: TeamId;
 	username: string | null;
 	oldSha: string | null;
 	newSha: string;
@@ -1400,7 +1398,7 @@ function toPush(row: {
 }): TeamPush {
 	return {
 		id: row.id,
-		teamId: row.teamId as TeamId,
+		teamId: row.teamId,
 		username: row.username,
 		oldSha: row.oldSha,
 		newSha: row.newSha,
@@ -1411,9 +1409,9 @@ function toPush(row: {
 /// The team as the instructor sees it. Reads no token.
 function toTeam(row: TeamRow): Team {
 	return {
-		id: row.id as TeamId,
+		id: row.id,
 		publicId: row.publicId,
-		assignmentId: row.assignmentId as AssignmentId,
+		assignmentId: row.assignmentId,
 		name: row.name,
 		dueAt: row.dueAt ?? row.assignment.dueAt,
 		extended: row.dueAt !== null,
@@ -1430,13 +1428,13 @@ function toTeam(row: TeamRow): Team {
 /// The pushes of the teams `where` selects, grouped by team, newest first.
 async function pushesOf(
 	tx: PrismaTx,
-	scope: { assignmentId: number } | { teamId: number },
-): Promise<Map<number, TeamPush[]>> {
+	scope: { assignmentId: AssignmentId } | { teamId: TeamId },
+): Promise<Map<TeamId, TeamPush[]>> {
 	const rows = await tx.teamPush.findMany({
 		where: "teamId" in scope ? scope : { team: scope },
 		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 	});
-	const byTeam = new Map<number, TeamPush[]>();
+	const byTeam = new Map<TeamId, TeamPush[]>();
 	for (const row of rows) {
 		const list = byTeam.get(row.teamId) ?? [];
 		list.push(toPush(row));
@@ -1512,7 +1510,7 @@ type TemplateSeed = {
  */
 async function templateSeed(
 	tx: PrismaTx,
-	template: { id: number; head: string | null } | null,
+	template: { id: RepositoryId; head: string | null } | null,
 ): Promise<TemplateSeed | null> {
 	if (!template?.head) return null;
 	const rows = await tx.gitObject.findMany({

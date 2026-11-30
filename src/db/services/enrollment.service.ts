@@ -265,7 +265,7 @@ async function resolveCourse(
 		}),
 	);
 	return {
-		id: course.id as CourseId,
+		id: course.id,
 		view: { id: course.id, instructor: course.instructor },
 	};
 }
@@ -279,7 +279,7 @@ function fromDb(row: DbEnrollment): Enrollment {
 		email: user.email,
 		githubId: user.githubId,
 		schoolId: user.schoolId,
-		courseId: row.courseId as CourseId,
+		courseId: row.courseId,
 		status: row.status,
 		enrolledAt: row.createdAt,
 	};

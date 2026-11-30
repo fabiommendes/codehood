@@ -57,7 +57,7 @@ export const course = {
 						);
 					}
 					await db.enrollment.create(
-						{ course, username: user.username as schema.UserId },
+						{ course, username: user.username },
 						{ actor },
 					);
 					return { kind: "enrolled", username: user.username, name: user.name };
@@ -80,8 +80,9 @@ export const course = {
 					},
 					{ actor },
 				);
-				// biome-ignore lint/style/noNonNullAssertion: create() always sets a token
-				return { kind: "invited", email: input.login, token: token! };
+				// create() always sets the plaintext token; only reads leave it out.
+				if (!token) throw new Error("db.invite.create returned no token");
+				return { kind: "invited", email: input.login, token };
 			},
 		),
 	}),

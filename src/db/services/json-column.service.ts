@@ -106,7 +106,22 @@ export type JsonColumnService = ReturnType<typeof makeJsonColumnService>;
 //
 
 /// The Prisma delegate of `model` (`QuestionData` is `tx.questionData`).
+///
+/// @throws {Error} If the client has no delegate by that name.
 function delegateOf(tx: PrismaTx, model: string): JsonDelegate {
-	const key = `${model[0]?.toLowerCase()}${model.slice(1)}` as keyof PrismaTx;
-	return tx[key] as unknown as JsonDelegate;
+	const key = `${model[0]?.toLowerCase()}${model.slice(1)}`;
+	const delegate: unknown = Reflect.get(tx, key);
+	if (!isJsonDelegate(delegate)) throw new Error(`No Prisma model ${model}`);
+	return delegate;
+}
+
+/// Whether `value` has a `findMany`. Every Prisma delegate has one, taking
+/// the arguments `JsonDelegate` names; this checks only that it exists.
+function isJsonDelegate(value: unknown): value is JsonDelegate {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"findMany" in value &&
+		typeof value.findMany === "function"
+	);
 }

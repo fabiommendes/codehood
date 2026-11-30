@@ -65,8 +65,7 @@ const {
 const position = questions.indexOf(questionSlug ?? "");
 if (!questionSlug || position < 0) return Astro.rewrite(urls.notFound());
 
-// biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 const pinnedVersion = exam.questions[position]?.version ?? null;
 const stored = await db.question.findOne(
 	{

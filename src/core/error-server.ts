@@ -55,12 +55,13 @@ export function responseFromException(
 		};
 	}
 
-	// biome-ignore lint/suspicious/noExplicitAny: we don't know what the error is, so we have to use `any` here
-	const arbitrary = error as any;
+	// A thrown non-Error is internal as in production; only its text shows.
+	// Its own `code` and `status`, if any, are not trusted: they need not be
+	// any of the codes and statuses an `ErrorResponse` admits.
 	return {
 		type: "error",
-		code: arbitrary?.code ?? "internal-error",
-		status: arbitrary?.status ?? 500,
+		code: "internal-error",
+		status: 500,
 		message: String(error),
 		timestamp: new Date(),
 	};

@@ -56,9 +56,9 @@ export interface SeedItem {
 
 /// A rubric written straight to the database.
 export interface SeededRubric {
-	id: number;
+	id: schema.RubricId;
 	/// Item ids by key.
-	itemIds: Record<string, number>;
+	itemIds: Record<string, schema.RubricItemId>;
 }
 
 export interface RubricScenarioOptions {
@@ -73,7 +73,7 @@ export interface RubricScenarioOptions {
 export interface RubricScenario {
 	course: { id: schema.CourseId };
 	instructor: User;
-	exam: { id: number; slug: string };
+	exam: { id: schema.ExamId; slug: string };
 	/// The main question and the key of its rubric in the main exam.
 	main: ScenarioQuestion;
 	siblings: ScenarioQuestion[];
@@ -86,7 +86,9 @@ export interface RubricScenario {
 	/// Closes the exam and releases its grades to the students.
 	release(): Promise<void>;
 	/// Another exam of the course carrying the main question, pinned to `pin`.
-	addExam(pin: string | null): Promise<{ id: number; pk: ScenarioRubricPK }>;
+	addExam(
+		pin: string | null,
+	): Promise<{ id: schema.ExamId; pk: ScenarioRubricPK }>;
 	/// Stores a new latest version of `question` whose initial rubric is `rubric`.
 	pushQuestionVersion(
 		question: string,
@@ -318,7 +320,7 @@ export async function createRubricScenario(
 					},
 				},
 			});
-			return row.id as schema.FeedbackId;
+			return row.id;
 		},
 	};
 }

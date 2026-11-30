@@ -165,7 +165,7 @@ let gitServer: Promise<GitServer> | null = null;
  * time of a push is the server's, so the story cannot make it wait.
  */
 export async function deliver(
-	team: { id: number },
+	team: { id: TeamId },
 	files: Record<string, string>,
 	message: string,
 	options: { by: UserActor; at?: Date },

@@ -34,6 +34,15 @@ const WEEKDAY_ORDER: readonly Weekday[] = [
 	"SATURDAY",
 ];
 
+/// The weekday of a `getUTCDay()` index (0 is Sunday).
+function weekdayAtUtcDay(index: number): Weekday {
+	const day = WEEKDAY_ORDER[index];
+	if (day === undefined) {
+		throw new RangeError(`Not a getUTCDay() index: ${index}`);
+	}
+	return day;
+}
+
 /** `{ year, month, day, hour, minute, second }` of `instant`, read in `timeZone`. */
 function partsOf(
 	instant: Date,
@@ -311,8 +320,7 @@ export function startOfLocalDay(instant: Date): Date {
 export function weekdayOf(instant: Date, zone: string = SERVER_TZ): Weekday {
 	const p = partsOf(instant, zone);
 	const index = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
-	// biome-ignore lint/style/noNonNullAssertion: getUTCDay() always returns 0-6, and WEEKDAY_ORDER has exactly 7 entries.
-	return WEEKDAY_ORDER[index]!;
+	return weekdayAtUtcDay(index);
 }
 
 /**
@@ -364,8 +372,7 @@ export function courseWeekZero(startDate: string): IsoDate {
 		number,
 	];
 	const index = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-	// biome-ignore lint/style/noNonNullAssertion: getUTCDay() always returns 0-6, and WEEKDAY_ORDER has exactly 7 entries.
-	return addDays(startDate, 1 - isoWeekDay(WEEKDAY_ORDER[index]!));
+	return addDays(startDate, 1 - isoWeekDay(weekdayAtUtcDay(index)));
 }
 
 /**

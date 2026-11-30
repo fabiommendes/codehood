@@ -35,7 +35,9 @@ export function parseByteSize(value: string): number {
 		throw new Error(`Invalid byte size: "${value}"`);
 	}
 	const [, amount, suffix] = match;
-	// biome-ignore lint/style/noNonNullAssertion: suffix is undefined (defaulted to "b") or one of the regex's b|kb|mb|gb alternatives — always a BYTE_UNITS key.
-	const unit = BYTE_UNITS[suffix ?? "b"]!;
+	// The regex only lets b|kb|mb|gb through, so this throws only if
+	// BYTE_UNITS and the regex disagree.
+	const unit = BYTE_UNITS[suffix ?? "b"];
+	if (unit === undefined) throw new Error(`Invalid byte size: "${value}"`);
 	return Math.round(Number(amount) * unit);
 }

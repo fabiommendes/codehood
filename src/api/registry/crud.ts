@@ -151,7 +151,10 @@ export function CRUD<
 ) {
 	// `create: null` withholds every route that would call `create` or
 	// `upsert`, and `update: null` the one that would call `update`, so the
-	// service only needs an operation when a route calls it.
+	// service only needs an operation when a route calls it. The cast drops
+	// that conditional typing of `service`: `CRUDApi.generate` only builds a
+	// route when its schema is set (`has`), so it never calls an operation
+	// that `CrudOptions` left out.
 	const api = new CRUDApi(
 		path,
 		options as unknown as CrudRouteOptions<
@@ -289,17 +292,18 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 
 		// Create schemas merging the scoped data in the URL with the
 		// additional data required by the schema
-		// biome-ignore lint/suspicious/noExplicitAny: type eventually lands in the correct one
-		let filterSchema: any = this.options.filter;
+		const { filter, scope } = this.options;
 		this.paged = typeof this.options.service.findPage === "function";
-		if (filterSchema && this.paged) {
-			filterSchema = filterSchema.extend(pageParams.shape);
-		}
-		this.querySchema = filterSchema;
-		if (filterSchema && this.options.scope) {
-			filterSchema = filterSchema.extend(this.options.scope?.shape);
-		}
-		this.filterSchema = filterSchema;
+		const query =
+			filter && this.paged
+				? objectSchema(filter, "filter").extend(pageParams.shape)
+				: filter;
+		// `extend` builds a schema whose output TypeScript cannot tie back to
+		// `Filter`: it is `Filter` plus the page parameters, and then the scope.
+		this.querySchema = query as ZodType<Filter> | null;
+		this.filterSchema = (
+			query && scope ? objectSchema(query, "filter").extend(scope.shape) : query
+		) as ZodType<Filter & Scope> | null;
 		this.versioned = declaresUpdatedAt(options.entity);
 	}
 
@@ -651,4 +655,14 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 	private operationId(action: string) {
 		return `${action}${this.slugTitle}`;
 	}
+}
+
+/// `schema` as a `ZodObject`, which `extend` needs.
+///
+/// @throws {Error} If `schema` is not an object schema.
+function objectSchema(schema: ZodType, what: string): z.ZodObject {
+	if (!(schema instanceof z.ZodObject)) {
+		throw new Error(`CRUD: the ${what} schema must be a z.object()`);
+	}
+	return schema;
 }

@@ -18,7 +18,7 @@ import {
 	NotAllowed,
 	NotFound,
 } from "@/core/error";
-import type { FeedbackId } from "@/core/schemas/base";
+import type { FeedbackId, RubricId, RubricItemId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	feedbackCreate,
@@ -880,10 +880,10 @@ async function keyHolderReadable(
 /// The score of a pass and the rubric bookkeeping that goes with it.
 interface Grade {
 	score: string;
-	rubricId: number | null;
+	rubricId: RubricId | null;
 	adjustment: string | null;
 	/// Ids of the rubric items the pass applies; none for a score set by hand.
-	itemIds: number[];
+	itemIds: RubricItemId[];
 }
 
 /// The `data` fields that write `grade` on a new pass.

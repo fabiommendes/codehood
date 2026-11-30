@@ -11,7 +11,15 @@
 /**
  * Declare mappings from Prisma models to their branded types
  */
-export const BRANDING: Record<string, Record<string, string>[]> = {
+export interface Brand {
+	field: string;
+	/// The type Prisma generates for the field: "number" or "string".
+	from: string;
+	/// A type exported by src/core/schemas/base.ts.
+	to: string;
+}
+
+export const BRANDING: Record<string, Brand[]> = {
 	AnswerEditBatch: [
 		{ field: "id", from: "number", to: "AnswerEditBatchId" },
 		{ field: "fieldId", from: "number", to: "AnswerEditFieldId" },
@@ -29,17 +37,42 @@ export const BRANDING: Record<string, Record<string, string>[]> = {
 		{ field: "id", from: "number", to: "AnswerEditHistoryId" },
 		{ field: "responseId", from: "number", to: "ResponseId" },
 	],
-	ApiKey: [{ field: "id", from: "number", to: "ApiKeyId" }],
-	Attachment: [{ field: "id", from: "number", to: "AttachmentId" }],
-	Blob: [{ field: "id", from: "number", to: "BlobId" }],
+	ApiKey: [
+		{ field: "id", from: "number", to: "ApiKeyId" },
+		{ field: "createdById", from: "string", to: "UserId" },
+	],
+	Assignment: [
+		{ field: "id", from: "number", to: "AssignmentId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "templateId", from: "number", to: "RepositoryId" },
+	],
+	Attachment: [
+		{ field: "id", from: "number", to: "AttachmentId" },
+		{ field: "uploaderId", from: "string", to: "UserId" },
+	],
+	AttemptEventBatch: [
+		{ field: "id", from: "number", to: "AttemptEventBatchId" },
+		{ field: "historyId", from: "number", to: "AnswerEditHistoryId" },
+	],
+	Attendance: [
+		{ field: "id", from: "number", to: "AttendanceId" },
+		{ field: "rollCallId", from: "number", to: "RollCallId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
 	CalendarEvent: [
 		{ field: "id", from: "number", to: "CalendarEventId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
 		{ field: "timeSlotId", from: "number", to: "TimeSlotId" },
-		{ field: "examId", from: "number", to: "ExamId" },
 	],
+	CalendarEventRepository: [
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "eventId", from: "number", to: "CalendarEventId" },
+		{ field: "repositoryId", from: "number", to: "RepositoryId" },
+	],
+	CalendarFeed: [{ field: "username", from: "string", to: "UserId" }],
 	Course: [
 		{ field: "id", from: "number", to: "CourseId" },
+		{ field: "instructorId", from: "string", to: "UserId" },
 		{ field: "startDate", from: "string", to: "IsoDate" },
 		{ field: "endDate", from: "string", to: "IsoDate" },
 	],
@@ -49,45 +82,101 @@ export const BRANDING: Record<string, Record<string, string>[]> = {
 	],
 	Enrollment: [
 		{ field: "id", from: "number", to: "EnrollmentId" },
-		{ field: "username", from: "number", to: "UserId" },
+		{ field: "username", from: "string", to: "UserId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
 	],
-	Exam: [{ field: "id", from: "number", to: "ExamId" }],
+	Exam: [
+		{ field: "id", from: "number", to: "ExamId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "authorId", from: "string", to: "UserId" },
+	],
+	ExamAdjustment: [
+		{ field: "id", from: "number", to: "ExamAdjustmentId" },
+		{ field: "responseId", from: "number", to: "ResponseId" },
+		{ field: "questionRefId", from: "number", to: "QuestionRefId" },
+		{ field: "createdById", from: "string", to: "UserId" },
+		{ field: "revokedById", from: "string", to: "UserId" },
+	],
 	ExamException: [
 		{ field: "id", from: "number", to: "ExamExceptionId" },
 		{ field: "examId", from: "number", to: "ExamId" },
+		{ field: "username", from: "string", to: "UserId" },
 	],
+	ExamTags: [{ field: "examId", from: "number", to: "ExamId" }],
 	Feedback: [
 		{ field: "id", from: "number", to: "FeedbackId" },
 		{ field: "submissionId", from: "number", to: "SubmissionId" },
+		{ field: "graderId", from: "string", to: "UserId" },
+		{ field: "rubricId", from: "number", to: "RubricId" },
 	],
-	ExamTags: [{ field: "id", from: "number", to: "ExamTagsId" }],
+	FeedbackRubricItem: [
+		{ field: "feedbackId", from: "number", to: "FeedbackId" },
+		{ field: "itemId", from: "number", to: "RubricItemId" },
+	],
+	GitObject: [{ field: "repositoryId", from: "number", to: "RepositoryId" }],
 	GradeColumn: [
 		{ field: "id", from: "number", to: "GradeColumnId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
 	],
-	// Group: [{ field: "id", from: "number" , to: "GroupId"}],
-	// GroupMembership: [{ field: "id", from: "number" , to: "GroupMembershipId"}],
+	GradeValue: [
+		{ field: "id", from: "number", to: "GradeValueId" },
+		{ field: "columnId", from: "number", to: "GradeColumnId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
+	GradingJob: [
+		{ field: "id", from: "number", to: "GradingJobId" },
+		{ field: "submissionId", from: "number", to: "SubmissionId" },
+	],
+	Group: [{ field: "id", from: "number", to: "GroupId" }],
+	GroupMembership: [
+		{ field: "id", from: "number", to: "GroupMembershipId" },
+		{ field: "groupId", from: "number", to: "GroupId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
 	Invite: [
 		{ field: "id", from: "number", to: "InviteId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
-		{ field: "createdById", from: "number", to: "UserId" },
+		{ field: "createdById", from: "string", to: "UserId" },
 	],
-	InviteRedemption: [{ field: "id", from: "number", to: "InviteRedemptionId" }],
-	Passphrase: [{ field: "id", from: "number", to: "PassphraseId" }],
-	QuestionData: [{ field: "id", from: "number", to: "QuestionDataId" }],
-	// QuestionForCourse: [{ field: "id", from: "number" , to: "QuestionForCourseId"}],
-	QuestionRef: [{ field: "id", from: "number", to: "QuestionRefId" }],
-	// QuestionForExam: [{ field: "id", from: "number" , to: "QuestionForExamId"}],
-	// QuestionTags: [{ field: "id", from: "number" , to: "QuestionTagsId"}],
+	InviteRedemption: [
+		{ field: "id", from: "number", to: "InviteRedemptionId" },
+		{ field: "inviteId", from: "number", to: "InviteId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
+	Passphrase: [
+		{ field: "id", from: "number", to: "PassphraseId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+	],
+	QuestionData: [
+		{ field: "id", from: "number", to: "QuestionDataId" },
+		{ field: "refId", from: "number", to: "QuestionRefId" },
+	],
+	QuestionForCourse: [
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "questionId", from: "number", to: "QuestionRefId" },
+	],
+	QuestionRef: [
+		{ field: "id", from: "number", to: "QuestionRefId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "latestId", from: "number", to: "QuestionDataId" },
+		{ field: "groupId", from: "number", to: "GroupId" },
+	],
+	QuestionTags: [{ field: "questionId", from: "number", to: "QuestionRefId" }],
+	QuestionsForExam: [
+		{ field: "examId", from: "number", to: "ExamId" },
+		{ field: "questionRefId", from: "number", to: "QuestionRefId" },
+	],
 	RegradeRequest: [
 		{ field: "id", from: "number", to: "RegradeRequestId" },
 		{ field: "submissionId", from: "number", to: "SubmissionId" },
 		{ field: "feedbackId", from: "number", to: "FeedbackId" },
+		{ field: "resolvedById", from: "string", to: "UserId" },
 	],
 	Report: [
 		{ field: "id", from: "number", to: "ReportId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "authorId", from: "string", to: "UserId" },
+		{ field: "triagedById", from: "string", to: "UserId" },
 	],
 	Repository: [
 		{ field: "id", from: "number", to: "RepositoryId" },
@@ -97,20 +186,105 @@ export const BRANDING: Record<string, Record<string, string>[]> = {
 		{ field: "id", from: "number", to: "ResourceId" },
 		{ field: "courseId", from: "number", to: "CourseId" },
 		{ field: "attachmentId", from: "number", to: "AttachmentId" },
+		{ field: "eventId", from: "number", to: "CalendarEventId" },
 	],
 	Response: [
 		{ field: "id", from: "number", to: "ResponseId" },
 		{ field: "examId", from: "number", to: "ExamId" },
+		{ field: "authorId", from: "string", to: "UserId" },
+		{ field: "createdById", from: "string", to: "UserId" },
 	],
-	RollCall: [{ field: "id", from: "number", to: "RollCallId" }],
-	Session: [{ field: "id", from: "number", to: "SessionId" }],
+	RollCall: [
+		{ field: "id", from: "number", to: "RollCallId" },
+		{ field: "eventId", from: "number", to: "CalendarEventId" },
+	],
+	Rubric: [
+		{ field: "id", from: "number", to: "RubricId" },
+		{ field: "examId", from: "number", to: "ExamId" },
+		{ field: "questionRefId", from: "number", to: "QuestionRefId" },
+	],
+	RubricItem: [
+		{ field: "id", from: "number", to: "RubricItemId" },
+		{ field: "rubricId", from: "number", to: "RubricId" },
+	],
+	Session: [
+		{ field: "id", from: "number", to: "SessionId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
 	Submission: [
 		{ field: "id", from: "number", to: "SubmissionId" },
 		{ field: "responseId", from: "number", to: "ResponseId" },
 		{ field: "questionId", from: "number", to: "QuestionRefId" },
+		{ field: "createdById", from: "string", to: "UserId" },
 	],
-	TimeSlot: [{ field: "id", from: "number", to: "TimeSlotId" }],
-	User: [{ field: "id", from: "number", to: "UserId" }],
+	Team: [
+		{ field: "id", from: "number", to: "TeamId" },
+		{ field: "assignmentId", from: "number", to: "AssignmentId" },
+	],
+	TeamMember: [
+		{ field: "assignmentId", from: "number", to: "AssignmentId" },
+		{ field: "teamId", from: "number", to: "TeamId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
+	TeamPush: [
+		{ field: "id", from: "number", to: "TeamPushId" },
+		{ field: "teamId", from: "number", to: "TeamId" },
+		{ field: "username", from: "string", to: "UserId" },
+	],
+	TimeSlot: [
+		{ field: "id", from: "number", to: "TimeSlotId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+	],
+	User: [{ field: "username", from: "string", to: "UserId" }],
+};
+
+/**
+ * Ids and foreign keys that stay plain on purpose, each with the reason.
+ * `scripts/check-branding.ts` fails on any id or foreign key that is in
+ * neither this map nor {@link BRANDING}.
+ */
+const PUBLIC_ID =
+	"Random string handed to clients (PublicId); never mixed with numeric ids.";
+const SLUG = "Human-readable natural key (Slug); never mixed with numeric ids.";
+
+export const UNBRANDED: Record<string, Record<string, string>> = {
+	Attachment: {
+		hash: "Content hash of the Blob: a natural key, never mixed with numeric ids.",
+		attachedToId:
+			"Polymorphic: the id of whichever table `attachedTo` names, so no single brand fits.",
+	},
+	AnswerEditBatch: {
+		batchId: "Client-generated idempotency key, opaque string.",
+		sessionId: "Client-generated editor session key, not a Session row.",
+		pageId: "Client-generated page load key, opaque string.",
+	},
+	AnswerEditGap: {
+		clientId: "Client-generated key, opaque string.",
+		pageId: "Client-generated page load key, opaque string.",
+	},
+	ApiKey: { publicId: PUBLIC_ID },
+	AttemptEventBatch: {
+		batchId: "Client-generated idempotency key, opaque string.",
+		pageId: "Client-generated page load key, opaque string.",
+	},
+	Blob: { hash: "Content hash: a natural key, never mixed with numeric ids." },
+	Course: { disciplineSlug: SLUG, editionSlug: SLUG },
+	Discipline: { slug: SLUG },
+	Edition: { slug: SLUG },
+	ExamAdjustment: { publicId: PUBLIC_ID },
+	Feedback: { botId: "Name of the grading bot, not a row of any table." },
+	Group: { publicId: PUBLIC_ID },
+	Invite: { publicId: PUBLIC_ID },
+	QuestionRef: { publicId: PUBLIC_ID },
+	RegradeRequest: { publicId: PUBLIC_ID },
+	Report: { publicId: PUBLIC_ID },
+	Response: { publicId: PUBLIC_ID },
+	Submission: { publicId: PUBLIC_ID },
+	Team: { publicId: PUBLIC_ID },
+	User: {
+		schoolId: "External enrollment number, free text, not a row of any table.",
+		githubId: "External GitHub login, not a row of any table.",
+	},
 };
 
 /**

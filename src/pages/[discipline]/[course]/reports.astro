@@ -23,8 +23,7 @@ const result = await loadCourse(Astro, discipline, courseSegment, {
 if ("redirect" in result) return result.redirect;
 const { course, links, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: loadCourse({ manage: true }) already required Astro.locals.actor.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 const filters = parseReportFilters(Astro.url.searchParams);
 const filter = {

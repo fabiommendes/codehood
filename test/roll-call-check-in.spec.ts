@@ -159,11 +159,11 @@ function codeOf(rollCall: SeededRollCall, at: Date = new Date()): string {
 	return codeAt(rollCall.secret, at).code;
 }
 
-function pk(rollCall: { id: number }) {
-	return { id: rollCall.id as RollCallId };
+function pk(rollCall: { id: RollCallId }) {
+	return { id: rollCall.id };
 }
 
-function attendanceRow(rollCall: { id: number }, user: User) {
+function attendanceRow(rollCall: { id: RollCallId }, user: User) {
 	return prisma.attendance.findUnique({
 		where: {
 			rollCallId_username: { rollCallId: rollCall.id, username: user.username },

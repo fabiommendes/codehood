@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { SYSTEM } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
 import { NotAllowed, NotFound } from "@/core/error";
-import type { CourseId, PassphraseId } from "@/core/schemas/base";
+import type { CourseId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	passphraseCreate,
@@ -151,7 +151,7 @@ export const makePassphraseService = defineService<PassphraseT>()(() => {
 			let row: DbPassphrase | null = null;
 			if (by.id !== undefined) {
 				row = await tx.passphrase.findUnique({
-					where: { id: by.id as PassphraseId },
+					where: { id: by.id },
 				});
 			} else if (by.value !== undefined) {
 				row = await tx.passphrase.findUnique({
@@ -330,7 +330,7 @@ async function requireManageableCourse(
 	if (!hasPerm(opts.actor, "enrollment.manage", course))
 		throw new NotAllowed(`passphrase.${action}`);
 
-	return { id: course.id as CourseId };
+	return { id: course.id };
 }
 
 //
@@ -341,7 +341,7 @@ async function requireManageableCourse(
 function toPassphrase(row: DbPassphrase): Passphrase {
 	return {
 		...row,
-		id: row.id as PassphraseId,
-		courseId: row.courseId as CourseId,
+		id: row.id,
+		courseId: row.courseId,
 	};
 }

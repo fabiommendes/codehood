@@ -1,5 +1,4 @@
 import { FULL_ACCESS, type Role } from "@/auth/actor";
-import type { CourseId } from "@/core/schemas/base";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
@@ -96,7 +95,7 @@ async function world() {
 	const slug = tag("code-");
 	await db.question.create(
 		{
-			course: course.id as CourseId,
+			course: course.id,
 			slug,
 			status: "PUBLISHED",
 			version: "v1",

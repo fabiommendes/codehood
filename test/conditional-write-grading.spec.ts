@@ -3,6 +3,7 @@ import { InvalidData, NotFound, PreconditionFailed } from "@/core/error";
 import type {
 	FeedbackId,
 	RegradeRequestId,
+	RubricItemId,
 	SubmissionId,
 } from "@/core/schemas/base";
 import { db } from "@/db";
@@ -45,7 +46,7 @@ const feedbackRow = (id: number) =>
 	prisma.feedback.findUniqueOrThrow({ where: { id: id as FeedbackId } });
 const rubricRow = (examId: number) =>
 	prisma.rubric.findFirstOrThrow({ where: { examId } });
-const itemRow = (id: number) =>
+const itemRow = (id: RubricItemId) =>
 	prisma.rubricItem.findUniqueOrThrow({ where: { id } });
 const requestRow = (id: number) =>
 	prisma.regradeRequest.findUniqueOrThrow({
@@ -349,7 +350,7 @@ test("rubric.createItem: the rubric version is checked, a stale one creates noth
 
 test("rubric.updateItem: right item version writes and bumps the item and the rubric, stale throws and writes nothing", async () => {
 	const { scenario, rubric, pk } = await rubricScenario();
-	const id = rubric.itemIds.a as number;
+	const id = rubric.itemIds.a as RubricItemId;
 	const item = await itemRow(id);
 	const parent = await rubricRow(scenario.exam.id);
 	const itemPk = { ...pk, key: "a" };
@@ -497,7 +498,7 @@ test("rubric.deleteItem: right version deletes, stale throws and keeps it; the r
 		keys: ["c"],
 		score: "0.25",
 	});
-	const id = rubric.itemIds.c as number;
+	const id = rubric.itemIds.c as RubricItemId;
 	const item = await itemRow(id);
 	const before = {
 		rubric: await rubricRow(scenario.exam.id),
@@ -522,7 +523,7 @@ test("rubric.deleteItem: a pass whose score does not change still moves when it 
 	const { scenario, rubric, pk } = await rubricScenario();
 	const answer = await scenario.addAnswer();
 	await prisma.rubricItem.update({
-		where: { id: rubric.itemIds.c as number },
+		where: { id: rubric.itemIds.c as RubricItemId },
 		data: { value: "0" },
 	});
 	const pass = await scenario.seedPass(answer, rubric, {
@@ -542,8 +543,8 @@ test("rubric.deleteItem: a pass whose score does not change still moves when it 
 
 test("rubric.splitItem: stale throws and writes nothing; right bumps the parent, the items it shifts and the rubric", async () => {
 	const { scenario, rubric, pk } = await rubricScenario();
-	const parentId = rubric.itemIds.a as number;
-	const shiftedId = rubric.itemIds.b as number;
+	const parentId = rubric.itemIds.a as RubricItemId;
+	const shiftedId = rubric.itemIds.b as RubricItemId;
 	const parent = await itemRow(parentId);
 	const shifted = await itemRow(shiftedId);
 	const before = await rubricRow(scenario.exam.id);
@@ -573,13 +574,13 @@ test("rubric.splitItem: stale throws and writes nothing; right bumps the parent,
 test("rubric.renameGroup: the rubric version is checked; a rename moves the rubric and the items it renames, no match changes nothing", async () => {
 	const { scenario, rubric, pk } = await rubricScenario();
 	const before = await rubricRow(scenario.exam.id);
-	const a = await itemRow(rubric.itemIds.a as number);
-	const c = await itemRow(rubric.itemIds.c as number);
+	const a = await itemRow(rubric.itemIds.a as RubricItemId);
+	const c = await itemRow(rubric.itemIds.c as RubricItemId);
 
 	await failure(
 		db.rubric.renameGroup(pk, { from: "G", to: "H" }, as(scenario, STALE)),
 	);
-	expect((await itemRow(rubric.itemIds.a as number)).group).toBe("G/One");
+	expect((await itemRow(rubric.itemIds.a as RubricItemId)).group).toBe("G/One");
 
 	const none = await db.rubric.renameGroup(
 		pk,
@@ -596,12 +597,12 @@ test("rubric.renameGroup: the rubric version is checked; a rename moves the rubr
 		{ from: "G", to: "H" },
 		as(scenario, before.updatedAt),
 	);
-	const after = await itemRow(rubric.itemIds.a as number);
+	const after = await itemRow(rubric.itemIds.a as RubricItemId);
 	expect(after.group).toBe("H/One");
 	expect(after.updatedAt.getTime()).toBeGreaterThan(a.updatedAt.getTime());
-	expect((await itemRow(rubric.itemIds.c as number)).updatedAt.getTime()).toBe(
-		c.updatedAt.getTime(),
-	);
+	expect(
+		(await itemRow(rubric.itemIds.c as RubricItemId)).updatedAt.getTime(),
+	).toBe(c.updatedAt.getTime());
 	expect(
 		(await rubricRow(scenario.exam.id)).updatedAt.getTime(),
 	).toBeGreaterThan(before.updatedAt.getTime());

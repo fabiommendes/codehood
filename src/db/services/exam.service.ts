@@ -17,7 +17,7 @@ import {
 	NotAllowed,
 	NotFound,
 } from "@/core/error";
-import type { CourseId, ExamId } from "@/core/schemas/base";
+import type { CourseId, ExamId, QuestionRefId } from "@/core/schemas/base";
 import { slug } from "@/core/schemas/base";
 import {
 	courseExamSchema,
@@ -38,6 +38,7 @@ import {
 } from "@/db/conditional-write";
 import { courseAccess } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
+import { parseJsonColumn } from "@/db/json-columns";
 import { loadResultPolicy } from "@/db/result-policy";
 import type { AttachmentService } from "@/db/services/attachment.service";
 import type { BlobService } from "@/db/services/blob.service";
@@ -854,13 +855,14 @@ const buildExamService = (deps: Deps) =>
 						{ privatePayload: true, files: true },
 					);
 					if (!version) throw new NotFound("attachment");
-					const document = version.privatePayload as unknown as
-						| WithAttachments
-						| undefined;
+					const document = parseJsonColumn(
+						"QuestionData.privatePayload",
+						version.privatePayload,
+					);
 					return serveAttachmentFile(
 						deps.blob,
 						tx,
-						document?.attachments ?? null,
+						document.attachments ?? null,
 						version.files as AttachmentFiles | null,
 						name,
 					);
@@ -1139,10 +1141,10 @@ async function missingExam(
  */
 async function resolveQuestions(
 	tx: PrismaTx,
-	courseId: number,
+	courseId: CourseId,
 	questions: ExamCreate["questions"],
 ): Promise<
-	{ questionRefId: number; version: string | null; position: number }[]
+	{ questionRefId: QuestionRefId; version: string | null; position: number }[]
 > {
 	if (!questions?.length) return [];
 
@@ -1165,7 +1167,7 @@ async function resolveQuestions(
 
 	return questions.map((q, position) => ({
 		// Checked above: every slug resolved.
-		questionRefId: bySlug.get(q.slug) as number,
+		questionRefId: bySlug.get(q.slug) as QuestionRefId,
 		version: q.version ?? null,
 		position,
 	}));

@@ -7,6 +7,7 @@
  * share a job. The job's owner is the instructor of the course: the key's
  * owner has to teach a course to take its jobs.
  */
+
 import type { z } from "zod";
 import type { Actor, UserActor } from "@/auth/actor";
 import { ensurePerm } from "@/auth/permissions";
@@ -16,7 +17,12 @@ import {
 	NotAllowed,
 	NotFound,
 } from "@/core/error";
-import { publicId } from "@/core/schemas/base";
+import {
+	type ExamId,
+	publicId,
+	type QuestionDataId,
+	type QuestionRefId,
+} from "@/core/schemas/base";
 import {
 	DEFAULT_CLAIM_LIMIT,
 	DEFAULT_LEASE_MS,
@@ -46,6 +52,7 @@ import { scoreValue } from "@/core/score";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { touch } from "@/db/conditional-write";
 import { defineService, op } from "@/db/define-service";
+import { parseJsonColumn } from "@/db/json-columns";
 import { m } from "@/i18n";
 import type { CodeQuestion, QuestionDocument } from "@/mdq";
 import {
@@ -889,8 +896,8 @@ async function studentViews(
 /// The private document of the version of the question that the exam pins, or the latest.
 export async function privateDocument(
 	tx: PrismaTx,
-	examId: number,
-	question: { id: number; latestId: number | null },
+	examId: ExamId,
+	question: { id: QuestionRefId; latestId: QuestionDataId | null },
 ): Promise<QuestionDocument> {
 	const inExam = await tx.questionsForExam.findUnique({
 		where: { examId_questionRefId: { examId, questionRefId: question.id } },
@@ -908,7 +915,7 @@ export async function privateDocument(
 			{ privatePayload: true },
 		),
 	);
-	return data.privatePayload as unknown as QuestionDocument;
+	return parseJsonColumn("QuestionData.privatePayload", data.privatePayload);
 }
 
 /// The code question of the grant, read as the student sees it.
@@ -929,7 +936,10 @@ async function grantedCodeDocument(
 async function codeDocument(
 	tx: PrismaTx,
 	job:
-		| { examId: number; question: { id: number; latestId: number | null } }
+		| {
+				examId: ExamId;
+				question: { id: QuestionRefId; latestId: QuestionDataId | null };
+		  }
 		| DbJob,
 ): Promise<CodeQuestion> {
 	const examId = "examId" in job ? job.examId : job.submission.response.exam.id;

@@ -21,13 +21,13 @@ const ASSETS: Record<string, string> = {
 };
 
 export const GET: APIRoute = ({ params }) => {
-	const contentType = params.file ? ASSETS[params.file] : undefined;
-	if (!contentType) {
+	const { file } = params;
+	const contentType = file ? ASSETS[file] : undefined;
+	if (!file || !contentType) {
 		return new Response("Not found", { status: 404 });
 	}
 
-	// biome-ignore lint/style/noNonNullAssertion: params.file truthiness already checked above.
-	const body = readFileSync(path.join(absolutePath(), params.file!));
+	const body = readFileSync(path.join(absolutePath(), file));
 	return new Response(body, {
 		headers: {
 			"Content-Type": contentType,

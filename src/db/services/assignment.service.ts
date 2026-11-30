@@ -21,7 +21,7 @@ import {
 	assignmentSchema,
 	assignmentUpsert,
 } from "@/core/schemas/assignment";
-import type { CourseId } from "@/core/schemas/base";
+import type { CourseId, RepositoryId } from "@/core/schemas/base";
 import type { ServiceOpts, ServiceOptsWithoutTx } from "@/db/base-service";
 import {
 	checkExpectedUpdatedAt,
@@ -368,7 +368,7 @@ async function templateOf(
 	tx: PrismaTx,
 	courseId: CourseId,
 	slug: string | null | undefined,
-): Promise<number | null | undefined> {
+): Promise<RepositoryId | null | undefined> {
 	if (slug === undefined || slug === null) return slug;
 	const repository = await tx.repository.findUnique({
 		where: { courseId_slug: { courseId, slug } },

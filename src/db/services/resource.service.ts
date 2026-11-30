@@ -2,7 +2,7 @@ import type { z } from "zod";
 import { SYSTEM } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
 import { type ActionCode, NotAllowed, NotFound } from "@/core/error";
-import type { CourseId } from "@/core/schemas/base";
+import type { CalendarEventId, CourseId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	resourceCreate,
@@ -522,7 +522,7 @@ async function resolveEventId(
 	tx: PrismaTx,
 	courseId: CourseId,
 	key: ResourceCreate["event"],
-): Promise<number | null | undefined> {
+): Promise<CalendarEventId | null | undefined> {
 	if (key === undefined || key === null) return key;
 
 	const event = await tx.calendarEvent.findFirst({

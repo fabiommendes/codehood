@@ -43,7 +43,7 @@ export async function gradeObjectives(
 /// Grades the attempts `responseIds` of one exam as {@link gradeObjectives} does, with the same statements whatever their number.
 async function gradeAttempts(
 	tx: PrismaTx,
-	examId: number,
+	examId: ExamId,
 	responseIds: ResponseId[],
 	options: { dryRun?: boolean },
 ): Promise<number> {

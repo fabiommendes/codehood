@@ -3,7 +3,7 @@ import {
 	type RouteConfig,
 } from "@asteasolutions/zod-to-openapi";
 import type { APIContext, AstroCookies } from "astro";
-import { type ZodObject, type ZodType, z } from "zod";
+import { ZodObject, type ZodType, z } from "zod";
 import type { UserActor } from "@/auth/actor";
 import { SESSION_COOKIE } from "@/core/constants";
 import { InvalidData, NotAllowed, TooManyRequests } from "@/core/error";
@@ -175,7 +175,7 @@ export function openApiRequest(
 	return {
 		...(options.in
 			? readsQueryString
-				? { query: options.in as unknown as ZodObject }
+				? { query: querySchema(options.in) }
 				: { body: { content } }
 			: {}),
 		...(pathParams.length
@@ -186,6 +186,17 @@ export function openApiRequest(
 				}
 			: {}),
 	};
+}
+
+/// The `in` schema of a GET or DELETE, which OpenAPI documents field by field
+/// as query parameters, so it has to be an object schema.
+///
+/// @throws {Error} If `schema` is not a `z.object()`.
+function querySchema(schema: ZodType): ZodObject {
+	if (!(schema instanceof ZodObject)) {
+		throw new Error("The `in` schema of a GET or DELETE must be a z.object()");
+	}
+	return schema;
 }
 
 /// Multipart bodies in flight. Each one is buffered whole in memory until its
@@ -313,11 +324,6 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		},
 	});
 
-	// We make a unknown cast because typescript insists that In must be a
-	// object, but route declares it as an arbitrary type parameter
-	const wrapper = (args: Parameters<typeof action>[0]) => action(args);
-	const result = wrapper as unknown as Route<In, Out, MaybeActor<IsPublic>>;
-
 	// Catches some errors and return an object { value, error } instead of
 	// throwing an exception.
 	//
@@ -334,17 +340,17 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		}
 	};
 
-	result.batchable =
+	const batchable =
 		!options.inMultipart && !options.stream && !path.startsWith("/api/auth/");
 
-	result.action = async (_input: In, _context: ActionAPIContext) => {
+	const astroAction = async (_input: In, _context: ActionAPIContext) => {
 		throw new Error("not implemented");
 	};
 
 	// This is the exported view function used by astro when routing
 	// API requests
-	result.view = async ({ locals, request, params, cookies }: APIContext) => {
-		const user = locals.actor as UserActor | undefined;
+	const view = async ({ locals, request, params, cookies }: APIContext) => {
+		const user = locals.actor;
 
 		const result = await safeAction(async () => {
 			// A non-public route requires a logged-in actor. Without this check,
@@ -388,7 +394,10 @@ export function route<In, Out, IsPublic extends boolean = false>(
 				if (validated?.error)
 					throw InvalidData.fromZodError(validated.error, validated.data);
 
-				// biome-ignore-start lint/suspicious/noExplicitAny: Typescript cannot narrow the type to be correct in all possiblities (Body, Actor) in terms of being nullable or not.
+				// TypeScript cannot tie the checks above to the generic arguments:
+				// `user` is set unless `options.isPublic` (the 401 above), and
+				// `body` is `In` once `options.in` parsed it (it is only
+				// `undefined` for a route without `in`, whose `In` is unused).
 				value = await action({
 					actor: user,
 					body: validated?.data,
@@ -397,8 +406,7 @@ export function route<In, Out, IsPublic extends boolean = false>(
 					apiKey: locals.apiKey,
 					files,
 					precondition,
-				} as any);
-				// biome-ignore-end lint/suspicious/noExplicitAny: ...
+				} as HandlerArgs<In, MaybeActor<IsPublic>>);
 			} finally {
 				release?.();
 			}
@@ -430,6 +438,11 @@ export function route<In, Out, IsPublic extends boolean = false>(
 			...(etag ? { headers: { ETag: etag } } : {}),
 		});
 	};
+
+	const result: Route<In, Out, MaybeActor<IsPublic>> = Object.assign(
+		(args: HandlerArgs<In, MaybeActor<IsPublic>>) => action(args),
+		{ batchable, action: astroAction, view },
+	);
 
 	// We register the route in the global ROUTES object for later use.
 	if (!ROUTES[path]) {

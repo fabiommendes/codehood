@@ -8,7 +8,6 @@ import {
 	apiKeyPK,
 	apiKeySchema,
 } from "@/core/schemas/api-key";
-import type { ApiKeyId } from "@/core/schemas/base";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { defineService, op } from "@/db/define-service";
 import {
@@ -211,7 +210,7 @@ function apiKeyWhere(filter: ApiKeyPK): Prisma.ApiKeyWhereUniqueInput {
 // Convert a database API key record to the public-facing API key type.
 function toApiKey(dbApiKey: DbApiKey): ApiKey {
 	return {
-		id: dbApiKey.id as ApiKeyId,
+		id: dbApiKey.id,
 		publicId: dbApiKey.publicId,
 		keyHash: dbApiKey.keyHash,
 		name: dbApiKey.name,

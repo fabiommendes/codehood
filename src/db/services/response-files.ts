@@ -10,7 +10,12 @@ import type { z } from "zod";
 import { type Actor, SYSTEM, type UserActor } from "@/auth/actor";
 import { generateToken } from "@/auth/token";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { QuestionRefId, ResponseId } from "@/core/schemas/base";
+import type {
+	CourseId,
+	ExamId,
+	QuestionRefId,
+	ResponseId,
+} from "@/core/schemas/base";
 import { MAX_UPLOAD_BYTES } from "@/core/schemas/blob";
 import type {
 	responseFileList,
@@ -23,12 +28,7 @@ import { touch } from "@/db/conditional-write";
 import { m } from "@/i18n";
 import type { QuestionDocument } from "@/mdq";
 import { uploadFilename } from "@/services/upload-filename";
-import {
-	JsonNull,
-	type Prisma,
-	type PrismaClient,
-	type PrismaTx,
-} from "../client";
+import { inTransaction, JsonNull, type PrismaTx } from "../client";
 import type { AttachmentService } from "./attachment.service";
 import type { BlobService } from "./blob.service";
 import { loadExceptionTiming } from "./exam-questions";
@@ -43,23 +43,23 @@ export type SubmissionFileInput = z.infer<typeof responseSubmissionFile>;
 export type FileList = z.infer<typeof responseFileList>;
 
 /// One file of an upload answer, as the submission stores it.
-interface FileItem {
+type FileItem = {
 	name: string;
 	path: string;
 	size: number;
-}
+};
 
 /// The attempt of an upload write, as the attempt lookups of the response service return it.
 type FileAttempt = Parameters<typeof assertAcceptingSubmissions>[0] & {
 	id: ResponseId;
-	examId: number;
+	examId: ExamId;
 	authorId: string;
 };
 
 interface Located {
 	attempt: FileAttempt | null;
-	courseId: number;
-	examId: number;
+	courseId: CourseId;
+	examId: ExamId;
 	exception: Parameters<typeof assertAcceptingSubmissions>[2] | undefined;
 }
 
@@ -129,9 +129,7 @@ function inWrite<R>(
 	tx: PrismaTx,
 	body: (inner: PrismaTx) => Promise<R>,
 ): Promise<R> {
-	return "$connect" in tx
-		? (tx as unknown as PrismaClient).$transaction(body)
-		: body(tx);
+	return inTransaction(tx, body);
 }
 
 /** Builds the file operations of the response service. */
@@ -298,7 +296,7 @@ export function makeResponseFiles(deps: {
 				publicId,
 				responseId: attemptId,
 				questionId,
-				payload: files ? (files as unknown as Prisma.InputJsonValue) : JsonNull,
+				payload: files ?? JsonNull,
 			},
 		});
 		return publicId;

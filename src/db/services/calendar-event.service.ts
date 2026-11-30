@@ -8,11 +8,7 @@
 import type { z } from "zod";
 import { ensurePerm, hasPerm } from "@/auth/permissions";
 import { InvalidData, NotAllowed } from "@/core/error";
-import type {
-	CalendarEventId,
-	CourseId,
-	TimeSlotId,
-} from "@/core/schemas/base";
+import type { CalendarEventId, CourseId } from "@/core/schemas/base";
 import {
 	calendarEventCreate,
 	calendarEventFilter,
@@ -570,10 +566,10 @@ function fromDb(row: DbEvent): CalendarEvent {
 	return {
 		...rest,
 		repositories: repositories.map((link) => link.repository),
-		id: rest.id as CalendarEventId,
-		courseId: rest.courseId as CourseId,
+		id: rest.id,
+		courseId: rest.courseId,
 		timeSlot: {
-			id: timeSlot.id as TimeSlotId,
+			id: timeSlot.id,
 			slug: timeSlot.slug,
 			day: timeSlot.day,
 			start: toClockTime(timeSlot.startMin),

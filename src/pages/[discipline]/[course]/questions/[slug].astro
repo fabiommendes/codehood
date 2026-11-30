@@ -30,8 +30,7 @@ const result = await loadCourse(Astro, discipline, courseSegment, {
 if ("redirect" in result) return result.redirect;
 const { course, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: every course page runs through loadCourse, which already required Astro.locals.user.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 if (!slug) return Astro.rewrite(urls.notFound());
 const question = await db.question.findOne(

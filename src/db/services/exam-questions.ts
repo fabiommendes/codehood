@@ -5,6 +5,7 @@
  * Nothing here checks permissions and nothing here imports a service: the
  * callers do their own checks before reaching for these.
  */
+
 import { type Actor, SYSTEM } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
 import { PRACTICE_SESSION_WINDOW_MS } from "@/core/constants";
@@ -15,9 +16,9 @@ import type {
 	QuestionDataId,
 	QuestionRefId,
 	ResponseId,
-	UserId,
 } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
+import { parseJsonColumn } from "@/db/json-columns";
 import type { PublicQuestion, QuestionDocument } from "@/mdq";
 import {
 	type AttemptState,
@@ -118,6 +119,8 @@ export async function unsafePinnedDocuments<
 		return questions.map(() => null);
 	}
 
+	// Cast: the payload of `S` with the three keys this function reads;
+	// TypeScript cannot resolve `GetPayload` of a generic select.
 	const rows = (await tx.questionData.findMany({
 		// An empty `in` renders as `1=0 OR …`, which SQLite answers with a scan.
 		where: {
@@ -303,7 +306,7 @@ async function standings(
 			});
 
 	for (const exam of exams) {
-		const examId = exam.id as ExamId;
+		const examId = exam.id;
 		const standing = (
 			view: GrantView | null,
 			answering: boolean,
@@ -314,7 +317,7 @@ async function standings(
 			view,
 			answering,
 			simulation,
-			responseId: view && attempt ? (attempt.id as ResponseId) : null,
+			responseId: view && attempt ? attempt.id : null,
 		});
 		const active = enrollments
 			.filter((e) => e.courseId === exam.courseId)
@@ -322,7 +325,7 @@ async function standings(
 		const course = {
 			instructor: exam.course.instructor,
 			enrollments: active.includes(actor.username)
-				? [{ username: actor.username as UserId }]
+				? [{ username: actor.username }]
 				: [],
 		};
 		if (!hasPerm(actor, "course.read-contents", course)) {
@@ -389,14 +392,14 @@ export async function issueExamGrant(
 		});
 		if (!row || row.authorId !== actor.username) return null;
 		explicit = row;
-		examId = row.examId as ExamId;
+		examId = row.examId;
 	} else {
 		const exam = await tx.exam.findFirst({
 			where: { slug: target.exam, course: courseRefMatch(target.course) },
 			select: { id: true },
 		});
 		if (!exam) return null;
-		examId = exam.id as ExamId;
+		examId = exam.id;
 	}
 
 	const standing = (await standings(tx, [examId], actor, now, explicit)).get(
@@ -435,17 +438,18 @@ export async function issueExamGrant(
 		if (!document) return [];
 		return [
 			Object.freeze({
-				refId: row.questionRefId as QuestionRefId,
+				refId: row.questionRefId,
 				slug: row.questionRef.slug,
-				dataId: document.id as QuestionDataId,
+				dataId: document.id,
 				version: document.versionHash,
 			}),
 		];
 	});
 
+	// The brand exists only in the type, and only this function issues it.
 	const grant = Object.freeze({
 		username: actor.username,
-		courseId: exam.courseId as CourseId,
+		courseId: exam.courseId,
 		examId,
 		responseId: standing.responseId,
 		view: standing.view,
@@ -499,7 +503,10 @@ export async function grantedQuestions(
 	return grant.questions.flatMap((q) => {
 		const payload = byId.get(q.dataId);
 		if (!payload) return [];
-		const { tags: _tags, ...question } = payload as unknown as PublicQuestion;
+		const { tags: _tags, ...question } = parseJsonColumn(
+			"QuestionData.publicPayload",
+			payload,
+		);
 		return [{ slug: q.slug, version: q.version, question } as GrantedQuestion];
 	});
 }
@@ -519,7 +526,7 @@ export async function grantedDocument(
 		select: { privatePayload: true },
 	});
 	if (!row) throw new NotFound("question", slug);
-	return row.privatePayload as unknown as QuestionDocument;
+	return parseJsonColumn("QuestionData.privatePayload", row.privatePayload);
 }
 
 /**

@@ -9,6 +9,7 @@
  */
 import { Attachment, RunnerReport } from "mdq";
 import { z } from "zod";
+import { RuleViolation } from "@/core/error";
 import {
 	assignmentCheckpoint,
 	assignmentRestrictions,
@@ -74,4 +75,37 @@ export function jsonColumnIssue(
 	const [issue] = parsed.error.issues;
 	if (!issue) return "invalid";
 	return `${issue.path.join(".") || "$"}: ${issue.message}`;
+}
+
+/// What a row's `column` holds, once {@link parseJsonColumn} accepted it.
+export type JsonColumnValue<C extends JsonColumn> = z.output<
+	(typeof JSON_COLUMNS)[C]
+>;
+
+/// {@link JSON_COLUMNS} typed so that indexing it with a generic column keeps
+/// that column's output type, which indexing the `as const` object loses.
+const SCHEMA_OF: { [C in JsonColumn]: z.ZodType<JsonColumnValue<C>> } =
+	JSON_COLUMNS;
+
+/**
+ * `value`, read from `column`, parsed with the column's schema.
+ *
+ * A row that does not fit is a bug or an unmigrated row (see
+ * `manage check-json`), not a user error.
+ *
+ * @throws {RuleViolation} If `value` does not fit the column's schema.
+ */
+export function parseJsonColumn<C extends JsonColumn>(
+	column: C,
+	value: unknown,
+): JsonColumnValue<C> {
+	const parsed = SCHEMA_OF[column].safeParse(value);
+	if (parsed.success) return parsed.data;
+	const [issue] = parsed.error.issues;
+	const where = issue
+		? `${issue.path.join(".") || "$"}: ${issue.message}`
+		: "invalid";
+	throw new RuleViolation({
+		message: `${column} holds a value its schema refuses (${where}); run \`manage check-json\``,
+	});
 }

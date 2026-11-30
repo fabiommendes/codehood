@@ -5,7 +5,14 @@
  * Nothing here checks permissions: the callers do, before reaching for these.
  */
 import { InvalidData } from "@/core/error";
-import type { FeedbackId, QuestionRefId } from "@/core/schemas/base";
+import type {
+	ExamId,
+	FeedbackId,
+	QuestionRefId,
+	ResponseId,
+	RubricId,
+	RubricItemId,
+} from "@/core/schemas/base";
 import { m } from "@/i18n";
 import { isNewerSubmission, newestPassesFirst } from "@/services/exam-result";
 import {
@@ -20,7 +27,7 @@ import { unsafePinnedDocument } from "./exam-questions";
 
 /// A rubric item as a stored row.
 export interface StoredItem {
-	id: number;
+	id: RubricItemId;
 	key: string;
 	group: string | null;
 	text: string;
@@ -34,7 +41,7 @@ export interface StoredItem {
 
 /// A stored rubric with its items by position.
 export interface StoredRubric {
-	id: number;
+	id: RubricId;
 	base: string;
 	sourceVersion: string | null;
 	updatedAt: Date;
@@ -50,8 +57,8 @@ export interface InitialRubric {
 /// Finds the rubric stored for a question in an exam, or `null` when grading has not started.
 export async function findStoredRubric(
 	tx: PrismaTx,
-	examId: number,
-	questionRefId: number,
+	examId: ExamId,
+	questionRefId: QuestionRefId,
 ): Promise<StoredRubric | null> {
 	return tx.rubric.findUnique({
 		where: { examId_questionRefId: { examId, questionRefId } },
@@ -73,8 +80,8 @@ export async function findStoredRubric(
  */
 export async function readInitialRubric(
 	tx: PrismaTx,
-	examId: number,
-	questionRefId: number,
+	examId: ExamId,
+	questionRefId: QuestionRefId,
 ): Promise<InitialRubric> {
 	const pinned = await tx.questionsForExam.findUnique({
 		where: { examId_questionRefId: { examId, questionRefId } },
@@ -83,7 +90,7 @@ export async function readInitialRubric(
 	const latest = pinned?.version
 		? null
 		: await tx.questionRef.findUnique({
-				where: { id: questionRefId as QuestionRefId },
+				where: { id: questionRefId },
 				select: { latestId: true },
 			});
 	const data = await unsafePinnedDocument(
@@ -116,8 +123,8 @@ export async function readInitialRubric(
  */
 export async function materializeRubric(
 	tx: PrismaTx,
-	examId: number,
-	questionRefId: number,
+	examId: ExamId,
+	questionRefId: QuestionRefId,
 ): Promise<StoredRubric> {
 	const stored = await findStoredRubric(tx, examId, questionRefId);
 	if (stored) return stored;
@@ -145,13 +152,18 @@ export interface RubricPass {
 	id: FeedbackId;
 	score: string;
 	adjustment: string | null;
-	items: { id: number; key: string; value: string; retiredAt: Date | null }[];
+	items: {
+		id: RubricItemId;
+		key: string;
+		value: string;
+		retiredAt: Date | null;
+	}[];
 }
 
 /// Every pass graded with `rubricId`.
 export async function loadRubricPasses(
 	tx: PrismaTx,
-	rubricId: number,
+	rubricId: RubricId,
 ): Promise<RubricPass[]> {
 	const rows = await tx.feedback.findMany({
 		where: { rubricId, ...feedbackOfRealAttempts },
@@ -180,7 +192,7 @@ export async function loadRubricPasses(
 export function scoreUnder(
 	pass: RubricPass,
 	base: string,
-	change: { value?: Map<number, string>; removed?: number } = {},
+	change: { value?: Map<RubricItemId, string>; removed?: RubricItemId } = {},
 ): string {
 	return rubricScore({
 		base,
@@ -207,13 +219,13 @@ export function normalizeScore(score: string): string {
  */
 export async function recomputeRubricPasses(
 	tx: PrismaTx,
-	rubricId: number,
-): Promise<Set<number>> {
+	rubricId: RubricId,
+): Promise<Set<FeedbackId>> {
 	const rubric = await tx.rubric.findUniqueOrThrow({
 		where: { id: rubricId },
 		select: { base: true },
 	});
-	const written = new Set<number>();
+	const written = new Set<FeedbackId>();
 	for (const pass of await loadRubricPasses(tx, rubricId)) {
 		const next = scoreUnder(pass, rubric.base);
 		if (next !== normalizeScore(pass.score)) {
@@ -227,7 +239,7 @@ export async function recomputeRubricPasses(
 /// How the counting answers of a question stand against its rubric.
 export interface RubricStanding {
 	/// Counting answers whose current grade applies the item, by item id.
-	uses: Map<number, number>;
+	uses: Map<RubricItemId, number>;
 	/// Counting answers whose current grade applies a retired item.
 	review: number;
 }
@@ -241,8 +253,8 @@ export interface RubricStanding {
  */
 export async function rubricStanding(
 	tx: PrismaTx,
-	examId: number,
-	questionRefId: number,
+	examId: ExamId,
+	questionRefId: QuestionRefId,
 ): Promise<RubricStanding> {
 	// Scalars only: a question may hold thousands of autosaves, and a nested
 	// relation load would bind all their ids in a single `in` list.
@@ -254,7 +266,7 @@ export async function rubricStanding(
 		select: { id: true, createdAt: true, responseId: true },
 	});
 
-	const counting = new Map<number, (typeof submissions)[number]>();
+	const counting = new Map<ResponseId, (typeof submissions)[number]>();
 	for (const submission of submissions) {
 		const current = counting.get(submission.responseId);
 		if (!current || isNewerSubmission(submission, current)) {
@@ -281,7 +293,7 @@ export async function rubricStanding(
 	);
 	const passesBySubmission = Map.groupBy(passes, (pass) => pass.submissionId);
 
-	const uses = new Map<number, number>();
+	const uses = new Map<RubricItemId, number>();
 	let review = 0;
 	for (const submission of counting.values()) {
 		const verdict = newestPassesFirst(
@@ -300,11 +312,11 @@ export async function rubricStanding(
 
 /// The grade a rubric gives a pass.
 export interface RubricGrade {
-	rubricId: number;
+	rubricId: RubricId;
 	score: string;
 	adjustment: string | null;
 	/// Ids of the items applied.
-	itemIds: number[];
+	itemIds: RubricItemId[];
 }
 
 /**
@@ -319,11 +331,11 @@ export interface RubricGrade {
  */
 export async function gradeWithRubric(
 	tx: PrismaTx,
-	target: { examId: number; questionRefId: number },
+	target: { examId: ExamId; questionRefId: QuestionRefId },
 	pass: {
 		keys: string[];
 		adjustment: string | null;
-		alreadyApplied: ReadonlySet<number>;
+		alreadyApplied: ReadonlySet<RubricItemId>;
 	},
 ): Promise<RubricGrade> {
 	const rubric = await materializeRubric(

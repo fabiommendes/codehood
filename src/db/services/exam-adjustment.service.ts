@@ -15,7 +15,13 @@ import type { z } from "zod";
 import type { Actor, UserActor } from "@/auth/actor";
 import { ensurePerm, hasPerm } from "@/auth/permissions";
 import { InvalidData, NotAllowed } from "@/core/error";
-import type { CourseId, ExamId, ResponseId } from "@/core/schemas/base";
+import type {
+	CourseId,
+	ExamAdjustmentId,
+	ExamId,
+	QuestionRefId,
+	ResponseId,
+} from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	adjustmentValueError,
@@ -122,7 +128,7 @@ export const makeExamAdjustmentService = defineService()(() => {
 				});
 			}
 
-			let questionRefId: number | null = null;
+			let questionRefId: QuestionRefId | null = null;
 			if (input.question !== undefined) {
 				const pinned = await tx.questionsForExam.findFirst({
 					where: {
@@ -436,8 +442,8 @@ function toView(row: DbExamAdjustment, full: boolean): ExamAdjustmentView {
 /// The ids of the exams of `rows` that have released their grades to their students, in one query.
 async function releasedExams(
 	tx: PrismaTx,
-	rows: { response: { examId: number } }[],
-): Promise<Set<number>> {
+	rows: { response: { examId: ExamId } }[],
+): Promise<Set<ExamId>> {
 	const ids = [...new Set(rows.map((row) => row.response.examId))];
 	if (ids.length === 0) return new Set();
 	const exams = await tx.exam.findMany({
@@ -458,7 +464,7 @@ async function releasedExams(
 async function attemptsOf(
 	tx: PrismaTx,
 	examId: ExamId,
-	questionRefId: number | null,
+	questionRefId: QuestionRefId | null,
 	op: ExamAdjustmentOp,
 	usernames: string[],
 	createdBy: string,
@@ -558,9 +564,9 @@ async function writableRow(
 async function checkUpdate(
 	tx: PrismaTx,
 	row: {
-		id: number;
-		responseId: number;
-		questionRefId: number | null;
+		id: ExamAdjustmentId;
+		responseId: ResponseId;
+		questionRefId: QuestionRefId | null;
 		op: ExamAdjustmentOp;
 		value: string;
 	},

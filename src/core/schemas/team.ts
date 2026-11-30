@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { m } from "@/i18n";
-import { assignmentId, instant, publicId, teamId, username } from "./base";
+import {
+	assignmentId,
+	instant,
+	publicId,
+	teamId,
+	teamPushId,
+	username,
+} from "./base";
 
 /// C0 and C1 control characters and DEL: a name holding them could drive the
 /// terminal that prints it.
@@ -44,7 +51,7 @@ export const teamMemberSchema = z.object({
 });
 
 export const teamPushSchema = z.object({
-	id: z.number().int(),
+	id: teamPushId,
 	teamId: teamId,
 	/// Null once the user is deleted, and on a reconciled push.
 	username: z.string().nullable(),

@@ -98,6 +98,45 @@ export type TeamId = z.infer<typeof teamId>;
 export const timeSlotId = z.number().int().brand("TimeSlotId");
 export type TimeSlotId = z.infer<typeof timeSlotId>;
 
+export const attemptEventBatchId = z
+	.number()
+	.int()
+	.brand("AttemptEventBatchId");
+export type AttemptEventBatchId = z.infer<typeof attemptEventBatchId>;
+
+export const attendanceId = z.number().int().brand("AttendanceId");
+export type AttendanceId = z.infer<typeof attendanceId>;
+
+export const enrollmentId = z.number().int().brand("EnrollmentId");
+export type EnrollmentId = z.infer<typeof enrollmentId>;
+
+export const examAdjustmentId = z.number().int().brand("ExamAdjustmentId");
+export type ExamAdjustmentId = z.infer<typeof examAdjustmentId>;
+
+export const gradeValueId = z.number().int().brand("GradeValueId");
+export type GradeValueId = z.infer<typeof gradeValueId>;
+
+export const gradingJobId = z.number().int().brand("GradingJobId");
+export type GradingJobId = z.infer<typeof gradingJobId>;
+
+export const groupId = z.number().int().brand("GroupId");
+export type GroupId = z.infer<typeof groupId>;
+
+export const groupMembershipId = z.number().int().brand("GroupMembershipId");
+export type GroupMembershipId = z.infer<typeof groupMembershipId>;
+
+export const inviteRedemptionId = z.number().int().brand("InviteRedemptionId");
+export type InviteRedemptionId = z.infer<typeof inviteRedemptionId>;
+
+export const rubricId = z.number().int().brand("RubricId");
+export type RubricId = z.infer<typeof rubricId>;
+
+export const rubricItemId = z.number().int().brand("RubricItemId");
+export type RubricItemId = z.infer<typeof rubricItemId>;
+
+export const teamPushId = z.number().int().brand("TeamPushId");
+export type TeamPushId = z.infer<typeof teamPushId>;
+
 // We do not brand since it is not likely to be confused with other numeric IDs.
 // due to both its type (not an int) and name (not id).
 /// Accepts uppercase and yields lowercase, so `Ada` and `ada` are one account.

@@ -420,7 +420,7 @@ export async function promoteExpiredSends(
 				continue;
 			}
 			await promoteFinalSends(tx, {
-				id: response.id as ResponseId,
+				id: response.id,
 				practice: false,
 			});
 		} catch (error) {

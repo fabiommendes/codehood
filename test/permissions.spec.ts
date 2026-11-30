@@ -111,12 +111,10 @@ test("disciplines, editions and out-of-window courses are admin-only", () => {
 
 test("api-key.manage and session.manage: owner, admin, or SYSTEM", () => {
 	for (const perm of ["api-key.manage", "session.manage"] as const) {
-		expect(hasPerm(instructor, perm, instructor.username as UserId), perm).toBe(
-			true,
-		);
-		expect(hasPerm(instructor, perm, "other" as UserId), perm).toBe(false);
-		expect(hasPerm(admin, perm, "other" as UserId), perm).toBe(true);
-		expect(hasPerm(SYSTEM, perm, "other" as UserId), perm).toBe(true);
+		expect(hasPerm(instructor, perm, instructor.username), perm).toBe(true);
+		expect(hasPerm(instructor, perm, "other"), perm).toBe(false);
+		expect(hasPerm(admin, perm, "other"), perm).toBe(true);
+		expect(hasPerm(SYSTEM, perm, "other"), perm).toBe(true);
 	}
 });
 
@@ -286,12 +284,10 @@ test("question.read-public grants only the owning instructor", () => {
 test("SYSTEM bypasses every rule", () => {
 	expect(hasMinimumRole(SYSTEM, "ADMIN")).toBe(true);
 	expect(hasPerm(SYSTEM, "invite.create", { invitedRole: "ADMIN" })).toBe(true);
-	expect(hasPerm(SYSTEM, "api-key.manage", "other" as UserId)).toBe(true);
-	expect(hasPerm(SYSTEM, "session.manage", "other" as UserId)).toBe(true);
+	expect(hasPerm(SYSTEM, "api-key.manage", "other")).toBe(true);
+	expect(hasPerm(SYSTEM, "session.manage", "other")).toBe(true);
 	expect(hasPerm(SYSTEM, "system.manage")).toBe(true);
-	expect(hasPerm(SYSTEM, "user.read", { username: "other" as UserId })).toBe(
-		true,
-	);
+	expect(hasPerm(SYSTEM, "user.read", { username: "other" })).toBe(true);
 });
 
 test("simplifyTarget keeps only the identifying fields of each target", () => {
@@ -317,7 +313,7 @@ test("simplifyTarget keeps only the identifying fields of each target", () => {
 		invitedRole: "STUDENT",
 	});
 	expect(simplifyTarget("system.manage")).toBeUndefined();
-	expect(simplifyTarget("api-key.manage", "ada" as UserId)).toEqual({
+	expect(simplifyTarget("api-key.manage", "ada")).toEqual({
 		owner: "ada",
 	});
 	expect(simplifyTarget("course.update-contents", course)).toEqual({
@@ -339,7 +335,7 @@ test("simplifyTarget keeps only the identifying fields of each target", () => {
 
 test("a failed ensurePerm reports the simplified target, never the whole row", () => {
 	const row = {
-		username: "other" as UserId,
+		username: "other",
 		email: "other@codehood.test",
 		passwordHash: "$argon2id$secret",
 	};
@@ -356,7 +352,7 @@ test("a failed ensurePerm reports the simplified target, never the whole row", (
 test("a denied api-key.manage reports the simplified owner", () => {
 	let error: unknown;
 	try {
-		ensurePerm(instructor, "api-key.manage", "other" as UserId);
+		ensurePerm(instructor, "api-key.manage", "other");
 	} catch (e) {
 		error = e;
 	}

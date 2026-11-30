@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { CourseId } from "@/core/schemas/base";
+import type { CourseId, GradingJobId } from "@/core/schemas/base";
 import { db, type User } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedResponseFactory } from "@/fixtures/response.factory";
@@ -479,7 +479,7 @@ test("claim: a job another claimer took after it was read is skipped, not taken 
 				if (key !== "findMany") return value.bind(target);
 				return async (...args: unknown[]) => {
 					const rows = await (
-						value as (...a: unknown[]) => Promise<{ id: number }[]>
+						value as (...a: unknown[]) => Promise<{ id: GradingJobId }[]>
 					).apply(target, args);
 					if (!stolen && rows[0]) {
 						stolen = true;

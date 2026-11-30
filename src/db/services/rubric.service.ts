@@ -16,7 +16,12 @@
 import type { z } from "zod";
 import { ensurePerm } from "@/auth/permissions";
 import { InvalidData } from "@/core/error";
-import type { FeedbackId } from "@/core/schemas/base";
+import type {
+	ExamId,
+	QuestionRefId,
+	RubricId,
+	RubricItemId,
+} from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	rubricChange,
@@ -79,8 +84,8 @@ export type RubricPreview = z.infer<typeof rubricPreview>;
 
 /// The question and exam a rubric belongs to, resolved and authorized.
 interface Target {
-	examId: number;
-	questionRefId: number;
+	examId: ExamId;
+	questionRefId: QuestionRefId;
 	released: boolean;
 }
 
@@ -332,7 +337,7 @@ export const makeRubricService = defineService()(() => {
 			const rescored = await recomputeRubricPasses(tx, rubric.id);
 			for (const { feedbackId } of applied) {
 				if (!rescored.has(feedbackId)) {
-					await touch(tx, "feedback", { id: feedbackId as FeedbackId }, {});
+					await touch(tx, "feedback", { id: feedbackId }, {});
 				}
 			}
 		},
@@ -479,7 +484,10 @@ export const makeRubricService = defineService()(() => {
 			if (!rubric) return { passes: 0, released: 0 };
 
 			let base = rubric.base;
-			const overrides: { value?: Map<number, string>; removed?: number } = {};
+			const overrides: {
+				value?: Map<RubricItemId, string>;
+				removed?: RubricItemId;
+			} = {};
 			if (change.op === "update") {
 				base = change.data.base;
 			} else {
@@ -657,7 +665,7 @@ function nextPosition(items: StoredItem[]): number {
 
 /// The row data for a new item.
 function itemData(
-	rubricId: number,
+	rubricId: RubricId,
 	key: string,
 	position: number,
 	input: RubricItemCreate,

@@ -38,6 +38,8 @@ export type LoadGradingResult =
 			links: CourseUrls;
 			/// The course tab strip the actor sees.
 			tabs: readonly CourseTab[];
+			/// The visitor, signed in: an anonymous one was redirected.
+			actor: UserActor;
 			exam: Exam;
 			/// The exam's question slugs, in exam order.
 			questions: string[];
@@ -71,21 +73,18 @@ export async function loadGrading(
 		manage: true,
 	});
 	if ("redirect" in result) return result;
-	const { course, href, ref, links, tabs } = result;
-
-	// biome-ignore lint/style/noNonNullAssertion: loadCourse already redirected an anonymous visitor.
-	const actor = Astro.locals.actor!;
+	const { course, href, ref, links, tabs, actor } = result;
 
 	const loaded = await loadExamGrading(course.id, examSlug, actor, options);
 	if (!loaded) return { redirect: await Astro.rewrite(urls.notFound()) };
 
-	return { course, href, ref, links, tabs, ...loaded };
+	return { course, href, ref, links, tabs, actor, ...loaded };
 }
 
 /// What the grading of one exam reads, without the course it belongs to.
 export type ExamGrading = Omit<
 	Extract<LoadGradingResult, { exam: Exam }>,
-	"course" | "href" | "ref" | "links" | "tabs"
+	"course" | "href" | "ref" | "links" | "tabs" | "actor"
 >;
 
 /**

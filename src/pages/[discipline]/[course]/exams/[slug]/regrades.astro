@@ -25,8 +25,7 @@ const result = await loadGrading(Astro, discipline, courseSegment, slug);
 if ("redirect" in result) return result.redirect;
 const { course, tabs, exam, answers, attempts } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 const [requests, students, stored] = await Promise.all([
 	db.regradeRequest.findMany({ course: course.id, exam: exam.slug }, { actor }),
 	loadStudents(course.id, actor),

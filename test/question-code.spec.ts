@@ -58,7 +58,7 @@ async function makeCourse(): Promise<CourseId> {
 		},
 		FULL_ACCESS,
 	);
-	return course.id as CourseId;
+	return course.id;
 }
 
 type Doc = Parameters<typeof db.question.create>[0]["question"];

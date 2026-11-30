@@ -7,7 +7,7 @@
 import type { z } from "zod";
 import { hasPerm } from "@/auth/permissions";
 import { InvalidData, NotAllowed } from "@/core/error";
-import type { CourseId, TimeSlotId } from "@/core/schemas/base";
+import type { TimeSlotId } from "@/core/schemas/base";
 import type { courseNaturalKey } from "@/core/schemas/course";
 import {
 	timeSlotCreate,
@@ -468,8 +468,8 @@ function fromDb(row: DbTimeSlot): TimeSlot {
 	const { course: _course, startMin, durationMin, ...rest } = row;
 	return {
 		...rest,
-		id: rest.id as TimeSlotId,
-		courseId: rest.courseId as CourseId,
+		id: rest.id,
+		courseId: rest.courseId,
 		start: toClockTime(startMin),
 		duration: toDuration(durationMin),
 	};

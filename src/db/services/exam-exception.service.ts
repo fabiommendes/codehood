@@ -68,7 +68,7 @@ type DbExamException = Prisma.ExamExceptionGetPayload<{
 /// Converts a database row into the exception entity, a zero extra time reading as `null`.
 function fromDb(row: DbExamException): ExamException {
 	return {
-		id: row.id as ExamExceptionId,
+		id: row.id,
 		examId: row.examId as ExamException["examId"],
 		exam: row.exam.slug,
 		username: row.username,
@@ -437,7 +437,7 @@ async function withRelease<
 	const rows =
 		exam.type === "QUIZ"
 			? await tx.examException.findMany({
-					where: { examId: exam.id as ExamId },
+					where: { examId: exam.id },
 					select: { username: true, extraTimeMs: true, scheduledAt: true },
 				})
 			: [];

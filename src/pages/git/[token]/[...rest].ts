@@ -145,7 +145,9 @@ export const GET: APIRoute = async ({ params, request }) => {
 	);
 	if (!object) return notFound();
 	return new Response(
-		Readable.toWeb(looseObject(object)) as unknown as ReadableStream,
+		// Node's `stream/web` ReadableStream and the DOM one `Response` takes are
+		// the same class at runtime; only their declarations differ.
+		Readable.toWeb(looseObject(object)) as ReadableStream,
 		{
 			status: 200,
 			headers: {

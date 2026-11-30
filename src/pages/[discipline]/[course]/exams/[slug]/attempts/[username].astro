@@ -83,8 +83,7 @@ const {
 	exceptions,
 } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 const now = new Date();
 const [students, stored, adjustments] = await Promise.all([
 	loadStudents(course.id, actor),

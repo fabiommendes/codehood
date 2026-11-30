@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
-import { db, type schema, type User } from "@/db";
+import { db, type User } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
@@ -75,7 +75,7 @@ type Course = Awaited<ReturnType<typeof makeCourse>>["course"];
 async function enroll(course: Course): Promise<User> {
 	const student = await persistedUserFactory.create({ role: "STUDENT" });
 	await db.enrollment.create(
-		{ course: course.id as schema.CourseId, username: student.username },
+		{ course: course.id, username: student.username },
 		FULL_ACCESS,
 	);
 	return student;

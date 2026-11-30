@@ -1,5 +1,5 @@
 import { FULL_ACCESS } from "@/auth/actor";
-import type { CourseId } from "@/core/schemas/base";
+import type { CourseId, RollCallId } from "@/core/schemas/base";
 import { isoDate } from "@/core/schemas/base";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
@@ -51,7 +51,7 @@ async function enroll(course: { id: CourseId }) {
 
 /// Inserts the attendance row directly, so the test does not depend on `checkIn`.
 function markPresent(
-	rollCall: { id: number },
+	rollCall: { id: RollCallId },
 	username: string,
 	source: "CODE" | "MANUAL" = "CODE",
 ) {

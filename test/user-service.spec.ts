@@ -92,7 +92,7 @@ test("create() rejects an instructor or student actor, accepts an admin", async 
 				githubId: "not-admin",
 				schoolId: "not-admin",
 			},
-			{ actor: actorOf("actor-instructor" as UserId, "INSTRUCTOR") },
+			{ actor: actorOf("actor-instructor", "INSTRUCTOR") },
 		),
 	).rejects.toThrow();
 
@@ -106,7 +106,7 @@ test("create() rejects an instructor or student actor, accepts an admin", async 
 			githubId: "admin-registered",
 			schoolId: "admin-registered",
 		},
-		{ actor: actorOf("actor-admin" as UserId, "ADMIN") },
+		{ actor: actorOf("actor-admin", "ADMIN") },
 	);
 	expect(created.username).toBe("admin-registered");
 });
@@ -137,7 +137,7 @@ test("findMany visibility agrees with user.read: self sees only self, admin sees
 
 	const everyone = await db.user.findMany({}, FULL_ACCESS);
 
-	const studentActor = actorOf(student.username as UserId, "STUDENT");
+	const studentActor = actorOf(student.username, "STUDENT");
 	const asStudent = await db.user.findMany({}, { actor: studentActor });
 	expect(asStudent.map((u) => u.username).sort()).toEqual(
 		everyone
@@ -147,7 +147,7 @@ test("findMany visibility agrees with user.read: self sees only self, admin sees
 	);
 	expect(asStudent.map((u) => u.username)).toEqual([student.username]);
 
-	const adminActor = actorOf(admin.username as UserId, "ADMIN");
+	const adminActor = actorOf(admin.username, "ADMIN");
 	const asAdmin = await db.user.findMany({}, { actor: adminActor });
 	expect(asAdmin.map((u) => u.username).sort()).toEqual(
 		everyone
@@ -208,7 +208,7 @@ test("upsert requires create permission even when the actor may update the row: 
 		},
 		FULL_ACCESS,
 	);
-	const selfActor = actorOf(instructor.username as UserId, "INSTRUCTOR");
+	const selfActor = actorOf(instructor.username, "INSTRUCTOR");
 
 	await expect(
 		db.user.update(

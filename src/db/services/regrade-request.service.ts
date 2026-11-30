@@ -19,7 +19,7 @@ import {
 	type ResponseWithCourse,
 } from "@/auth/permissions";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { RegradeRequestId, SubmissionId } from "@/core/schemas/base";
+import type { RegradeRequestId } from "@/core/schemas/base";
 import {
 	regradeAccept,
 	regradeReject,
@@ -98,9 +98,9 @@ type DbRegradeRequest = Prisma.RegradeRequestGetPayload<{
 /// Converts a database row into the request entity.
 function fromDb(row: DbRegradeRequest): RegradeRequest {
 	return {
-		id: row.id as RegradeRequestId,
+		id: row.id,
 		publicId: row.publicId,
-		submissionId: row.submissionId as SubmissionId,
+		submissionId: row.submissionId,
 		submission: row.submission.publicId,
 		exam: row.submission.response.exam.slug,
 		question: row.submission.question.slug,

@@ -19,8 +19,7 @@ const result = await loadCourse(Astro, discipline, courseSegment, {
 if ("redirect" in result) return result.redirect;
 const { course, ref, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: every course page runs through loadCourse, which already required Astro.locals.user.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 const here = listUrl(Astro.url);
 const bank = { course: course.id, public: false } as const;

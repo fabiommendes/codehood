@@ -21,8 +21,7 @@ const result = await loadCourse(Astro, discipline, courseSegment);
 if ("redirect" in result) return result.redirect;
 const { course, links, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: every course page runs through loadCourse, which already required Astro.locals.user.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 const manages = hasPerm(actor, "enrollment.manage", course);
 // A student's attendance is a section of the course home.
 if (!manages) return Astro.redirect(withAnchor(links.index(), "attendance"));

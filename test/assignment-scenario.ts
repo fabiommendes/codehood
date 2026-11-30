@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import type { UserActor } from "@/auth/actor";
+import type { TeamId } from "@/core/schemas/base";
 import { db, type Repository, type User } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedAssignmentFactory } from "@/fixtures/assignment.factory";
@@ -247,7 +248,7 @@ export function reenroll(scenario: Scenario, student: UserActor) {
 
 /// The stored token of a member, straight from the database.
 export async function tokenOf(
-	team: { id: number },
+	team: { id: TeamId },
 	username: string,
 ): Promise<string | null> {
 	const row = await prisma.teamMember.findUnique({
@@ -259,7 +260,7 @@ export async function tokenOf(
 
 /// The stored temporary token of a member, expired or not, straight from the database.
 export async function tempTokenOf(
-	team: { id: number },
+	team: { id: TeamId },
 	username: string,
 ): Promise<string | null> {
 	const row = await prisma.teamMember.findUnique({
@@ -271,7 +272,7 @@ export async function tempTokenOf(
 
 /// Moves the expiry of a member's temporary token to a minute ago.
 export async function expireTempToken(
-	team: { id: number },
+	team: { id: TeamId },
 	username: string,
 ): Promise<void> {
 	await prisma.teamMember.update({
@@ -285,7 +286,7 @@ export type PushSeed = { sha: string; createdAt: Date; username?: string };
 /// Writes `TeamPush` rows straight into the database, in the order given, each
 /// one starting from the sha of the one before.
 export async function seedPushes(
-	team: { id: number },
+	team: { id: TeamId },
 	pushes: PushSeed[],
 ): Promise<void> {
 	let previous: string | null = null;
@@ -321,7 +322,7 @@ let gitServer: Promise<GitServer> | null = null;
  * The push does not go through `TeamService`, so no `TeamPush` is recorded.
  */
 export async function realPush(
-	team: { id: number },
+	team: { id: TeamId },
 	files: Record<string, string | Buffer>,
 ): Promise<string> {
 	gitServer ??= startGitServer(() => defaultRules());

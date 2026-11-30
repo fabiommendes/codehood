@@ -22,8 +22,7 @@ if ("redirect" in result) return result.redirect;
 const { course, links, tabs, exam, questions, answers } = result;
 const names = wantsNames(Astro.url);
 
-// biome-ignore lint/style/noNonNullAssertion: loadGrading already redirected an anonymous visitor.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 const canReadLog = hasPerm(actor, "response.read-edits", {
 	author: actor,

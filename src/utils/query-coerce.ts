@@ -1,4 +1,5 @@
 import type { ZodType } from "zod";
+import * as core from "zod/v4/core";
 
 /**
  * A raw value as read off a query string or a dynamic route segment: always
@@ -6,19 +7,16 @@ import type { ZodType } from "zod";
  */
 type RawValue = string | string[];
 
-// biome-ignore-start lint/suspicious/noExplicitAny: zod v4 exposes the runtime shape of a schema through `_def.type`/`_def.shape`/etc, which its public types don't model.
-type AnyDef = any;
-
 /** Unwraps `optional`/`nullable`/`default`/`readonly` wrappers to the schema they carry. */
-function unwrap(schema: ZodType): AnyDef {
-	let s = schema as AnyDef;
+function unwrap(schema: core.$ZodType): core.$ZodType {
+	let s = schema;
 	while (
-		s._def.type === "optional" ||
-		s._def.type === "nullable" ||
-		s._def.type === "default" ||
-		s._def.type === "readonly"
+		s instanceof core.$ZodOptional ||
+		s instanceof core.$ZodNullable ||
+		s instanceof core.$ZodDefault ||
+		s instanceof core.$ZodReadonly
 	) {
-		s = s._def.innerType;
+		s = s._zod.def.innerType;
 	}
 	return s;
 }
@@ -30,12 +28,12 @@ function unwrap(schema: ZodType): AnyDef {
  * contribute the merged shape of every branch, since we coerce before we
  * know which branch will end up matching.
  */
-function fieldShapeMap(schema: ZodType): Record<string, ZodType> {
+function fieldShapeMap(schema: core.$ZodType): Record<string, core.$ZodType> {
 	const s = unwrap(schema);
-	if (s._def.type === "object") return s.shape;
-	if (s._def.type === "union") {
-		const merged: Record<string, ZodType> = {};
-		for (const option of s._def.options) {
+	if (s instanceof core.$ZodObject) return s._zod.def.shape;
+	if (s instanceof core.$ZodUnion) {
+		const merged: Record<string, core.$ZodType> = {};
+		for (const option of s._zod.def.options) {
 			Object.assign(merged, fieldShapeMap(option));
 		}
 		return merged;
@@ -44,9 +42,8 @@ function fieldShapeMap(schema: ZodType): Record<string, ZodType> {
 }
 
 /** Coerces one string to the scalar type `schema` declares, leaving it as a string when the type isn't one we coerce (string, enum, literal, ...) or the value doesn't parse. */
-function coerceScalar(schema: ZodType, value: string): unknown {
-	const s = unwrap(schema);
-	switch (s._def.type) {
+function coerceScalar(schema: core.$ZodType, value: string): unknown {
+	switch (unwrap(schema)._zod.def.type) {
 		case "number": {
 			const n = Number(value);
 			return Number.isNaN(n) ? value : n;
@@ -67,20 +64,21 @@ function coerceScalar(schema: ZodType, value: string): unknown {
 }
 
 /** Coerces one field's raw value(s), turning them into an array when `schema` declares an array field regardless of how many raw values arrived. */
-function coerceField(schema: ZodType, raw: RawValue): unknown {
+function coerceField(schema: core.$ZodType, raw: RawValue): unknown {
 	const s = unwrap(schema);
-	if (s._def.type === "array") {
+	if (s instanceof core.$ZodArray) {
+		const { element } = s._zod.def;
 		const values = Array.isArray(raw) ? raw : [raw];
-		return values.map((v) => coerceScalar(s._def.element, v));
+		return values.map((v) => coerceScalar(element, v));
 	}
 	// A field that isn't declared as an array but received a repeated key: the
 	// last value wins, the same way a repeated `application/x-www-form-urlencoded`
 	// field would.
-	// biome-ignore lint/style/noNonNullAssertion: every RawValue array reaching this function comes from collectSearchParams, which never produces an empty one.
-	const value = Array.isArray(raw) ? raw[raw.length - 1]! : raw;
+	const value = Array.isArray(raw) ? raw.at(-1) : raw;
+	// collectSearchParams never produces an empty array.
+	if (value === undefined) throw new Error("coerceField: empty raw value list");
 	return coerceScalar(s, value);
 }
-// biome-ignore-end lint/suspicious/noExplicitAny: see above.
 
 /**
  * Splits a query key into its path: `"response[publicId]"` becomes
@@ -128,7 +126,7 @@ function setRaw(
  */
 function assign(
 	target: Record<string, unknown>,
-	schema: ZodType,
+	schema: core.$ZodType,
 	path: readonly [string, ...string[]],
 	value: RawValue,
 ): void {
@@ -197,8 +195,10 @@ export function collectSearchParams(
 	for (const key of searchParams.keys()) {
 		if (Object.hasOwn(out, key)) continue;
 		const values = searchParams.getAll(key);
-		// biome-ignore lint/style/noNonNullAssertion: key came from searchParams.keys(), so getAll(key) always returns at least one value (possibly "").
-		out[key] = values.length > 1 ? values : values[0]!;
+		const [first] = values;
+		// key came from searchParams.keys(), so getAll(key) has at least one value (possibly "").
+		if (first === undefined) throw new Error(`No value for query key ${key}`);
+		out[key] = values.length > 1 ? values : first;
 	}
 	return out;
 }

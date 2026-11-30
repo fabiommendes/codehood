@@ -50,8 +50,7 @@ const result = await loadCourse(Astro, discipline, courseSegment);
 if ("redirect" in result) return result.redirect;
 const { course, links, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: loadCourse already required Astro.locals.user.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 // The course's URL segments, read off the loaded course — see roster.astro's
 // `courseParams` for why not `Astro.params` directly.

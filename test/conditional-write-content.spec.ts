@@ -66,7 +66,7 @@ async function makeCourse() {
 		},
 		FULL_ACCESS,
 	);
-	return course.id as CourseId;
+	return course.id;
 }
 
 const slotInput = (course: CourseId, slug = `s-${uniq()}`) => ({
@@ -174,7 +174,7 @@ test("resource.upsert: null creates, then fails when it exists", async () => {
 
 test("resource.upsert: Date updates when right, fails when stale or absent", async () => {
 	const r = await makeResource();
-	const input = { ...resourceInput(r.courseId as CourseId), slug: r.slug };
+	const input = { ...resourceInput(r.courseId), slug: r.slug };
 	const out = await db.resource.upsert(
 		{ ...input, title: "Up" },
 		at(r.updatedAt),
@@ -183,7 +183,7 @@ test("resource.upsert: Date updates when right, fails when stale or absent", asy
 	await failure(
 		db.resource.upsert({ ...input, title: "Late" }, at(r.updatedAt)),
 	);
-	const fresh = resourceInput(r.courseId as CourseId);
+	const fresh = resourceInput(r.courseId);
 	const err = await failure(db.resource.upsert(fresh, at(STALE)));
 	expect(err.updatedAt).toBeNull();
 });
@@ -281,14 +281,14 @@ test("timeSlot.upsert: null creates, then fails when it exists", async () => {
 test("timeSlot.upsert: Date updates when right, fails when stale or absent", async () => {
 	const slot = await makeSlot();
 	const input = {
-		...slotInput(slot.courseId as CourseId, slot.slug),
+		...slotInput(slot.courseId, slot.slug),
 		title: "Up",
 	};
 	const out = await db.timeSlot.upsert(input, at(slot.updatedAt));
 	expect(out.title).toBe("Up");
 	await failure(db.timeSlot.upsert(input, at(slot.updatedAt)));
 	const err = await failure(
-		db.timeSlot.upsert(slotInput(slot.courseId as CourseId), at(STALE)),
+		db.timeSlot.upsert(slotInput(slot.courseId), at(STALE)),
 	);
 	expect(err.updatedAt).toBeNull();
 });
@@ -312,7 +312,7 @@ test("timeSlot.delete: a Date on a missing row is a 412 with null", async () => 
 
 test("timeSlot.update of day or duration bumps the slot's events and leaves other events alone", async () => {
 	const { slot, event } = await makeEvent();
-	const other = await makeEvent(slot.courseId as CourseId);
+	const other = await makeEvent(slot.courseId);
 	await db.timeSlot.update({ id: slot.id }, { day: "TUESDAY" }, FULL_ACCESS);
 	const moved = await db.calendarEvent.findOne({ id: event.id }, FULL_ACCESS);
 	expect(moved?.startAt).not.toEqual(event.startAt);
@@ -370,7 +370,7 @@ test("calendarEvent.update: a Date on a missing row is a 412 with null", async (
 
 test("calendarEvent.update: a stale version does not replace the repositories", async () => {
 	const { event } = await makeEvent();
-	const { pk } = await makeRepository(event.courseId as CourseId);
+	const { pk } = await makeRepository(event.courseId);
 	await failure(
 		db.calendarEvent.update(
 			{ id: event.id },
@@ -384,7 +384,7 @@ test("calendarEvent.update: a stale version does not replace the repositories", 
 
 test("calendarEvent.update: changing only the repositories moves the event's updatedAt", async () => {
 	const { event } = await makeEvent();
-	const { pk } = await makeRepository(event.courseId as CourseId);
+	const { pk } = await makeRepository(event.courseId);
 	const out = await db.calendarEvent.update(
 		{ id: event.id },
 		{ repositories: [pk.slug] },
@@ -404,7 +404,7 @@ test("calendarEvent.update: changing only the repositories moves the event's upd
 test("calendarEvent.upsert: null creates, then fails when it exists", async () => {
 	const slot = await makeSlot();
 	const input = {
-		course: slot.courseId as CourseId,
+		course: slot.courseId,
 		timeSlot: slot.id,
 		week: 2,
 		title: "Class",
@@ -417,7 +417,7 @@ test("calendarEvent.upsert: null creates, then fails when it exists", async () =
 test("calendarEvent.upsert: Date updates when right, fails when stale or absent", async () => {
 	const { slot, event } = await makeEvent();
 	const input = {
-		course: slot.courseId as CourseId,
+		course: slot.courseId,
 		timeSlot: slot.id,
 		week: event.week,
 		title: "Up",
@@ -452,7 +452,7 @@ test("calendarEvent.delete: a Date on a missing row is a 412 with null", async (
 
 test("calendarEvent.delete bumps the resources that pointed at it", async () => {
 	const { event } = await makeEvent();
-	const course = event.courseId as CourseId;
+	const course = event.courseId;
 	const pointing = await makeResource(course, {
 		event: { week: event.week, timeSlot: event.timeSlot.slug },
 	});
@@ -479,7 +479,7 @@ test("calendarEvent.delete bumps the resources that pointed at it", async () => 
 
 test("calendarEvent.delete with a stale version leaves the resources untouched", async () => {
 	const { event } = await makeEvent();
-	const pointing = await makeResource(event.courseId as CourseId, {
+	const pointing = await makeResource(event.courseId, {
 		event: { week: event.week, timeSlot: event.timeSlot.slug },
 	});
 	await failure(db.calendarEvent.delete({ id: event.id }, at(STALE)));
@@ -538,7 +538,7 @@ test("repository.delete: absent expectation on a missing repository is still a n
 
 test("repository.delete bumps the events that cited it, and only those", async () => {
 	const { event } = await makeEvent();
-	const course = event.courseId as CourseId;
+	const course = event.courseId;
 	const { repository, pk } = await makeRepository(course);
 	const cited = await db.calendarEvent.update(
 		{ id: event.id },
@@ -561,7 +561,7 @@ test("repository.delete bumps the events that cited it, and only those", async (
 
 test("repository.delete with a stale version leaves the citing events untouched", async () => {
 	const { event } = await makeEvent();
-	const { pk } = await makeRepository(event.courseId as CourseId);
+	const { pk } = await makeRepository(event.courseId);
 	const cited = await db.calendarEvent.update(
 		{ id: event.id },
 		{ repositories: [pk.slug] },

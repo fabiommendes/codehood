@@ -79,7 +79,6 @@ import {
 	type ServerClock,
 	toServerTime,
 } from "@/services/answer-edits/clock";
-import type { EditTuple } from "@/services/answer-edits/codec";
 import {
 	batchContentHash,
 	replayBatch,
@@ -93,7 +92,13 @@ import {
 import { attemptClosedAt, attemptDeadline } from "@/services/exam-state";
 import { urls } from "@/urls";
 import { logEvent } from "@/utils/log";
-import type { Prisma, PrismaClient, PrismaTx } from "../client";
+import {
+	inNestedTransaction,
+	inTransaction,
+	type Prisma,
+	type PrismaTx,
+} from "../client";
+import { parseJsonColumn } from "../json-columns";
 import { realAttempt, realAttemptSql } from "../preview-filter";
 import { courseRefMatch } from "../utils";
 import {
@@ -362,7 +367,7 @@ export const makeAnswerEditService = defineService()(() => {
 						summary: summarizeAnswerEdits({
 							batches: (row?.batches ?? []).map((batch) => ({
 								...batch,
-								edits: batch.edits as unknown as EditTuple[],
+								edits: parseJsonColumn("AnswerEditBatch.edits", batch.edits),
 								baseReason: batch.baseReason as "start" | "rebase" | null,
 							})),
 							markers: row?.gaps ?? [],
@@ -657,7 +662,10 @@ export const makeAnswerEditService = defineService()(() => {
 
 			const list: AnswerEditEventsResult["events"] = [];
 			for (const batch of stored?.eventBatches ?? []) {
-				for (const tuple of batch.events as unknown as AttemptEventTuple[]) {
+				for (const tuple of parseJsonColumn(
+					"AttemptEventBatch.events",
+					batch.events,
+				)) {
 					const [kind, perfMs, data] = tuple;
 					const placed = toServerTime(clock, batch.pageId, perfMs);
 					list.push({
@@ -917,10 +925,7 @@ export async function loggingAnswerHistoryRemoval<R>(
 			measured.removal = await describeRemoval(inner, scope, username);
 		});
 	// A transaction client has no `$connect`, the client itself does.
-	const result =
-		"$connect" in tx
-			? await (tx as unknown as PrismaClient).$transaction(run)
-			: await run(tx);
+	const result = await inTransaction(tx, run);
 	if (measured.removal) {
 		logEvent("answer-history.removed", { reason, ...measured.removal });
 	}
@@ -1481,15 +1486,13 @@ async function commit(
 	}
 }
 
-/// Runs `fn` in a transaction, or on `tx` when the caller already holds one.
+/// Runs `fn` in a transaction, nested (a savepoint) when the caller already
+/// holds one, so a unique violation rolls back only this write.
 function inWriteTransaction<R>(
 	tx: PrismaTx,
 	fn: (tx: PrismaTx) => Promise<R>,
 ): Promise<R> {
-	if ("$transaction" in tx) {
-		return (tx as unknown as PrismaClient).$transaction(fn);
-	}
-	return fn(tx);
+	return inNestedTransaction(tx, fn);
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -1630,7 +1633,9 @@ async function insertBatch(
 			sessionId: input.sessionId,
 			timeOriginMs: input.timeOriginMs,
 			version: input.version,
-			edits: input.edits as unknown as Prisma.InputJsonValue,
+			// JSON the request carried, which `decodeEdits` accepted as edit
+			// tuples; its input type only says `unknown[]`.
+			edits: input.edits as Prisma.InputJsonValue,
 			contentHash: batch.hash,
 			byteCount: batch.bytes,
 			baseReason: input.base?.reason ?? null,
@@ -1781,7 +1786,7 @@ async function appendEvents(
 /// The answer for a batch id the history already holds, or `null` when it is new.
 async function sameEventBatch(
 	tx: PrismaTx,
-	historyId: number,
+	historyId: AnswerEditHistoryId,
 	batchId: string,
 	content: string,
 ): Promise<AnswerEditEventsOutcome | null> {
@@ -1829,7 +1834,7 @@ async function writeEvents(
 			historyId: history.id,
 			batchId,
 			version: 1,
-			events: events as unknown as Prisma.InputJsonValue,
+			events,
 			eventCount: events.length,
 			byteCount: bytes,
 			lateMs: ctx.window.open ? ctx.window.lateMs : null,

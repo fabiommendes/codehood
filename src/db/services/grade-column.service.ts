@@ -14,7 +14,7 @@ import {
 	NotAllowed,
 	NotFound,
 } from "@/core/error";
-import type { CourseId, GradeColumnId } from "@/core/schemas/base";
+import type { GradeColumnId } from "@/core/schemas/base";
 import {
 	gradeColumnCreate,
 	gradeColumnFilter,
@@ -312,7 +312,7 @@ export const makeGradeColumnService = defineService<GradeColumnT>()(() => {
 			}
 
 			const { slug: _slug, course: _course, ...fields } = input;
-			return update(tx, { id: existing.id as GradeColumnId }, fields, opts);
+			return update(tx, { id: existing.id }, fields, opts);
 		},
 	});
 
@@ -544,7 +544,7 @@ async function checkEnrolled(
 /// Replaces the stored values of a column with `values`.
 async function replaceValues(
 	tx: PrismaTx,
-	columnId: number,
+	columnId: GradeColumnId,
 	kind: GradeColumnKind,
 	values: GradeValueInput[],
 ): Promise<void> {
@@ -581,7 +581,7 @@ async function readWhole(
 /// Loads a column's values, narrowed in the query to the actor's own for a student.
 function loadValues(
 	tx: PrismaTx,
-	columnId: number,
+	columnId: GradeColumnId,
 	access: Access,
 	actor: ServiceOptsWithoutTx["actor"],
 ): Promise<DbValue[]> {
@@ -603,8 +603,8 @@ function fromDb(
 	const { course: _course, ...rest } = row as DbColumn;
 	return {
 		...rest,
-		id: rest.id as GradeColumnId,
-		courseId: rest.courseId as CourseId,
+		id: rest.id,
+		courseId: rest.courseId,
 		values: values.flatMap((v) => {
 			const value = row.kind === "NUMBER" ? v.number : v.label;
 			return value === null ? [] : [{ username: v.username, value }];

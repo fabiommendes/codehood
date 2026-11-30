@@ -164,6 +164,8 @@ export type LoadExamStaffResult =
 			links: CourseUrls;
 			/// The course tab strip the actor sees.
 			tabs: readonly CourseTab[];
+			/// The visitor, signed in: an anonymous one was redirected.
+			actor: UserActor;
 			exam: Exam;
 			/// The exam's exceptions, by username.
 			exceptions: Map<string, ExceptionTiming>;
@@ -189,10 +191,7 @@ export async function loadExamStaff(
 		manage: true,
 	});
 	if ("redirect" in result) return result;
-	const { course, href, ref, links, tabs } = result;
-
-	// biome-ignore lint/style/noNonNullAssertion: loadCourse already redirected an anonymous visitor.
-	const actor = Astro.locals.actor!;
+	const { course, href, ref, links, tabs, actor } = result;
 	const exam = slug
 		? await db.exam.findOne({ course: course.id, slug }, { actor })
 		: null;
@@ -208,5 +207,5 @@ export async function loadExamStaff(
 		exceptions,
 		new Date(),
 	);
-	return { course, href, ref, links, tabs, exam, exceptions, data };
+	return { course, href, ref, links, tabs, actor, exam, exceptions, data };
 }

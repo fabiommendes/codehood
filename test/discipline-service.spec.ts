@@ -37,7 +37,7 @@ test("create() rejects a non-admin, non-system actor", async () => {
 	await expect(
 		db.discipline.create(
 			{ slug: "some-discipline", name: "Some Discipline" },
-			{ actor: actorOf("instructor" as UserId, "INSTRUCTOR") },
+			{ actor: actorOf("instructor", "INSTRUCTOR") },
 		),
 	).rejects.toThrow();
 });
@@ -66,7 +66,7 @@ test("update() renames a discipline and refuses a non-admin", async () => {
 			{ slug: "disc-rename" },
 			{ name: "Nope" },
 			{
-				actor: actorOf("instructor" as UserId, "INSTRUCTOR"),
+				actor: actorOf("instructor", "INSTRUCTOR"),
 			},
 		),
 	).rejects.toThrow();

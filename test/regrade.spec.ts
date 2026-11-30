@@ -3,7 +3,7 @@ import { FULL_ACCESS } from "@/auth/actor";
 import { InvalidData } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { REGRADE_WINDOW_DAYS } from "@/core/schemas/regrade-request";
-import { db, type schema } from "@/db";
+import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
@@ -456,7 +456,7 @@ async function makeContestableAnswer() {
 	});
 	const student = await persistedUserFactory.create({ role: "STUDENT" });
 	await db.enrollment.create(
-		{ course: course.id as schema.CourseId, username: student.username },
+		{ course: course.id, username: student.username },
 		FULL_ACCESS,
 	);
 	const question = await persistedQuestionFactory.create({

@@ -2,6 +2,7 @@
 // The dialog an instructor brings students into a course from, with one tab
 // per way in: an email or username, the classroom invite link, and the
 // passphrase read out in class.
+import type { UserActor } from "@/auth/actor";
 import Field from "@/components/form/Field";
 import Tabs from "@/components/ui/Tabs.astro";
 import { enrollmentAdd } from "@/core/schemas/enrollment";
@@ -18,11 +19,11 @@ interface Props {
 	courseId: Course["id"];
 	/// The course's URL segments, which every course-scoped action takes.
 	params: { discipline: string; course: string };
+	/// The instructor viewing the page, as `loadCourse` returned them.
+	actor: UserActor;
 }
 
-const { id, courseId, params } = Astro.props;
-// biome-ignore lint/style/noNonNullAssertion: only rendered on pages that loadCourse({ manage: true }) already guarded.
-const actor = Astro.locals.actor!;
+const { id, courseId, params, actor } = Astro.props;
 
 const addStudentForm = formState(enrollmentAdd, undefined, {
 	id: "add-student",

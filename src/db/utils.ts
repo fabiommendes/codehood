@@ -177,8 +177,8 @@ function convertPrismaError(error: PrismaClientKnownRequestError): InvalidData {
 
 			errors.pk = [error];
 
-			// biome-ignore lint/style/noNonNullAssertion: fields is never empty
-			if (fields.length === 1) errors[fields[0]!] = [error];
+			const [only] = fields;
+			if (fields.length === 1 && only !== undefined) errors[only] = [error];
 
 			break;
 		}

@@ -143,6 +143,9 @@ function route<
 		const [params, query] = hasParams ? args : [{}, args[0]];
 		return `${fill(pattern, params as Record<string, string>)}${queryString(query as QueryParams | undefined)}` as Href;
 	};
+	// `Route` spells out each call shape (with or without params, query
+	// optional or not) from `P` and `Q`; `build` takes all of them at once as
+	// `unknown[]`, which TypeScript cannot match against those shapes.
 	return Object.assign(build as unknown as Route<P, Q>, { pattern });
 }
 

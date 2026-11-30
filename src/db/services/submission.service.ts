@@ -6,6 +6,7 @@
  * replacing the first. Only its grading status moves afterwards: whoever
  * teaches the course sets it, and recording a grading pass marks it graded.
  */
+
 import type { z } from "zod";
 import { type Actor, SYSTEM, type UserActor } from "@/auth/actor";
 import {
@@ -16,7 +17,7 @@ import {
 import { generateToken } from "@/auth/token";
 import { EXAM_ANSWER_GRACE_MS } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { SubmissionId } from "@/core/schemas/base";
+import type { CourseId, ExamId, SubmissionId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	submissionCreate,
@@ -29,8 +30,9 @@ import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { rejectExpectedUpdatedAt, touch } from "@/db/conditional-write";
 import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
+import { parseJsonColumn } from "@/db/json-columns";
 import { m } from "@/i18n";
-import { assertResponse, type QuestionDocument, ResponseError } from "@/mdq";
+import { assertResponse, ResponseError } from "@/mdq";
 import {
 	attemptDeadline,
 	type ExceptionTiming,
@@ -590,8 +592,8 @@ export function assertAcceptingSubmissions(
  */
 export async function resolveExamQuestion(
 	tx: PrismaTx,
-	courseId: number,
-	examId: number,
+	courseId: CourseId,
+	examId: ExamId,
 	slug: string,
 	payload: unknown,
 ) {
@@ -625,8 +627,8 @@ export async function resolveExamQuestion(
  */
 export async function loadExamQuestion(
 	tx: PrismaTx,
-	courseId: number,
-	examId: number,
+	courseId: CourseId,
+	examId: ExamId,
 	slug: string,
 ) {
 	const question = valueOrNotFound(
@@ -661,7 +663,10 @@ export async function loadExamQuestion(
 	);
 	return {
 		question,
-		document: version.privatePayload as unknown as QuestionDocument,
+		document: parseJsonColumn(
+			"QuestionData.privatePayload",
+			version.privatePayload,
+		),
 	};
 }
 

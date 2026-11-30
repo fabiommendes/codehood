@@ -146,7 +146,9 @@ export async function serveGit(options: ServeOptions): Promise<Response> {
 		request.signal.addEventListener("abort", () => output.destroy(), {
 			once: true,
 		});
-		return new Response(Readable.toWeb(output) as unknown as ReadableStream, {
+		// Node's `stream/web` ReadableStream and the DOM one `Response` takes are
+		// the same class at runtime; only their declarations differ.
+		return new Response(Readable.toWeb(output) as ReadableStream, {
 			status: 200,
 			headers: {
 				"Content-Type": `application/x-${service}-result`,

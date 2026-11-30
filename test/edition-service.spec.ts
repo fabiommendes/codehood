@@ -81,14 +81,14 @@ test("create() rejects an instructor and accepts an admin", async () => {
 		db.edition.create(
 			{ slug: "2102", name: "2102", ...WINDOW },
 			{
-				actor: actorOf("instructor" as UserId, "INSTRUCTOR"),
+				actor: actorOf("instructor", "INSTRUCTOR"),
 			},
 		),
 	).rejects.toThrow();
 
 	const edition = await db.edition.create(
 		{ slug: "2102", name: "2102", ...WINDOW },
-		{ actor: actorOf("admin" as UserId, "ADMIN") },
+		{ actor: actorOf("admin", "ADMIN") },
 	);
 	expect(edition.slug).toBe("2102");
 });
@@ -118,7 +118,7 @@ test("update() changes name and window, and needs an admin", async () => {
 			{ slug: "2104" },
 			{ name: "nope" },
 			{
-				actor: actorOf("instructor" as UserId, "INSTRUCTOR"),
+				actor: actorOf("instructor", "INSTRUCTOR"),
 			},
 		),
 	).rejects.toThrow();
@@ -202,7 +202,7 @@ test("db.course.create() enforces the window for instructors but not for admins"
 			startDate: todayIn(),
 			endDate: todayIn(),
 		},
-		{ actor: actorOf("admin" as UserId, "ADMIN") },
+		{ actor: actorOf("admin", "ADMIN") },
 	);
 	expect(course.edition.slug).toBe(slug);
 });

@@ -44,7 +44,7 @@ export async function pruneTeamRepositories(options: {
 		where: { id: { in: candidates.map((c) => Number(c.id)) } },
 		select: { id: true },
 	});
-	const owned = new Set(known.map((t) => t.id));
+	const owned = new Set<number>(known.map((t) => t.id));
 	const removed: string[] = [];
 	for (const { name, id } of candidates) {
 		if (owned.has(Number(id))) continue;

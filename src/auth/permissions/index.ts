@@ -725,6 +725,7 @@ function simplifyTargetImpl(
 function hasPermImpl<T>(
 	actor: Actor,
 	perm: Perm,
+	// A perm without a target is called without `on`; its checks never read it.
 	on: T = undefined as unknown as T,
 ): boolean {
 	const perms = _EXPANDED_PERMISSIONS[perm as PermKey] as PermDefExpanded<T>;

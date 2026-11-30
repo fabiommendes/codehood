@@ -1,4 +1,5 @@
 import type { AstroGlobal } from "astro";
+import type { UserActor } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
 import { NotAllowed } from "@/core/error";
 import { type Course, db } from "@/db";
@@ -19,6 +20,8 @@ export type LoadCourseResult =
 			ref: CourseRef;
 			links: CourseUrls;
 			tabs: readonly CourseTab[];
+			/// The visitor, signed in: an anonymous one was redirected to `/login`.
+			actor: UserActor;
 	  }
 	| { redirect: Response };
 
@@ -92,6 +95,7 @@ export async function loadCourse(
 		ref,
 		links,
 		tabs: courseTabs(course, ref, actor),
+		actor,
 	};
 }
 

@@ -162,7 +162,7 @@ function seedRollCall(
 }
 
 function seedAttendance(
-	rollCall: { id: number },
+	rollCall: { id: RollCallId },
 	user: User,
 	extra: {
 		source?: "CODE" | "MANUAL";
@@ -181,11 +181,11 @@ function seedAttendance(
 	});
 }
 
-function pk(rollCall: { id: number }) {
-	return { id: rollCall.id as RollCallId };
+function pk(rollCall: { id: RollCallId }) {
+	return { id: rollCall.id };
 }
 
-function attendanceRow(rollCall: { id: number }, user: User) {
+function attendanceRow(rollCall: { id: RollCallId }, user: User) {
 	return prisma.attendance.findUnique({
 		where: {
 			rollCallId_username: { rollCallId: rollCall.id, username: user.username },

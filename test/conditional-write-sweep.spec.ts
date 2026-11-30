@@ -161,10 +161,10 @@ const HONORED: Record<string, Record<string, Case>> = {
 		const row = async () => {
 			const { course } = await newCourse();
 			const slot = await db.timeSlot.create(
-				input(course.id as CourseId, `sw-${uniq()}`),
+				input(course.id, `sw-${uniq()}`),
 				FULL_ACCESS,
 			);
-			return { slot, body: input(course.id as CourseId, slot.slug) };
+			return { slot, body: input(course.id, slot.slug) };
 		};
 		return {
 			update: async (v) => {
@@ -190,7 +190,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 			const { course } = await newCourse();
 			const slot = await db.timeSlot.create(
 				{
-					course: course.id as CourseId,
+					course: course.id,
 					slug: `sw-${uniq()}`,
 					day: "MONDAY",
 					start: { hour: 8, minute: 0 },
@@ -199,7 +199,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 				FULL_ACCESS,
 			);
 			const body = {
-				course: course.id as CourseId,
+				course: course.id,
 				timeSlot: slot.id,
 				week: 1,
 				title: "Class",
@@ -229,7 +229,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 		const row = async () => {
 			const { course } = await newCourse();
 			const body = {
-				course: course.id as CourseId,
+				course: course.id,
 				slug: `sw-${uniq()}`,
 				title: "Link",
 				data: { type: "LINK" as const, url: "https://example.test/a" },
@@ -258,7 +258,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 	repository: (() => {
 		const row = async () => {
 			const { course } = await newCourse();
-			const body = { course: course.id as CourseId, slug: `sw-${uniq()}` };
+			const body = { course: course.id, slug: `sw-${uniq()}` };
 			return {
 				repository: await db.repository.create(body, FULL_ACCESS),
 				body,
@@ -294,7 +294,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 		const row = async () => {
 			const { course } = await newCourse();
 			const body = {
-				course: course.id as CourseId,
+				course: course.id,
 				slug: `sw-${uniq()}`,
 				title: "Work",
 				body: "Do it.",
@@ -327,7 +327,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 		const row = async () => {
 			const { course } = await newCourse();
 			const body = {
-				course: course.id as CourseId,
+				course: course.id,
 				slug: `sw-${uniq()}`,
 				status: "PUBLISHED" as const,
 				version: "v1",
@@ -369,7 +369,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 		const row = async () => {
 			const { course } = await newCourse();
 			const body = {
-				course: course.id as CourseId,
+				course: course.id,
 				slug: `sw-${uniq()}`,
 				title: "Col",
 				kind: "NUMBER" as const,
@@ -406,7 +406,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 			const { course } = await newCourse();
 			const slot = await db.timeSlot.create(
 				{
-					course: course.id as CourseId,
+					course: course.id,
 					slug: `sw-${uniq()}`,
 					day: "MONDAY",
 					start: { hour: 8, minute: 0 },
@@ -416,7 +416,7 @@ const HONORED: Record<string, Record<string, Case>> = {
 			);
 			const event = await db.calendarEvent.create(
 				{
-					course: course.id as CourseId,
+					course: course.id,
 					timeSlot: slot.id,
 					week: 1,
 					title: "Class",

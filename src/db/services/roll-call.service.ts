@@ -13,11 +13,7 @@ import { z } from "zod";
 import { type Actor, SYSTEM } from "@/auth/actor";
 import { ensurePerm, hasPerm } from "@/auth/permissions";
 import { CheckInError, InvalidData, NotAllowed, NotFound } from "@/core/error";
-import {
-	type CourseId,
-	type RollCallId,
-	rollCallId,
-} from "@/core/schemas/base";
+import { type RollCallId, rollCallId } from "@/core/schemas/base";
 import type { calendarEventPK } from "@/core/schemas/calendar-event";
 import { type CourseRef, courseRef } from "@/core/schemas/course";
 import {
@@ -894,7 +890,7 @@ async function markPresent(
 	// The new attendance is part of the roll call's read model.
 	if (!existing) await touch(tx, "rollCall", { id: target.id }, {});
 	return {
-		rollCall: { id: target.id as RollCallId },
+		rollCall: { id: target.id },
 		courseId,
 		title: target.event.title,
 		startAt: target.event.startAt,
@@ -938,8 +934,8 @@ function fromDb(row: DbRollCall, actor: Actor): RollCall {
 	}
 
 	return {
-		id: row.id as RollCallId,
-		courseId: row.event.courseId as CourseId,
+		id: row.id,
+		courseId: row.event.courseId,
 		week: row.event.week,
 		timeSlot: row.event.timeSlot.slug,
 		actsAsInvite: row.actsAsInvite,

@@ -15,12 +15,7 @@ import { hasPerm } from "@/auth/permissions";
 import { PUBLIC_URL } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { attachmentSchema } from "@/core/schemas/attachment";
-import type {
-	AttachmentId,
-	CalendarEventId,
-	CourseId,
-	RepositoryId,
-} from "@/core/schemas/base";
+import type { AttachmentId, CourseId, RepositoryId } from "@/core/schemas/base";
 import { blobHash, MAX_UPLOAD_BYTES } from "@/core/schemas/blob";
 import {
 	repositoryCommit,
@@ -285,12 +280,7 @@ export function makeRepositoryService(
 				select: { eventId: true },
 			});
 			for (const { eventId } of links) {
-				await touch(
-					tx,
-					"calendarEvent",
-					{ id: eventId as CalendarEventId },
-					{},
-				);
+				await touch(tx, "calendarEvent", { id: eventId }, {});
 			}
 			await attachmentService.detach("REPOSITORY", row.id, {
 				...opts,
@@ -365,7 +355,7 @@ export function makeRepositoryService(
 					{
 						filename: placeholderName(hash),
 						buffer: files[hash as keyof typeof files] as Buffer,
-						attachedTo: { type: "REPOSITORY", id: row.id as RepositoryId },
+						attachedTo: { type: "REPOSITORY", id: row.id },
 					},
 					{ ...opts, tx, expectedUpdatedAt: undefined },
 				);
@@ -407,7 +397,7 @@ export function makeRepositoryService(
 			await checkVersion(tx, "repository", { id: row.id }, opts);
 			/// For the attachments: their rows have no version, so the expectation stays here.
 			const inner = { ...opts, tx, expectedUpdatedAt: undefined };
-			const owner = { type: "REPOSITORY", id: row.id as RepositoryId } as const;
+			const owner = { type: "REPOSITORY", id: row.id } as const;
 
 			// R7: every hash is a blob of this repository or a live blob of the server.
 			const hashes = [...new Set(input.tree.map((e) => e.hash))];
@@ -753,7 +743,7 @@ export function makeRepositoryService(
 					{
 						hash: blob.hash,
 						filename: `${plan.slug}.zip`,
-						attachedTo: { type: "REPOSITORY", id: plan.id as RepositoryId },
+						attachedTo: { type: "REPOSITORY", id: plan.id },
 					},
 					system,
 				);
@@ -834,7 +824,7 @@ export function makeRepositoryService(
 			select: { id: true, slug: true, head: true },
 		});
 		if (!row || row.slug !== slug) return null;
-		return { id: row.id as RepositoryId, slug: row.slug, head: row.head };
+		return { id: row.id, slug: row.slug, head: row.head };
 	}
 
 	/**
@@ -1009,8 +999,8 @@ async function toRepositories(
 	return rows.map((row) => {
 		const commit = row.head ? commits.get(`${row.id}/${row.head}`) : undefined;
 		return {
-			id: row.id as RepositoryId,
-			courseId: row.courseId as CourseId,
+			id: row.id,
+			courseId: row.courseId,
 			slug: row.slug,
 			title: row.title,
 			head: row.head,
@@ -1024,7 +1014,7 @@ async function toRepositories(
 	});
 }
 
-async function commitOf(tx: PrismaTx, repositoryId: number, sha: string) {
+async function commitOf(tx: PrismaTx, repositoryId: RepositoryId, sha: string) {
 	const object = await tx.gitObject.findUniqueOrThrow({
 		where: { repositoryId_sha: { repositoryId, sha } },
 	});
@@ -1033,7 +1023,7 @@ async function commitOf(tx: PrismaTx, repositoryId: number, sha: string) {
 
 async function treeOf(
 	tx: PrismaTx,
-	repositoryId: number,
+	repositoryId: RepositoryId,
 	sha: string,
 ): Promise<GitTreeEntry[]> {
 	const object = await tx.gitObject.findUniqueOrThrow({
@@ -1046,7 +1036,7 @@ async function treeOf(
 /// `null` when some segment is missing or is a file.
 async function dirAt(
 	tx: PrismaTx,
-	repositoryId: number,
+	repositoryId: RepositoryId,
 	root: string,
 	segments: string[],
 ): Promise<GitTreeEntry[] | null> {
@@ -1062,7 +1052,7 @@ async function dirAt(
 /// Every file under the tree `sha`, with paths prefixed by `prefix`.
 async function flatten(
 	tx: PrismaTx,
-	repositoryId: number,
+	repositoryId: RepositoryId,
 	sha: string,
 	prefix: string,
 ): Promise<{ path: string; mode: "100644" | "100755"; sha: string }[]> {

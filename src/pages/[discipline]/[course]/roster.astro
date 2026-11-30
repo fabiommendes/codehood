@@ -19,8 +19,7 @@ const result = await loadCourse(Astro, discipline, courseSegment, {
 if ("redirect" in result) return result.redirect;
 const { course, links, tabs } = result;
 
-// biome-ignore lint/style/noNonNullAssertion: loadCourse({ manage: true }) already required Astro.locals.user.
-const actor = Astro.locals.actor!;
+const { actor } = result;
 
 // The course's URL segments, read off the loaded course rather than
 // `Astro.params` so they're guaranteed defined — every course-scoped action
@@ -91,4 +90,9 @@ const csvRows = [
   </StudentsTable>
 </AppLayout>
 
-<EnrollDialog id="enroll-dialog" courseId={course.id} params={courseParams} />
+<EnrollDialog
+	id="enroll-dialog"
+	courseId={course.id}
+	params={courseParams}
+	actor={actor}
+/>

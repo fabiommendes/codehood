@@ -102,16 +102,13 @@ function buildCommonWordsSet(words: string[]): Set<string> {
 	return set;
 }
 
-// Import an old CommonJS module.
+// Import an old CommonJS module, typed in `src/typing/wildleek.d.ts`.
 type WildLeek = (password: string) => Promise<boolean>;
 let WILDLEEK: WildLeek | undefined;
 
 async function passwordInTheWild(password: string): Promise<boolean> {
 	if (!WILDLEEK) {
-		const module = (await import("wildleek" as unknown as "wildleek")) as {
-			default: WildLeek;
-		};
-		WILDLEEK = module.default;
+		WILDLEEK = (await import("wildleek")).default;
 	}
 	return WILDLEEK(password);
 }

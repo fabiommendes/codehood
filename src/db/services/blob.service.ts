@@ -207,9 +207,11 @@ export function makeBlobService(
 		} catch {
 			return null;
 		}
+		// Node's `stream/web` ReadableStream and the DOM one are the same class at
+		// runtime; only their declarations differ.
 		return Readable.toWeb(
 			handle.createReadStream(),
-		) as unknown as ReadableStream<Uint8Array>;
+		) as ReadableStream<Uint8Array>;
 	}
 
 	/**

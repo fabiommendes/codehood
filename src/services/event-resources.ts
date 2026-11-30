@@ -21,9 +21,9 @@ export function splitByEvent(resources: Resource[]): EventResourceSplit {
 			general.push(resource);
 			continue;
 		}
-		const list = byEvent.get(resource.event.id as CalendarEventId);
+		const list = byEvent.get(resource.event.id);
 		if (list) list.push(resource);
-		else byEvent.set(resource.event.id as CalendarEventId, [resource]);
+		else byEvent.set(resource.event.id, [resource]);
 	}
 	return { general, byEvent };
 }

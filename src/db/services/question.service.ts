@@ -5,6 +5,7 @@
  * (`course.update-contents`). What a read returns depends on the actor: an author sees the MDQ document whole, anyone
  * else the public half of a published question, and nothing of a draft.
  */
+
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { accessError, questionAccess, requireAccess } from "@/auth/access";
@@ -12,7 +13,7 @@ import { type Actor, SYSTEM } from "@/auth/actor";
 import { ensurePerm, hasPerm } from "@/auth/permissions";
 import { generateToken } from "@/auth/token";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
-import type { QuestionRefId } from "@/core/schemas/base";
+import type { QuestionDataId, QuestionRefId } from "@/core/schemas/base";
 import type { Page } from "@/core/schemas/page";
 import { pageOf } from "@/core/schemas/page";
 import type { QuestionSortField } from "@/core/schemas/question";
@@ -37,13 +38,13 @@ import {
 } from "@/db/conditional-write";
 import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
+import { parseJsonColumn } from "@/db/json-columns";
 import {
 	QuestionStatus as DbQuestionStatus,
 	QuestionType as DbQuestionType,
 } from "@/generated/prisma/enums";
 import { m } from "@/i18n";
 import {
-	type PublicQuestion,
 	publicForm,
 	type QuestionDocument,
 	questionProblems,
@@ -157,7 +158,7 @@ type DbQuestionPublic = Prisma.QuestionRefGetPayload<{
 /// The stored version of a question with this hash, or `null` when none is asked for or it never existed.
 function findPinnedVersion(
 	tx: PrismaTx,
-	refId: number,
+	refId: QuestionRefId,
 	versionHash: string | null | undefined,
 	includePrivate: true,
 ): Promise<{
@@ -168,13 +169,13 @@ function findPinnedVersion(
 } | null>;
 function findPinnedVersion(
 	tx: PrismaTx,
-	refId: number,
+	refId: QuestionRefId,
 	versionHash: string | null | undefined,
 	includePrivate: false,
 ): Promise<{ versionHash: string; publicPayload: Prisma.JsonValue } | null>;
 async function findPinnedVersion(
 	tx: PrismaTx,
-	refId: number,
+	refId: QuestionRefId,
 	versionHash: string | null | undefined,
 	includePrivate: boolean,
 ) {
@@ -658,8 +659,7 @@ const buildQuestionService = (deps: Deps) =>
 					}
 					report.upgraded++;
 					if (options.dryRun) continue;
-					if (row.ref.latestId === row.id)
-						shown.add(row.ref.id as QuestionRefId);
+					if (row.ref.latestId === row.id) shown.add(row.ref.id);
 					const halves = JSON.parse(
 						JSON.stringify({
 							publicPayload: publicForm(document),
@@ -720,7 +720,8 @@ const buildQuestionService = (deps: Deps) =>
 				return serveAttachmentFile(
 					deps.blob,
 					tx,
-					(version.privatePayload as unknown as QuestionDocument).attachments,
+					parseJsonColumn("QuestionData.privatePayload", version.privatePayload)
+						.attachments,
 					version.files as AttachmentFiles | null,
 					name,
 				);
@@ -811,6 +812,10 @@ export const makeQuestionService = (
 	blob: BlobService,
 	client: PrismaClient = prisma,
 ): QuestionService =>
+	// The overloads of `QuestionService` narrow what `findOne`, `findMany` and
+	// `findPage` return by `filter.public`, which the built ops (returning the
+	// `QuestionView` union) cannot express; each op picks its view by that
+	// same flag at runtime.
 	buildQuestionService({ attachments, blob })(
 		client,
 	) as unknown as QuestionService;
@@ -1000,7 +1005,10 @@ function fromDb(row: DbQuestion): Question {
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
 		// The private column holds the whole document, validated on the way in.
-		question: latest.privatePayload as unknown as QuestionDocument,
+		question: parseJsonColumn(
+			"QuestionData.privatePayload",
+			latest.privatePayload,
+		),
 		...(latest.files ? { files: latest.files as AttachmentFiles } : {}),
 	};
 }
@@ -1017,7 +1025,10 @@ function fromDbPublic(row: DbQuestionPublic): QuestionPublic {
 		rev: row.rev,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
-		question: latest.publicPayload as unknown as PublicQuestion,
+		question: parseJsonColumn(
+			"QuestionData.publicPayload",
+			latest.publicPayload,
+		),
 	};
 }
 
@@ -1215,9 +1226,9 @@ async function prepareFiles(
  */
 async function writeVersion(
 	tx: PrismaTx,
-	ref: { id: number; slug: string },
+	ref: { id: QuestionRefId; slug: string },
 	input: Pick<Question, "version" | "question"> & { files: AttachmentFiles },
-): Promise<number> {
+): Promise<QuestionDataId> {
 	// The ids are written into the stored document, since responses address
 	// choices by id and grading never derives them. Round-tripped through JSON
 	// so it compares equal to what the column hands back.

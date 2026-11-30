@@ -996,7 +996,7 @@ const buildResponseService = (
 					select: { publicId: true, authorId: true },
 				});
 				return {
-					examId: exam.id as ExamId,
+					examId: exam.id,
 					attempts: new Map(rows.map((r) => [r.publicId, r.authorId])),
 				};
 			},
@@ -1130,7 +1130,7 @@ async function appendSubmission(
 	if (question.type === "UPLOAD" && !duplicate) await files.release(tx, row.id);
 	// Queued, not awaited: the transaction never waits for the disk.
 	if (saved && !row.preview) {
-		autosaveLog.append(row.examId as ExamId, {
+		autosaveLog.append(row.examId, {
 			at: new Date().toISOString(),
 			response: row.publicId,
 			author: row.authorId,

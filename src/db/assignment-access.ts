@@ -10,7 +10,6 @@ import {
 	assignmentRestrictions,
 	type assignmentSchema,
 } from "@/core/schemas/assignment";
-import type { AssignmentId, CourseId } from "@/core/schemas/base";
 import type { Prisma, PrismaTx } from "./client";
 import { enrollmentsOf } from "./course-access";
 import { courseRefMatch } from "./utils";
@@ -146,8 +145,8 @@ export function checkpointsOf(
 /// The read model of an assignment row.
 export function toAssignment(row: DbAssignment): Assignment {
 	return {
-		id: row.id as AssignmentId,
-		courseId: row.courseId as CourseId,
+		id: row.id,
+		courseId: row.courseId,
 		slug: row.slug,
 		title: row.title,
 		body: row.body,

@@ -661,7 +661,7 @@ function fromDb(row: DbCourse, actor: Actor): Course {
 	const { enrollments, ...rest } = row;
 	return {
 		...rest,
-		id: row.id as CourseId,
+		id: row.id,
 		instructor: row.instructor,
 		enrollmentCount: enrollments.length,
 		joinedAt: joinedAtFor(row, actor),

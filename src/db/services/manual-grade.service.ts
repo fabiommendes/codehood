@@ -4,7 +4,6 @@ import type { UserActor } from "@/auth/actor";
 import { ensurePerm } from "@/auth/permissions";
 import { generateToken } from "@/auth/token";
 import { InvalidData } from "@/core/error";
-import type { QuestionRefId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
 	manualChangeRevert,
@@ -135,7 +134,7 @@ export const makeManualGradeService = defineService()(() => {
 				data: {
 					publicId: generateToken(9),
 					responseId: attempt.id,
-					questionId: carried.questionRefId as QuestionRefId,
+					questionId: carried.questionRefId,
 					payload: JsonNull,
 					kind: "AUTOSAVE",
 					status: "GRADED_MANUALLY",

@@ -28,24 +28,14 @@ export function enrollmentsOf(actor: Actor, ...others: string[]) {
  * @throws {@link NotFound} If the course cannot be found.
  * @throws {@link NotAllowed} If `opts.actor` lacks `select.perm` on the course.
  */
-export async function courseAccess<StartDate extends boolean = true>(
+export async function courseAccess(
 	tx: PrismaTx,
 	ref: CourseNaturalKey | CourseId,
 	opts: ServiceOptsWithoutTx,
 	select?: {
-		startDate?: StartDate;
 		perm?: "course.read" | "course.read-contents" | "course.update-contents";
 	},
-): Promise<
-	Prisma.CourseGetPayload<{
-		select: {
-			id: true;
-			instructor: { select: { username: true } };
-			enrollments: { select: { username: true } };
-			startDate: StartDate extends true ? true : false;
-		};
-	}>
-> {
+) {
 	const course = valueOrNotFound(
 		"course",
 		await tx.course.findUnique({
@@ -53,7 +43,7 @@ export async function courseAccess<StartDate extends boolean = true>(
 			select: {
 				id: true,
 				instructor: { select: { username: true } },
-				startDate: select?.startDate ?? true,
+				startDate: true,
 				enrollments: {
 					where: { status: "ACTIVE" },
 					select: { username: true },
@@ -64,6 +54,5 @@ export async function courseAccess<StartDate extends boolean = true>(
 
 	if (select?.perm) ensurePerm(opts.actor, select.perm, course);
 
-	// biome-ignore lint/suspicious/noExplicitAny: intentional cast for flexible return type
-	return course as any;
+	return course;
 }

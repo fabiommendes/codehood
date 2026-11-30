@@ -259,6 +259,8 @@ type VersionedDelegate = {
 	delete(args: { where: unknown }): Promise<unknown>;
 };
 
+/// Every `VersionedModel` has an `updatedAt`, so its delegate has this slice;
+/// TypeScript cannot check a union of delegates against one call signature.
 const untyped = (tx: PrismaTx, model: VersionedModel): VersionedDelegate =>
 	tx[model] as unknown as VersionedDelegate;
 
