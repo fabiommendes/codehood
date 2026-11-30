@@ -143,6 +143,20 @@ test("a load of another page closes the hidden time of the page before it", () =
 	expect(result.hiddenMs).toBe(30_000);
 });
 
+test("a page that loads hidden keeps the hidden time open from its load", () => {
+	const before = at("load", 0, null, "a");
+	const away = at("hidden", 60_000, null, "a");
+	const load = at("load", 61_000, null, "b");
+	const hidden = at("hidden", 61_000, null, "b");
+	// The two events of the new page share a millisecond, in either order.
+	for (const order of [
+		[before, away, load, hidden],
+		[before, away, hidden, load],
+	]) {
+		expect(attemptTelemetry(order, 1_261_000).hiddenMs).toBe(1_201_000);
+	}
+});
+
 test("a load of the same page leaves the hidden time open", () => {
 	const result = attemptTelemetry(
 		[

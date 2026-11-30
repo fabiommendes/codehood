@@ -30,14 +30,19 @@ export interface AttemptTelemetry {
  * Totals the events of an attempt: time hidden, focus losses, full screen entries, resizes and the copies and pastes of each question.
  *
  * A `hidden` without a later `visible` lasts until `endMs`, the end of the attempt; without one it counts as zero.
- * A `load` of another page closes it too, since a reloaded or reopened page emits no `visible`.
+ * A `load` of another page closes it too, since a reloaded or reopened page emits no `visible`; a page that loads hidden records a `hidden` of its own, which reopens it.
+ * At the same instant a `load` comes first, so that `hidden` follows the load it belongs to.
  * A second `hidden` before a `visible` does not restart the count.
  */
 export function attemptTelemetry(
 	events: readonly StoredEvent[],
 	endMs: number | null,
 ): AttemptTelemetry {
-	const sorted = [...events].sort((a, b) => a.serverMs - b.serverMs);
+	const sorted = [...events].sort(
+		(a, b) =>
+			a.serverMs - b.serverMs ||
+			Number(b.kind === "load") - Number(a.kind === "load"),
+	);
 	const telemetry: AttemptTelemetry = {
 		hiddenMs: 0,
 		blurs: 0,

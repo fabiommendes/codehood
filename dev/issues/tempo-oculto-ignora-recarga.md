@@ -51,3 +51,14 @@ primeiras, com "e mais N" no fim. A conta sai de `clipboardSummary`
 Testes: `test/attempt-telemetry.spec.ts` ganhou o caso das duas cargas, o da
 recarga do mesmo `pageId` e dois de `clipboardSummary`. O passo de cópias e
 colagens em `test/stories/instructor-grading.test.ts` confere a contagem.
+
+**Revisão.** A revisão achou que o `load` fechava o intervalo oculto mesmo
+quando a página nova já carregava oculta (prova aberta numa aba em segundo
+plano): o coletor só grava `hidden` em `visibilitychange`, que não dispara na
+carga, e o tempo fora caía para ~1 s, a favor do aluno. Corrigido em dois
+pontos: `AttemptEventCollector.start` grava `hidden` logo depois do `load`
+quando `document.visibilityState` é `hidden`, o que reabre o intervalo a partir
+da carga; e `attemptTelemetry` põe o `load` antes dos outros eventos do mesmo
+instante, para esse `hidden` nunca ficar antes da carga a que pertence. Testes
+novos em `test/attempt-events-collector.spec.ts` e
+`test/attempt-telemetry.spec.ts`; ambos falhavam antes.

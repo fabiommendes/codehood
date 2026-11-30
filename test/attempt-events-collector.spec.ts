@@ -86,6 +86,18 @@ test.describe("start", () => {
 		});
 	});
 
+	test("a page that starts hidden records `hidden` right after `load`", () => {
+		const h = setup(500);
+		h.doc.visibilityState = "hidden";
+
+		h.collector.start();
+
+		expect(collected(h).events).toEqual([
+			["load", 500],
+			["hidden", 500],
+		]);
+	});
+
 	test("nothing is collected before start", () => {
 		const h = setup();
 

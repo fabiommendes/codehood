@@ -84,6 +84,8 @@ export class AttemptEventCollector {
 				),
 			);
 			this.push("load");
+			// A page opened in a background tab never fires visibilitychange to say so.
+			if (document.visibilityState === "hidden") this.push("hidden");
 		} catch {
 			/// Telemetry is best effort.
 		}
