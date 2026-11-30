@@ -37,3 +37,11 @@ Achado na revisão de `trabalhos-com-repositorio` (2026-11-23).
 Testes: `test/assignment-schema.spec.ts` › "refuses control characters
 anywhere in the name" (unit) e
 `cli/tests/test_cli_assignment.py::test_extend_and_move_escape_control_characters_in_the_team_name`.
+
+**Revisão.** A revisão achou que `codehood assignment status` imprimia o nome da
+equipe cru: `rich.text.Text` só evita markup, não tira ESC nem C1, então um nome
+gravado antes deste conserto (ou vindo de backup/seed) ainda mandava a sequência
+ao terminal. Corrigido em `render_status` (`cli/codehood/cli/assignment.py`): o
+nome e a lista de membros passam por `printable()`, como em `extend` e `move`.
+Teste novo `test_status_escapes_control_characters_in_the_team_name` em
+`cli/tests/test_cli_assignment.py`, que falhava com o ESC na saída.

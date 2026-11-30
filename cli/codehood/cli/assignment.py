@@ -441,9 +441,10 @@ def render_status(
     table.add_column("Notes")
     for team in sorted(teams, key=lambda item: (item.name.casefold(), item.public_id)):
         name = team_members(team) if individual else team.name
-        cells = [Text(name)]
+        # Text keeps markup out but not escape sequences, so names go through printable.
+        cells = [Text(printable(name))]
         if not individual:
-            cells.append(Text(team_members(team)))
+            cells.append(Text(printable(team_members(team))))
         cells += [
             Text(delivery_text(team.delivery.on_time)),
             Text(delivery_text(team.delivery.late)),
