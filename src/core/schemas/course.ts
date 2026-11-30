@@ -105,3 +105,48 @@ export const courseParams = z.object({
 	discipline: z.string().min(1),
 	course: z.string().min(1),
 });
+
+/// The input of the `course.instructorStatistics` action: the courses by their URL segments, or, left out, every course the caller teaches.
+export const instructorStatisticsInput = z.object({
+	courses: z.array(courseParams).optional(),
+});
+
+/// Whose courses `course.instructorStatistics` counts: the ones named, or, left out, every course the actor teaches.
+export const instructorStatisticsFilter = z.object({
+	courses: z.array(courseRef).optional(),
+});
+
+/// One graded attempt as the instructor's home counts it.
+export const attemptStatisticsSchema = z.object({
+	/// The attempt's `publicId`.
+	attempt: z.string(),
+	/// The student's username.
+	author: z.string(),
+	createdAt: z.date(),
+	acceptingSubmissions: z.boolean(),
+	/// The instructor created it and the student sent nothing to it.
+	empty: z.boolean(),
+	/// Answers without a verdict, as the exam result counts them.
+	pending: z.number().int().nonnegative(),
+});
+
+/// What the instructor's home counts in one course they teach.
+export const courseStatisticsSchema = z.object({
+	course: courseNaturalKey,
+	/// Students actively enrolled.
+	enrolled: z.number().int().nonnegative(),
+	/// Questions whose latest document breaks a rule of the mdq spec.
+	questionsWithProblems: z.number().int().nonnegative(),
+	/// The graded attempts of each visible, non-practice exam that has any.
+	exams: z.array(
+		z.object({ exam: slug, attempts: z.array(attemptStatisticsSchema) }),
+	),
+	/// The exams with `OPEN` regrade requests: how many, and when the oldest was made.
+	regrades: z.array(
+		z.object({
+			exam: slug,
+			open: z.number().int().positive(),
+			oldest: z.date(),
+		}),
+	),
+});

@@ -837,6 +837,30 @@ const HAS_VERSION = {
 	latestId: { not: null },
 } satisfies Prisma.QuestionRefWhereInput;
 
+/**
+ * How many questions of the course `courseId` have a latest version that breaks a rule of the mdq spec ({@link questionProblems}).
+ *
+ * The rules run on the whole document, so this reads the latest version of
+ * each question of the course, and only that column. The caller checks that
+ * the actor may read the course's questions in full.
+ */
+export async function countQuestionsWithProblems(
+	tx: PrismaTx,
+	courseId: number,
+): Promise<number> {
+	const rows = await tx.questionRef.findMany({
+		where: { courseId, ...HAS_VERSION },
+		select: { latest: { select: { privatePayload: true } } },
+	});
+	return rows.filter(
+		({ latest }) =>
+			latest !== null &&
+			// The private column holds the whole document, validated on the way in.
+			questionProblems(latest.privatePayload as unknown as QuestionDocument)
+				.length > 0,
+	).length;
+}
+
 /// What a page reads of a row to make its cursor.
 type SortableRow = Pick<DbQuestionPublic, "id" | "slug" | "status" | "type"> & {
 	updatedAt: Date;

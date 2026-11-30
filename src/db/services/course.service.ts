@@ -15,7 +15,9 @@ import {
 	type courseNaturalKey,
 	coursePK,
 	courseSchema,
+	courseStatisticsSchema,
 	courseUpdate,
+	instructorStatisticsFilter,
 } from "@/core/schemas/course";
 import {
 	type Page,
@@ -35,7 +37,8 @@ import type { FillUndefineds } from "@/typing";
 import { cutPage, decodeCursor, encodeCursor, seekOf } from "@/utils/cursor";
 import type { Prisma, PrismaClient, PrismaTx } from "../client";
 import { recomputeEventTimes } from "../event-times";
-import { invalidIfExists, valueOrNotFound } from "../utils";
+import { courseStatistics } from "../instructor-statistics";
+import { courseRefWhere, invalidIfExists, valueOrNotFound } from "../utils";
 import { isEditionOpen } from "./edition.service";
 
 export type { CourseId } from "@/core/schemas/base";
@@ -49,6 +52,10 @@ export type CourseFilter = z.infer<typeof courseFilter>;
 export type CoursePK = z.infer<typeof coursePK>;
 export type CourseUpdate = z.infer<typeof courseUpdate>;
 export type CourseNaturalKey = z.infer<typeof courseNaturalKey>;
+export type InstructorStatisticsFilter = z.infer<
+	typeof instructorStatisticsFilter
+>;
+export type CourseStatistics = z.infer<typeof courseStatisticsSchema>;
 
 type DbCourse = Prisma.CourseGetPayload<{ include: typeof courseInclude }>;
 
@@ -404,6 +411,86 @@ const buildCourseService = defineService<CourseT>()(() => {
 		},
 	});
 
+	/**
+	 * What the instructor's home counts in each course: per attempt of a
+	 * visible graded exam its timing, whether it is empty and its pending
+	 * answers; the questions with problems; the open regrade requests by exam.
+	 *
+	 * Counts `filter.courses`, in that order, or every course `actor` teaches,
+	 * newest first. Never reads an answer's payload, a grading pass's text or
+	 * notes, nor any document but the latest version of each question (see
+	 * `src/db/instructor-statistics.ts`). Action-only: no REST route.
+	 *
+	 * @throws {@link NotFound} When a course of `filter.courses` does not exist.
+	 * @throws {@link NotAllowed} When `actor` does not teach one of them
+	 * (`course.update-contents`): an admin who does not teach it included.
+	 */
+	const instructorStatistics = op({
+		transaction: false,
+		args: [instructorStatisticsFilter],
+		returns: courseStatisticsSchema.array(),
+		run: async (
+			tx: PrismaTx,
+			filter: InstructorStatisticsFilter,
+			opts: ServiceOptsWithoutTx,
+		): Promise<CourseStatistics[]> => {
+			const select = {
+				id: true,
+				disciplineSlug: true,
+				editionSlug: true,
+				instructor: { select: { username: true } },
+			} satisfies Prisma.CourseSelect;
+			const actor = opts.actor;
+			const rows =
+				filter.courses !== undefined
+					? await Promise.all(
+							filter.courses.map(async (ref) =>
+								valueOrNotFound(
+									"course",
+									await tx.course.findUnique({
+										where: courseRefWhere(ref),
+										select,
+									}),
+								),
+							),
+						)
+					: actor === SYSTEM
+						? []
+						: await tx.course.findMany({
+								where: { instructorId: actor.username },
+								select,
+								orderBy: { createdAt: "desc" },
+							});
+			for (const row of rows) {
+				if (!hasPerm(actor, "course.update-contents", row)) {
+					throw new NotAllowed("course.update-contents");
+				}
+			}
+			return Promise.all(
+				rows.map(async (row) => {
+					const counted = await courseStatistics(tx, row.id);
+					return {
+						course: {
+							discipline: row.disciplineSlug,
+							instructor: row.instructor.username,
+							edition: row.editionSlug,
+						},
+						enrolled: counted.enrolled,
+						questionsWithProblems: counted.questionsWithProblems,
+						exams: [...counted.attempts].map(([exam, attempts]) => ({
+							exam,
+							attempts,
+						})),
+						regrades: [...counted.regrades].map(([exam, queue]) => ({
+							exam,
+							...queue,
+						})),
+					};
+				}),
+			);
+		},
+	});
+
 	return {
 		create,
 		findOne,
@@ -414,6 +501,7 @@ const buildCourseService = defineService<CourseT>()(() => {
 		update,
 		upsert,
 		delete: remove,
+		instructorStatistics,
 	};
 });
 

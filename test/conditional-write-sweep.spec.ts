@@ -882,6 +882,8 @@ const UNGUARDED: Record<string, string> = {
 		"the student's own call: it carries no expectation, and bumps the roll call only when it adds an attendance",
 	"rollCall.checkInClaim":
 		"the student's own call: it carries no expectation, and bumps the roll call only when it adds an attendance",
+	"course.instructorStatistics":
+		"a read: it counts what the instructor's home shows and writes nothing",
 };
 
 /// Operations that read in every service.
