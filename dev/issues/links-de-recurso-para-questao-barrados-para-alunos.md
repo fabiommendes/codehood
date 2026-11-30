@@ -2,7 +2,7 @@
 type: issue
 status: todo
 tags: [questions, resources, permissions]
-relatedTo: [links-relativos-em-recursos-markdown]
+relatedTo: [links-de-recurso-markdown-restantes]
 kind: bug
 priority: medium
 created: 2026-11-24
