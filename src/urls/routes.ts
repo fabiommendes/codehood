@@ -250,8 +250,8 @@ export function currentPage(url: URL): Href {
 
 /// The query of the grading pages: the list view of a question and the students' names.
 type GradingQuery = { view?: "list"; names?: boolean };
-/// `t`: the moment shown, in server ms; `present`: the mode for showing the screen to the student.
-type ReplayQuery = { t?: number; present?: boolean };
+/// `t`: the moment shown, in server ms.
+type ReplayQuery = { t?: number };
 
 /** Every route under a course, keyed as `urls.course(ref)` exposes them. */
 export const courseRoutes = {

@@ -38,7 +38,7 @@ async function open(
 	page: Page,
 	username: string,
 	question: string,
-	query?: { t?: number; present?: boolean },
+	query?: { t?: number },
 ) {
 	await logInAs(page, { username: "ada" });
 	await page.goto(exam.replay(await attemptOf(username), question, query));
@@ -115,23 +115,14 @@ test("times count from the start of the attempt, and each segment opens to its t
 	await expect(details.getByTestId("replay-inserted")).toHaveCount(0);
 });
 
-test("the presentation mode hides the pace of typing", async ({ page }) => {
+test("the details of a typing segment show its pace", async ({ page }) => {
 	await open(page, "hopper", ESSAY);
 	const typing = page
 		.getByRole("listitem")
 		.filter({ has: segments(page, "typing") })
 		.first();
 	await typing.getByTestId("replay-details-toggle").click();
-	await expect(typing.getByTestId("replay-details")).toContainText(/Duration/);
-	await open(page, "hopper", ESSAY, { present: true });
-	const shown = page
-		.getByRole("listitem")
-		.filter({ has: segments(page, "typing") })
-		.first();
-	await shown.getByTestId("replay-details-toggle").click();
-	await expect(shown.getByTestId("replay-details")).not.toContainText(
-		/Pace|Between keys/,
-	);
+	await expect(typing.getByTestId("replay-details")).toContainText(/Pace/);
 });
 
 test("the window maximizes with the statement beside the answer", async ({
@@ -223,15 +214,6 @@ test("an answer with no history says so", async ({ page }) => {
 	await open(page, "hopper", PY);
 	await expect(page.getByTestId("replay-none")).toBeVisible();
 	await expect(page.getByTestId("answer-replay")).toHaveCount(0);
-});
-
-test("the presentation mode is kept in the URL", async ({ page }) => {
-	await open(page, "hopper", ESSAY);
-	await page.getByTestId("replay-present").click();
-	await expect(page).toHaveURL(/present=1/);
-	await expect(page.getByTestId("replay-present-note")).toBeVisible();
-	await page.getByTestId("replay-present").click();
-	await expect(page).not.toHaveURL(/present=1/);
 });
 
 test("a student cannot open a replay", async ({ page }) => {

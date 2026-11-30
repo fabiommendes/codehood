@@ -3,8 +3,7 @@
  * The replay of one answer of an attempt, for whoever grades the exam.
  *
  * The attempt is addressed by its public id, so each attempt of a practice
- * exam has its own. `?t=` opens at a moment (server ms) and `?present=1`
- * turns on the mode for showing the screen to the student.
+ * exam has its own. `?t=` opens at a moment (server ms).
  */
 import CourseHeader from "@/components/CourseHeader.astro";
 import QuestionStatement from "@/components/grading/QuestionStatement.astro";
@@ -99,7 +98,6 @@ const author = read?.author ?? "";
 const name =
 	students.find((entry) => entry.username === author)?.name ?? author;
 const examLinks = links.exam(exam.slug);
-const present = Astro.url.searchParams.get("present") === "1";
 const tParam = Number(Astro.url.searchParams.get("t") ?? Number.NaN);
 const t = Number.isFinite(tParam) ? tParam : null;
 const number = (slug: string) => questions.indexOf(slug) + 1;
@@ -137,25 +135,14 @@ const codeTag =
 >
   <CourseHeader course={course} tabs={tabs} active="exams" />
 
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    {author && <Link href={examLinks.attempt(author)} class="text-sm text-muted hover:text-primary">← {m.exams_replay_back()}</Link>}
-    <Link
-      href={examLinks.replay(attemptId, questionSlug, { ...(t === null ? {} : { t }), present: !present || undefined })}
-      class="btn btn-sm"
-      data-testid="replay-present"
-      data-present={String(present)}
-    >
-      {present ? m.exams_replay_present_leave() : m.exams_replay_present()}
-    </Link>
-  </div>
-  {present && <p class="mt-2 text-sm text-muted" data-testid="replay-present-note">{m.exams_replay_present_note()}</p>}
+  {author && <Link href={examLinks.attempt(author)} class="text-sm text-muted hover:text-primary">← {m.exams_replay_back()}</Link>}
 
   {
     read && read.recorded.length > 1 && (
       <nav aria-label={m.exams_replay_questions()} class="mt-3 flex flex-wrap gap-2">
         {read.recorded.map((other) => (
           <Link
-            href={examLinks.replay(attemptId, other, present ? { present } : undefined)}
+            href={examLinks.replay(attemptId, other)}
             class:list={["badge", other === questionSlug ? "badge-primary" : "badge-outline"]}
             aria-current={other === questionSlug ? "page" : undefined}
           >
@@ -178,7 +165,7 @@ const codeTag =
       failed ? (
         <div role="alert" class="alert alert-error" data-testid="replay-failed">
           <span>{m.exams_replay_failed()}</span>
-          <Link href={examLinks.replay(attemptId, questionSlug, { ...(t === null ? {} : { t }), ...(present ? { present } : {}) })} class="btn btn-sm">
+          <Link href={examLinks.replay(attemptId, questionSlug, t === null ? undefined : { t })} class="btn btn-sm">
             {m.exams_replay_retry()}
           </Link>
         </div>
@@ -196,7 +183,6 @@ const codeTag =
           label={`${name} · ${label}`}
           statement={statement}
           start={attempt?.createdAt.getTime() ?? null}
-          present={present}
         />
       ) : null
     }

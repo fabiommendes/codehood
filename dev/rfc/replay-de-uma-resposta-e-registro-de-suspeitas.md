@@ -224,7 +224,7 @@ volta como suspeita, com `code` e intervalo, sem expor a regra.
 Rota própria no registro `urls` (ADR 0022), com a tentativa pelo `publicId`
 (numa prova `PRACTICE` com várias tentativas, `attempts/[username]` só alcança
 a primeira) e a questão. Parâmetros: ponto inicial (`t`, hora de servidor em
-ms) e modo de apresentação. Entradas: link "replay" em cada questão do bloco
+ms). Entradas: link "replay" em cada questão do bloco
 `AnswerEditSummary`, marcador de suspeita, links que a CLI imprime. Volta para a
 tentativa na mesma questão. Chips Q1..Qn das outras questões com histórico do
 mesmo aluno.
@@ -249,9 +249,11 @@ Composição:
 - Estatísticas: as do resumo atual, calculadas sobre os lotes já baixados, mais
   a diferença estimada do relógio do aluno.
 - Painel de suspeitas da resposta (ver abaixo).
-- Modo de apresentação, ligado por um botão e preso à URL: esconde suspeitas,
-  códigos, descrições, notas e outras tentativas. É o modo para mostrar ao
-  aluno.
+- Toggle "Ocultar suspeitas" na própria tela, sem modo separado: esconde
+  suspeitas, códigos, descrições, notas e outras tentativas, para o professor
+  mostrar o replay ao aluno. O ritmo e os intervalos entre teclas continuam visíveis.
+  (Até 2026-11-30 havia um "modo de apresentação" preso à URL que só escondia
+  o ritmo; foi removido porque ainda não há suspeitas para esconder.)
 - Estados: sem histórico (com ponteiro para o registro de autosaves), histórico
   incompleto, falha ao ler (com tentar de novo). Falha nunca aparece como "sem
   histórico".
@@ -269,7 +271,7 @@ Modelo `Suspicion` (nome final na implementação):
 | `questionId` | FK opcional | questão alvo; nulo é a tentativa inteira |
 | `code` | texto | código que a análise produz por tipo de suspeita, por exemplo `paste.large` ou um código definido pelo rastreador privado; validado em zod (minúsculas, pontos e hífens, até 64), não enum, para não pedir migration a cada fonte |
 | `origin` | enum `CLI`, `MANUAL` | quem criou |
-| `description` | texto, até 2.000 | só do professor; nunca no modo de apresentação |
+| `description` | texto, até 2.000 | só do professor; oculta com "Ocultar suspeitas" |
 | `startMs`, `endMs` | hora de servidor (ms) | intervalo que motivou, no eixo da leitura; opcional para suspeitas sem intervalo |
 | `key` | texto, único por tentativa | chave de idempotência que a CLI fornece |
 | `groupKey` | texto opcional | liga suspeitas irmãs, por exemplo cola entre duas tentativas, sem expor a outra parte |
@@ -337,7 +339,7 @@ lida como ausência quando o tipo era coletado.
 - Unit: conversão de tempo (filtro de mínimo, segmentos, dados antigos),
   agregação em trechos, regras do service de
   suspeitas (idempotência, remoção, simulação, escrita condicional).
-- E2E: a tela nos estados acima, o modo de apresentação sem dado privado, a
+- E2E: a tela nos estados acima, "Ocultar suspeitas" sem dado privado, a
   criação em lote pela REST.
 
 ## Alternativas

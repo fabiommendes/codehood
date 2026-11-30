@@ -74,8 +74,6 @@ export interface AnswerReplayProps {
 	statement: string;
 	/// When the attempt started, in server ms: the zero of every time shown.
 	start: number | null;
-	/// Hides what would teach a student how the history reads them.
-	present: boolean;
 }
 
 /// The props once the payload is read.
@@ -364,7 +362,6 @@ function Player(
 						history={props.history}
 						segmentation={segmentation}
 						origin={origin}
-						present={props.present}
 						since={since}
 						startOf={startOf}
 						onPick={(item) => {
@@ -877,7 +874,6 @@ function Timeline(props: {
 	history: AnswerEditHistoryResult;
 	segmentation: Segmentation;
 	origin: number | null;
-	present: boolean;
 	since(serverMs: number | null): string;
 	startOf(segment: Segment): number | null;
 	onPick(item: TimelineItem<ReplayEvent>): void;
@@ -913,7 +909,6 @@ function Timeline(props: {
 							}
 							replay={props.replay}
 							answerText={props.history.answerText}
-							present={props.present}
 							since={props.since}
 							startOf={props.startOf}
 							onPick={() => props.onPick(item)}
@@ -930,7 +925,6 @@ function TimelineEntry(props: {
 	active: boolean;
 	replay: Replay;
 	answerText: string | null;
-	present: boolean;
 	since(serverMs: number | null): string;
 	startOf(segment: Segment): number | null;
 	onPick(): void;
@@ -1008,7 +1002,6 @@ function TimelineEntry(props: {
 						segment={segment()}
 						replay={props.replay}
 						answerText={props.answerText}
-						present={props.present}
 					/>
 				)}
 			</Show>
@@ -1049,7 +1042,6 @@ function SegmentDetails(props: {
 	segment: Segment;
 	replay: Replay;
 	answerText: string | null;
-	present: boolean;
 }): JSX.Element {
 	const segment = props.segment;
 	const change = createMemo(() => {
@@ -1095,19 +1087,17 @@ function SegmentDetails(props: {
 				}),
 			);
 		}
-		if (!props.present) {
-			const stats = typingStats(segment);
-			if (stats.charsPerMinute !== null && segment.kind === "typing") {
-				lines.push(m.exams_replay_pace({ value: stats.charsPerMinute }));
-			}
-			if (stats.intervalMs) {
-				lines.push(
-					m.exams_replay_intervals({
-						mean: Math.round(stats.intervalMs.mean),
-						deviation: Math.round(stats.intervalMs.deviation),
-					}),
-				);
-			}
+		const stats = typingStats(segment);
+		if (stats.charsPerMinute !== null && segment.kind === "typing") {
+			lines.push(m.exams_replay_pace({ value: stats.charsPerMinute }));
+		}
+		if (stats.intervalMs) {
+			lines.push(
+				m.exams_replay_intervals({
+					mean: Math.round(stats.intervalMs.mean),
+					deviation: Math.round(stats.intervalMs.deviation),
+				}),
+			);
 		}
 		return lines;
 	};
