@@ -190,6 +190,18 @@ test("REST: the create description gives an empty attempt to a student without o
 	expect(post?.description).not.toContain("without a real attempt");
 });
 
+test("REST: the create description refuses an active SET only to another SET, as the service does", () => {
+	const post =
+		buildOpenApiDocument().paths?.[
+			"/api/course/{discipline}/{course}/exam/{slug}/adjustment"
+		]?.post;
+
+	expect(post?.description).toContain(
+		"one that already has an active `SET` when `op` is `SET`",
+	);
+	expect(post?.description).not.toContain("an active `SET` or an active");
+});
+
 test("create: a preview attempt is refused", async () => {
 	const ctx = await setup();
 	await db.response.create(

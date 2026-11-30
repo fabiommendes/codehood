@@ -39,3 +39,16 @@ Achado na revisão de `sancao-de-nota` (2026-11-23).
 - Snapshot da CLI regerado com `pnpm run openapi:cli`.
 - Testado com `test/exam-adjustment-service.spec.ts` e
   `test/openapi-snapshot.spec.ts` (unit).
+
+**Revisão.** A revisão achou que a descrição prometia 400 para qualquer aluno
+com `SET` ativo, mas `attemptsOf` (`exam-adjustment.service.ts`) só recusa outro
+`SET` no total (um `OFFSET`/`FACTOR` ao lado do `SET` é criado); e que "não
+matriculado" e "prova ainda aberta" só valem para aluno sem tentativa, com
+`draft` e `upcoming` também recusados. Corrigido o texto em `src/api/index.ts`
+(e o snapshot `cli/resources/openapi/codehood.json`, regerado; só a descrição
+mudou): sem tentativa, não matriculado ou prova não encerrada (rascunho, por
+abrir ou aberta) dá 400; `SET` ativo só quando `op` é `SET`; ajuste ativo na
+questão só quando `question` vem. Teste novo em
+`test/exam-adjustment-service.spec.ts` confere a frase condicionada; o
+comportamento já é coberto por "any number of FACTOR and OFFSET on the exam
+total, next to one SET".
