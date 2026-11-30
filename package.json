@@ -53,6 +53,7 @@
 		"typecheck": "tsx scripts/compile-messages.ts && astro sync && tsc --noEmit && NODE_OPTIONS=--max-old-space-size=4096 tsx scripts/astro-check.ts",
 		"stories": "tsx scripts/story-coverage.ts",
 		"deps": "tsx scripts/deps/index.ts",
+		"metrics": "NODE_OPTIONS=--max-old-space-size=8192 tsx scripts/metrics/index.ts",
 		"coverage": "COVERAGE=1 c8 --reporter=lcov --reporter=text-summary --exclude 'src/generated/**' --exclude 'test/**' --exclude 'prisma/**' --exclude 'scripts/**' --exclude '**/*.config.*' -- tsx test/run.ts",
 		"studio": "pnpm prisma studio --url file://./dev.db",
 		"astro": "astro"

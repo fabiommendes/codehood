@@ -14,12 +14,14 @@
  *    the CLI asks for to be on PyPI.
  * 3. The gate: `pnpm run lint`, `pnpm test`, and the CLI's tests against the
  *    PyPI releases of its dependencies (what the published package gets).
+ *    Then `pnpm run metrics` writes `dev/metrics/<version>.json`, the code
+ *    metrics of the release (a dry run measures without writing it).
  * 4. Bumps `package.json`, `cli/pyproject.toml` and
  *    `workers/chalk-worker/pyproject.toml` (which pins `codehood-cli` to the
  *    same version) to one version, turns the "Unreleased" section of both
  *    changelogs into the version's, regenerates the CLI's OpenAPI snapshot,
- *    commits as `release: vX.Y.Z` and tags `vX.Y.Z`, recording the mdq commit
- *    and versions in the tag message. Pushing the tag publishes the CLI and then the
+ *    commits (with the metrics snapshot) as `release: vX.Y.Z` and tags
+ *    `vX.Y.Z`, recording the mdq commit and versions in the tag message. Pushing the tag publishes the CLI and then the
  *    worker to PyPI (`.github/workflows/publish-python.yml`).
  *
  * `--dry-run` stops after the gate. Nothing is pushed.
@@ -139,6 +141,16 @@ run("CLI tests", "uv", [
 	"-q",
 ]);
 
+// Measured on the tree being released; the snapshot joins the release commit.
+const metricsFile = `dev/metrics/${version}.json`;
+run("Metrics", "pnpm", [
+	"run",
+	"metrics",
+	"--version",
+	version,
+	...(args["dry-run"] ? [] : ["--snapshot"]),
+]);
+
 if (args["dry-run"]) {
 	console.log("\n✔ Dry run: the gate passed, nothing committed.");
 	process.exit(0);
@@ -203,6 +215,7 @@ run("Commit", "git", [
 	"prisma/migrations",
 	"cli/resources/openapi/codehood.json",
 	"cli/codehood/api/generated.py",
+	metricsFile,
 ]);
 run("Commit", "git", ["commit", "--quiet", "-m", `release: ${tag}`]);
 const mdq = mdqVersions();
