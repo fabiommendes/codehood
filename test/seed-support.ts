@@ -1,9 +1,10 @@
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@/db/client";
-import { TEST_SEEDED_DB_PATH } from "./env";
+import { TEST_DB_PATH, TEST_SEEDED_DB_PATH } from "./env";
 
 /// The instructors the dev seed creates; their courses are the ones it fills.
 export const SEEDED_INSTRUCTORS = ["ada", "alan", "instructor"];
@@ -43,4 +44,47 @@ export function openSeededDatabase(): SeededDatabase {
 			rmSync(scratch, { recursive: true, force: true });
 		},
 	};
+}
+
+/**
+ * Puts the seed back in the worker's own database, the one its server reads.
+ *
+ * For an `e2e` spec whose pages show seeded rows. The spec files that ran
+ * before it in the same worker may have emptied the database
+ * (`resetDatabase`) or changed the seeded rows, so every table is emptied and
+ * refilled from the seeded database `test/run.ts` prepares, in one
+ * transaction the server sees committed as a whole. The rows keep their ids,
+ * so URLs built from the seed resolve.
+ */
+export function restoreSeededDatabase(): void {
+	const database = new DatabaseSync(TEST_DB_PATH);
+	try {
+		// The server may be writing; wait for it rather than fail.
+		database.exec("PRAGMA busy_timeout = 10000");
+		database.exec("PRAGMA foreign_keys = OFF");
+		database.prepare("ATTACH DATABASE ? AS seed").run(TEST_SEEDED_DB_PATH);
+		const tables = database
+			.prepare(
+				`SELECT name FROM seed.sqlite_master
+				 WHERE type = 'table'
+				   AND name NOT LIKE 'sqlite_%'
+				   AND name NOT LIKE '_prisma%'`,
+			)
+			.all() as { name: string }[];
+		database.exec("BEGIN IMMEDIATE");
+		try {
+			for (const { name } of tables) {
+				database.exec(`DELETE FROM main."${name}"`);
+				database.exec(
+					`INSERT INTO main."${name}" SELECT * FROM seed."${name}"`,
+				);
+			}
+			database.exec("COMMIT");
+		} catch (error) {
+			database.exec("ROLLBACK");
+			throw error;
+		}
+	} finally {
+		database.close();
+	}
 }
