@@ -137,7 +137,7 @@ Achadas ao ler o código para escrever o modelo. Não têm contraexemplo porque 
 modelo não tem a variável.
 
 - Sessão não tem vida máxima: usada a cada 15 dias, é renovada para sempre
-  (`session.service.ts:136`). Chave de API não tem prazo nenhum.
+  (`session.service.ts:137`). Chave de API não tem prazo nenhum.
 - O login da web não gasta o hash falso para login desconhecido
   (`src/actions/auth.ts:35`); o da API gasta. O tempo de resposta diz se o
   login existe.
@@ -216,6 +216,11 @@ estados, e falha se uma delas mudar o que uma ação faz com as outras.
 - Onde o modelo tem um limite que o código não tem (um convite, uma chave,
   uma conta por pessoa), o passo desabilitado não é tentado. A tabela diz
   quais em `whenDisabled`.
+- Os passos recusados de um estado são tentados uma vez, onde o estado
+  aparece primeiro. Uma recusa que dependa de algo que a função de abstração
+  não mostra não é tentada de novo. Foi assim que a sessão expirada passou
+  despercebida enquanto o modelo a tratava como "sem sessão"; hoje ela é um
+  estado.
 - Os cookies e os middlewares.
 
 ## Rodar
