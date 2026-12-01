@@ -6,13 +6,13 @@ import { CursorPagination } from "@/components/ui/Pagination";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { homeNav } from "@/utils/course-tabs-nav";
-import { listUrl, readPage } from "@/utils/list-page";
-import { loadCourse } from "@/utils/load-course";
-import { pageLinks } from "@/utils/page-links";
+import { loadCourse } from "@/loaders/load-course";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { homeNav } from "@/ui/course-tabs-nav";
+import { listUrl, readPage } from "@/ui/list-page";
+import { pageLinks } from "@/ui/page-links";
+import { toReportRow } from "@/ui/report-row";
 import { parseReportFilters } from "@/utils/report-filters";
-import { toReportRow } from "@/utils/report-row";
 
 export const prerender = false;
 

@@ -1,6 +1,6 @@
 import { type CourseUrls, external, type LinkTarget, urls } from "@/urls";
-import { extensionForMime } from "./mime";
-import { slugify } from "./slugify";
+import { extensionForMime } from "@/utils/mime";
+import { slugify } from "@/utils/slugify";
 
 /**
  * The download name a `FILE` resource's row links with —

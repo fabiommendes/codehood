@@ -8,9 +8,9 @@ import {
 	reportStatus,
 } from "@/core/schemas/report";
 import { m } from "@/i18n";
+import { REPORT_KIND_LABELS, REPORT_STATUS_LABELS } from "@/ui/report-row";
 import { currentPage, type Href, withSearch } from "@/urls";
 import { ALL_REPORTS, type ReportFilters } from "@/utils/report-filters";
-import { REPORT_KIND_LABELS, REPORT_STATUS_LABELS } from "@/utils/report-row";
 
 interface Props {
 	filters: ReportFilters;

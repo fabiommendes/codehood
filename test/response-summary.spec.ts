@@ -13,7 +13,7 @@ import {
 	waterNumeric,
 } from "@/mdq/fixtures";
 import { responseSummary } from "@/services/response-summary";
-import { isAutoGraded } from "@/utils/question-display";
+import { isAutoGraded } from "@/ui/question-display";
 import { expect, test } from "./fixtures";
 
 // The one-line summary of a response and the predicate that picks the questions shown as a list.

@@ -714,7 +714,7 @@ no schema; nada muda no banco nem no CLI.
 
 - Marcação: bloco cercado com `run` na info string, depois da linguagem:
   ` ```js run `. Sem `run`, o bloco é só código, como hoje.
-- `src/utils/markdown.ts`: a regra `fence` de markdown-it emite, para blocos
+- `src/ui/markdown.ts`: a regra `fence` de markdown-it emite, para blocos
   com `run` e `runnerLanguage(lang)` não null,
   `<div class="code-runner-block" data-language="javascript"><pre><code>…</code></pre></div>`.
   O texto continua escapado; nenhum HTML do autor passa. `data-language`
@@ -808,7 +808,7 @@ Cada tarefa termina com `pnpm run lint` e `pnpm test` verdes.
 **E2.3 Resource `CODE`, seed e story.**
 
 - Implementação: `src/pages/[discipline]/[course]/resources/[slug].astro`,
-  opção de tema em `src/utils/highlight-code.ts` (`light-plus`/`dark-plus`
+  opção de tema em `src/ui/highlight-code.ts` (`light-plus`/`dark-plus`
   para o widget; o resto do app segue com os temas atuais),
   `src/db/bootstrap.ts` (seed da tabela acima), story nova em
   `docs/user-stories/student.md`, seção "Finding course material": "Run a
@@ -821,7 +821,7 @@ Cada tarefa termina com `pnpm run lint` e `pnpm test` verdes.
 
 **E2.4 Blocos executáveis em notas `MD`.**
 
-- Implementação: regra `fence` em `src/utils/markdown.ts`,
+- Implementação: regra `fence` em `src/ui/markdown.ts`,
   `src/components/runner/mount-blocks.ts`, `<script>` na página de resource.
 - Testes: `test/runner-markdown-blocks.spec.ts`.
 - Testes esperados: HTML da regra (Node): ` ```js run ` vira

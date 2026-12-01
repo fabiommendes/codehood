@@ -13,6 +13,10 @@ import Alert from "@/components/ui/Alert";
 import { db } from "@/db";
 import { linkHtml, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
+import { loadInstructorHome } from "@/loaders/load-instructor-home";
+import { formatAttendancePercent } from "@/services/attendance-table";
 import { calendarEntries } from "@/services/calendar-entries";
 import { courseHomeExams } from "@/services/course-home";
 import { courseSchedule, weekOf } from "@/services/course-schedule";
@@ -24,16 +28,12 @@ import {
 } from "@/services/exam-state";
 import { formatGradeValue } from "@/services/grades-table";
 import { pendingCheckIns } from "@/services/roll-call-window";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { eventKindLabel } from "@/ui/calendar-event-display";
+import { homeNav, studentHomeNav } from "@/ui/course-tabs-nav";
+import { resourceDetail } from "@/ui/resource-kind";
+import { fileDownloadName, resourceHref } from "@/ui/resource-url";
 import { urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { eventKindLabel } from "@/utils/calendar-event-display";
-import { formatAttendancePercent } from "@/utils/course-grades";
-import { homeNav, studentHomeNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
-import { loadInstructorHome } from "@/utils/load-instructor-home";
-import { resourceDetail } from "@/utils/resource-kind";
-import { fileDownloadName, resourceHref } from "@/utils/resource-url";
 import {
 	durationToMinutes,
 	formatClock,

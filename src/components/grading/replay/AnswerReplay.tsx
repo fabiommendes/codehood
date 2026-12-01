@@ -55,7 +55,7 @@ import {
 	segmentAnswerEdits,
 	timeOfClock,
 } from "@/services/answer-edits/segments";
-import { durationLabel } from "@/utils/duration-label";
+import { durationLabel } from "@/ui/duration-label";
 import { formatDateTime } from "@/utils/schedule-time";
 import { decodeReplayPayload, type ReplayEvent } from "./payload";
 

@@ -36,7 +36,11 @@ import {
 	type QuestionOutcome,
 } from "@/services/exam-result";
 import type { AttemptState } from "@/services/exam-state";
+import type { PretestSource } from "@/services/pretest-sources";
 import type { ReviewResult } from "@/services/review";
+import { adjustmentLabel } from "@/ui/adjustment-label";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import { formatRelative } from "@/ui/relative-time";
 import {
 	anchor,
 	type CourseRef,
@@ -46,10 +50,6 @@ import {
 	type Href,
 	urls,
 } from "@/urls";
-import { adjustmentLabel } from "@/utils/adjustment-label";
-import type { CodeBlocksHtml } from "@/utils/code-blocks";
-import type { PretestSource } from "@/utils/pretest-sources";
-import { formatRelative } from "@/utils/relative-time";
 import { formatDateTime } from "@/utils/schedule-time";
 import {
 	AnswerField,

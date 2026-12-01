@@ -1,6 +1,6 @@
 import { CodeBlockProvider } from "mdq/solid";
 import type { JSX, ParentProps } from "solid-js";
-import { type CodeBlocksHtml, codeBlockKey } from "@/utils/code-blocks";
+import { type CodeBlocksHtml, codeBlockKey } from "@/ui/code-blocks";
 
 export interface CodeBlocksProps extends ParentProps {
 	/// The highlighted fenced blocks, from `highlightQuestionCodeBlocks`. Trusted: never user HTML.

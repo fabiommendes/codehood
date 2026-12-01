@@ -97,6 +97,8 @@ export const CONFIG = {
 		{
 			name: "interface",
 			modules: [
+				"src/loaders",
+				"src/ui",
 				"src/api",
 				"src/actions",
 				"src/rpc",

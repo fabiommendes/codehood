@@ -18,14 +18,14 @@ import { NotAllowed, NotFound } from "@/core/error";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
-import { runnerLanguage } from "@/runner/languages";
-import { urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
 import {
 	gradingExamNav,
 	loadGrading,
 	loadStudents,
-} from "@/utils/load-grading";
+} from "@/loaders/load-grading";
+import { runnerLanguage } from "@/runner/languages";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { urls } from "@/urls";
 
 export const prerender = false;
 

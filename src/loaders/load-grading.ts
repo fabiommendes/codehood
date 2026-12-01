@@ -22,10 +22,10 @@ import {
 	countingAnswers,
 	type GradedStudent,
 } from "@/services/grading";
+import type { CourseNav } from "@/ui/course-nav";
+import type { CourseTab } from "@/ui/course-tabs";
+import { examNav } from "@/ui/exam-nav";
 import { type CourseRef, type CourseUrls, type Href, urls } from "@/urls";
-import type { CourseNav } from "./course-nav";
-import type { CourseTab } from "./course-tabs";
-import { examNav } from "./exam-nav";
 import { loadCourse } from "./load-course";
 import { loadCourseExceptions } from "./load-exam-exceptions";
 

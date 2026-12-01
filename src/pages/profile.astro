@@ -16,9 +16,9 @@ import { errorMessage } from "@/forms/field-errors";
 import { actionForm } from "@/forms/form-state";
 import { locale, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { toReportRow } from "@/ui/report-row";
+import { roleLabels } from "@/ui/roles";
 import { urls } from "@/urls";
-import { toReportRow } from "@/utils/report-row";
-import { roleLabels } from "@/utils/roles";
 
 const logoutEverywhereResult = Astro.getActionResult(
 	actions.profile.logoutEverywhere,

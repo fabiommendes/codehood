@@ -10,16 +10,21 @@ import {
 	attemptOf,
 	examPhase,
 	examSchedule,
+	examTypeLabels,
 	previewAttemptState,
 	timingFor,
 } from "@/services/exam-state";
-import type { CodeBlocksHtml } from "./code-blocks";
-import { examBadge, examTypeLabels, formatDuration } from "./exam-display";
-import { highlightQuestionCodeBlocks } from "./highlight-code-blocks";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import { examBadge, formatDuration } from "@/ui/exam-display";
+import { highlightQuestionCodeBlocks } from "@/ui/highlight-code-blocks";
+import { highlightCodeBlocks, renderMarkdown } from "@/ui/markdown";
+import {
+	durationToMinutes,
+	formatDateTime,
+	toDuration,
+} from "@/utils/schedule-time";
 import { type AttemptView, loadAttemptView } from "./load-attempt-view";
 import type { CourseException } from "./load-exam-exceptions";
-import { highlightCodeBlocks, renderMarkdown } from "./markdown";
-import { durationToMinutes, formatDateTime, toDuration } from "./schedule-time";
 
 export interface StudentExamInput {
 	course: CourseId;

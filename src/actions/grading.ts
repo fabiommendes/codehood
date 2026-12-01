@@ -17,12 +17,12 @@ import { SCORE_ERROR } from "@/core/score";
 import { db } from "@/db";
 import { type PrismaTx, prisma } from "@/db/client";
 import type { Feedback } from "@/db/services/feedback.service";
+import { loadExamGrading } from "@/loaders/load-grading";
 import { NotAutoGradable, type QuestionDocument, ResponseError } from "@/mdq";
 import { parsePercentScore, WILL_NOT_GRADE_REF } from "@/services/grading";
 import { blanksScore } from "@/services/review";
+import { graderState } from "@/ui/grader-state";
 import { type CourseNaturalKey, parseCourseParams } from "@/urls";
-import { graderState } from "@/utils/grader-state";
-import { loadExamGrading } from "@/utils/load-grading";
 import { withServiceErrors } from "./helpers";
 
 export const grading = {

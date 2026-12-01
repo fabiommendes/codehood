@@ -9,7 +9,7 @@ function labelsInPortuguese(
 	const script = `
 		globalThis.__CODEHOOD_LOCALE__ = "pt-BR";
 		(async () => {
-			const { adjustmentLabel } = await import("@/utils/adjustment-label");
+			const { adjustmentLabel } = await import("@/ui/adjustment-label");
 			const cases = ${JSON.stringify(cases)};
 			console.log(JSON.stringify(cases.map((entry) => adjustmentLabel(entry))));
 		})().catch((error) => {

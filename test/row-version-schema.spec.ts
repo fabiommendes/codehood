@@ -5,7 +5,7 @@ import { disciplineEdit } from "@/core/schemas/discipline";
 import { questionStatusUpdate } from "@/core/schemas/question";
 import type { Rubric, RubricItem } from "@/db";
 import type { CountingAnswer } from "@/services/grading";
-import { graderState, toGraderItem } from "@/utils/grader-state";
+import { graderState, toGraderItem } from "@/ui/grader-state";
 
 /// The version an edit form carries (ADR 0013): ISO text in, `Date` out, absent stays absent.
 

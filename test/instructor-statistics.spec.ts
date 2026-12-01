@@ -20,8 +20,8 @@ import { PrismaClient, prisma } from "@/db/client";
 import { makeCourseService } from "@/db/services/course.service";
 import { persistedExamExceptionFactory } from "@/fixtures/exam-exception.factory";
 import { persistedQuestionFactory } from "@/fixtures/question.factory";
+import { loadInstructorHome } from "@/loaders/load-instructor-home";
 import type { QuestionType } from "@/mdq";
-import { loadInstructorHome } from "@/utils/load-instructor-home";
 import {
 	actorOf,
 	enroll,

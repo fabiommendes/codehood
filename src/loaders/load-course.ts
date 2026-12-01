@@ -3,6 +3,7 @@ import type { UserActor } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
 import { NotAllowed } from "@/core/error";
 import { type Course, db } from "@/db";
+import { type CourseTab, courseTabs } from "@/ui/course-tabs";
 import {
 	type CourseRef,
 	type CourseUrls,
@@ -10,7 +11,6 @@ import {
 	parseCourseSegment,
 	urls,
 } from "@/urls";
-import { type CourseTab, courseTabs } from "./course-tabs";
 
 export type LoadCourseResult =
 	| {

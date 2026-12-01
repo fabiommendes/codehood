@@ -9,9 +9,9 @@ import {
 	type CourseSchedule,
 	courseSchedule,
 } from "@/services/course-schedule";
+import type { CourseNav } from "@/ui/course-nav";
+import { scheduleNav } from "@/ui/course-tabs-nav";
 import type { CourseUrls } from "@/urls";
-import type { CourseNav } from "./course-nav";
-import { scheduleNav } from "./course-tabs-nav";
 import { loadCourseExceptions } from "./load-exam-exceptions";
 
 /// What the schedule tab draws on: the course's calendar split at `now`.

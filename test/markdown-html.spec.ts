@@ -3,7 +3,7 @@ import {
 	renderMarkdown,
 	renderMarkdownBody,
 	renderMarkdownInline,
-} from "@/utils/markdown";
+} from "@/ui/markdown";
 
 /// Attacks that must never survive as a live element or attribute.
 const FORBIDDEN = [

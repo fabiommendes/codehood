@@ -5,8 +5,8 @@ import {
 	type CalendarEntry,
 	calendarEntries,
 } from "@/services/calendar-entries";
+import { addDays, SERVER_TZ, todayIn } from "@/utils/schedule-time";
 import { loadCourseExceptions } from "./load-exam-exceptions";
-import { addDays, SERVER_TZ, todayIn } from "./schedule-time";
 
 /// How long after a course ends its entries stay in the feed.
 export const FEED_COURSE_GRACE_DAYS = 60;

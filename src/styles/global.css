@@ -580,7 +580,7 @@ h6 {
 	color: var(--color-primary);
 }
 
-/* Shiki (src/utils/highlight-code.ts) renders both themes' colors into CSS
+/* Shiki (src/ui/highlight-code.ts) renders both themes' colors into CSS
    variables per token (defaultColor: false) instead of picking one at
    render time, so a snippet page doesn't need to re-highlight on toggle —
    these rules just switch which variable each token reads from. The tokens
@@ -612,7 +612,7 @@ h6 {
 }
 
 /* The frame of every block of code the site shows: the background and text
-   of the code themes (`--code-*`, src/utils/code-themes.ts), with or without
+   of the code themes (`--code-*`, src/ui/code-themes.ts), with or without
    Shiki's tokens inside. */
 :root {
 	/* One size for code everywhere: highlighted blocks, editors, terminal. */

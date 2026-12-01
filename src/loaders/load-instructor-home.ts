@@ -11,8 +11,8 @@ import {
 } from "@/services/instructor-home";
 import type { HomeCourse } from "@/services/student-home";
 import { urls } from "@/urls";
+import { durationToMinutes, startOfLocalDay } from "@/utils/schedule-time";
 import { loadCourseExceptions } from "./load-exam-exceptions";
-import { durationToMinutes, startOfLocalDay } from "./schedule-time";
 
 /**
  * Loads the courses `actor` teaches and builds their home page sections at `now`.

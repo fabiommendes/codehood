@@ -6,7 +6,7 @@ import {
 	REPORT_KIND_LABELS,
 	REPORT_STATUS_LABELS,
 	type ReportRow,
-} from "@/utils/report-row";
+} from "@/ui/report-row";
 
 export interface MyReportsProps {
 	reports: ReportRow[];

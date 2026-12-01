@@ -8,7 +8,7 @@ import type { ColumnConfig } from "@/components/ui/Table";
 import type { disciplineEdit } from "@/core/schemas/discipline";
 import type { FormState } from "@/forms/form-state";
 import { m, SLOT, splitAtSlot } from "@/i18n";
-import { actionHref } from "@/utils/list-page";
+import { actionHref } from "@/ui/list-page";
 
 /**
  * One row's worth of pre-computed display data — free of `Discipline` and

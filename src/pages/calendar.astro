@@ -13,13 +13,14 @@ import Alert from "@/components/ui/Alert";
 import { db } from "@/db";
 import { locale, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
 import {
 	type CalendarEntry,
 	calendarEntries,
 } from "@/services/calendar-entries";
+import { examTypeLabels } from "@/services/exam-state";
+import { formatDuration } from "@/ui/exam-display";
 import { type Href, urls, withAnchor } from "@/urls";
-import { examTypeLabels, formatDuration } from "@/utils/exam-display";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
 import {
 	formatDateTime,
 	localDateOf,

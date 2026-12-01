@@ -20,19 +20,19 @@ import type { Question } from "@/db/services/question.service";
 import { errorMessage } from "@/forms/field-errors";
 import { locale, m } from "@/i18n";
 import { webNext } from "@/services/question-status";
-import { type CourseRef, type Href, urls, withSearch } from "@/urls";
 import {
 	questionStatusLabels,
 	questionTypeLabels,
 	statusBadgeClass,
-} from "@/utils/question-display";
+} from "@/ui/question-display";
 import {
 	QUESTION_STATUSES,
 	QUESTION_TYPES,
 	type QuestionListQuery,
 	type QuestionListSortField,
 	questionListSearch,
-} from "@/utils/question-list-query";
+} from "@/ui/question-list-query";
+import { type CourseRef, type Href, urls, withSearch } from "@/urls";
 import { ArchiveIcon, DraftIcon, GoIcon, PublishIcon } from "./icons";
 
 /// A question row as this table renders it — `Question` minus the raw

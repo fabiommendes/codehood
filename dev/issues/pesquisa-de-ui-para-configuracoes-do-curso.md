@@ -43,7 +43,7 @@ Para cada um, registrar:
 3. Como separam leitura e edição, e ações destrutivas.
 4. Onde ficam convites e métodos de inscrição.
 5. O que se aplica ao Codehood, que já tem o card do curso na sidebar
-   (`src/components/nav/CourseCard.astro`, `src/utils/course-nav.ts`) como
+   (`src/components/nav/CourseCard.astro`, `src/ui/course-nav.ts`) como
    navegação contextual.
 
 O resultado é um RFC em `dev/rfc/` com a proposta de estrutura (páginas,

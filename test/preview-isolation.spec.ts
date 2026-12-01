@@ -14,11 +14,11 @@ import { expect, test } from "@playwright/test";
 import { FULL_ACCESS, SYSTEM } from "@/auth/actor";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
+import { loadExamStaffData } from "@/loaders/load-exam-staff";
+import { loadExamGrading, loadGrades } from "@/loaders/load-grading";
+import { loadInstructorHome } from "@/loaders/load-instructor-home";
+import { loadStudentHome } from "@/loaders/load-student-home";
 import { capitalChoice, idempotenceEssay } from "@/mdq/fixtures";
-import { loadExamStaffData } from "@/utils/load-exam-staff";
-import { loadExamGrading, loadGrades } from "@/utils/load-grading";
-import { loadInstructorHome } from "@/utils/load-instructor-home";
-import { loadStudentHome } from "@/utils/load-student-home";
 import { appendBatch, MINUTE, tag } from "./answer-edit-service-support";
 import {
 	all,

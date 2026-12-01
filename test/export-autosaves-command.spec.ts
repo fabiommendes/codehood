@@ -8,13 +8,13 @@ import { prisma } from "@/db/client";
 import { unsentAutosaveSql } from "@/db/services/grading-job-queue";
 import { persistedResponseFactory } from "@/fixtures/response.factory";
 import { createRubricScenario } from "@/fixtures/rubric-scenario";
+import { loadCourseGrades } from "@/loaders/course-grades";
 import { sumCode } from "@/mdq/fixtures";
 import {
 	type AutosaveLog,
 	autosaveLogPath,
 	createAutosaveLog,
 } from "@/services/autosave-log";
-import { loadCourseGrades } from "@/utils/course-grades";
 import {
 	actorOf,
 	enroll,

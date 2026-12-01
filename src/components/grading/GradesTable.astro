@@ -9,6 +9,7 @@ import Icon from "@/components/grading/Icon.astro";
 import ReleaseGradeColumn from "@/components/grading/ReleaseGradeColumn";
 import Link from "@/components/Link.astro";
 import { m } from "@/i18n";
+import { formatAttendancePercent } from "@/services/attendance-table";
 import { formatScore } from "@/services/exam-result";
 import {
 	formatGradeValue,
@@ -16,9 +17,8 @@ import {
 	type GradesTable,
 	type PushedGrades,
 } from "@/services/grades-table";
+import { adjustmentLabel } from "@/ui/adjustment-label";
 import { type CourseRef, courseSegments, urls } from "@/urls";
-import { adjustmentLabel } from "@/utils/adjustment-label";
-import { formatAttendancePercent } from "@/utils/course-grades";
 
 interface Props {
 	/// The course of the table, whose pages it links to and whose actions it calls.

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { markCourseNav } from "@/ui/course-nav";
+import { examNav } from "@/ui/exam-nav";
 import { urls } from "@/urls";
-import { markCourseNav } from "@/utils/course-nav";
-import { examNav } from "@/utils/exam-nav";
 
 const href = "/cs101/ada_2026-2/exams/test-02";
 const exam = urls

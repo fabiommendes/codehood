@@ -5,7 +5,6 @@ import type { CourseRef } from "@/core/schemas/course";
 import { db } from "@/db";
 import { activeAdjustmentsOf } from "@/db/active-adjustments";
 import { loadResultPolicy } from "@/db/result-policy";
-import { attendancePercent } from "@/services/attendance-table";
 import { adjustmentsByResponse } from "@/services/exam-result";
 import {
 	type CourseGradesReport,
@@ -74,19 +73,4 @@ export async function loadCourseGrades(
 		},
 	);
 	return courseGradesReport(table, [...active, ...dropped]);
-}
-
-/**
- * Writes an attendance percentage as a whole number with a `%` sign, or `-` when there are no roll calls.
- *
- * @example
- * formatAttendancePercent(2, 3); // "67%"
- * formatAttendancePercent(0, 0); // "-"
- */
-export function formatAttendancePercent(
-	present: number,
-	total: number,
-): string {
-	const percent = attendancePercent(present, total);
-	return percent === null ? "-" : `${Math.round(percent)}%`;
 }

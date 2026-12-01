@@ -10,7 +10,7 @@ import type { passwordReset } from "@/core/schemas/user";
 import type { User } from "@/db";
 import type { FormState } from "@/forms/form-state";
 import { locale, m } from "@/i18n";
-import { actionHref } from "@/utils/list-page";
+import { actionHref } from "@/ui/list-page";
 
 interface Props {
 	/// One page of the users.

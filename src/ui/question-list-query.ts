@@ -16,7 +16,7 @@ import type {
 	QuestionType,
 	questionStatus,
 } from "@/core/schemas/question";
-import type { AssertEqual } from "./types";
+import type { AssertEqual } from "@/utils/types";
 
 type QuestionStatus = z.infer<typeof questionStatus>;
 

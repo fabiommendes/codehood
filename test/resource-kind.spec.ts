@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { resourceDetail, resourceKind } from "../src/utils/resource-kind";
+import { resourceDetail, resourceKind } from "../src/ui/resource-kind";
 
 test("a file reads as its extension, not its MIME type", () => {
 	expect(resourceKind({ type: "FILE", mimeType: "application/pdf" })).toBe(

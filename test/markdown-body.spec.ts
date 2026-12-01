@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { renderMarkdownBody } from "@/utils/markdown";
+import { renderMarkdownBody } from "@/ui/markdown";
 
 test("a note's opening level-one heading is dropped, the page already shows its title", () => {
 	const html = renderMarkdownBody("# Recursion\n\nA base case.");

@@ -195,7 +195,7 @@ warning is 2.9:1 as text for the same reason.
 
 ### Code
 
-Highlighted code (`src/utils/code-themes.ts`) uses the same roles. Dark draws
+Highlighted code (`src/ui/code-themes.ts`) uses the same roles. Dark draws
 it as the landing page's terminal, on `neutral`; light puts ink on `base-200`.
 Keywords take the accent, strings success, constants secondary (dark) or
 error (light), functions primary, types info, and comments muted. Every token

@@ -13,8 +13,8 @@ import {
 	studentHome,
 } from "@/services/student-home";
 import { urls } from "@/urls";
+import { startOfLocalDay } from "@/utils/schedule-time";
 import { loadCourseExceptions } from "./load-exam-exceptions";
-import { startOfLocalDay } from "./schedule-time";
 
 /// An open roll call of a course the student takes that they have not checked in to yet.
 export interface HomeCheckIn {

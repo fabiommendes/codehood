@@ -1,6 +1,7 @@
 import type { UserActor } from "@/auth/actor";
 import { type Course, db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
 import { questionProblems } from "@/mdq";
 import { adjustmentsByResponse, examResult } from "@/services/exam-result";
 import {
@@ -15,11 +16,10 @@ import {
 } from "@/services/instructor-home";
 import type { HomeCourse } from "@/services/student-home";
 import { urls } from "@/urls";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
 import { durationToMinutes, startOfLocalDay } from "@/utils/schedule-time";
 
 /**
- * The instructor's home as `src/utils/load-instructor-home.ts` built it before
+ * The instructor's home as `src/loaders/load-instructor-home.ts` built it before
  * `db.course.instructorStatistics`: every attempt with its counting submissions
  * (payloads included), every grading pass and every question of each course,
  * and `examResult` run per attempt. Kept as the reference the statistics are

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { codeBlockKey } from "@/utils/code-blocks";
+import { codeBlockKey } from "@/ui/code-blocks";
 import {
 	answerSnippets,
 	highlightQuestionCodeBlocks,
 	highlightSnippets,
-} from "@/utils/highlight-code-blocks";
-import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
+} from "@/ui/highlight-code-blocks";
+import { highlightCodeBlocks, renderMarkdown } from "@/ui/markdown";
 
 const PYTHON = "def f(n):\n    return n\n";
 

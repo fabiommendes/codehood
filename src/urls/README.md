@@ -112,7 +112,7 @@ Everything belonging to a course hangs off its address:
 | `/<course>/manage`                                  | instructor  |
 
 Every one of these renders the same tab strip (`CourseHeader.astro`,
-`courseTabs()` in `src/utils/course-tabs.ts`); which tabs show up is a function
+`courseTabs()` in `src/ui/course-tabs.ts`); which tabs show up is a function
 of the course and the viewer, not of which URL they typed. A student never sees
 the instructor tabs and gets a 403 if they follow the link anyway.
 `/<course>/manage` has no tab and redirects to `/<course>/roster`.

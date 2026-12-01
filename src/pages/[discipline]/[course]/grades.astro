@@ -6,10 +6,10 @@ import Link from "@/components/Link.astro";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { studentsNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
-import { loadGrades } from "@/utils/load-grading";
+import { loadCourse } from "@/loaders/load-course";
+import { loadGrades } from "@/loaders/load-grading";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { studentsNav } from "@/ui/course-tabs-nav";
 
 export const prerender = false;
 

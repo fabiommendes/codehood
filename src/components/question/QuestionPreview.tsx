@@ -22,10 +22,10 @@ import {
 	scoreBlanks,
 	scoreResponse,
 } from "@/mdq";
+import { pretestSources } from "@/services/pretest-sources";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import { withViewTransition } from "@/ui/view-transition";
 import type { Href } from "@/urls";
-import type { CodeBlocksHtml } from "@/utils/code-blocks";
-import { pretestSources } from "@/utils/pretest-sources";
-import { withViewTransition } from "@/utils/view-transition";
 import { AttachmentList, type AttachmentListProps } from "./AttachmentList";
 import { CodeBlocks } from "./CodeBlocks";
 import { ResetIcon, SubmitIcon } from "./icons";

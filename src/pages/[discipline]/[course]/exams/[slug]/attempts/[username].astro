@@ -28,6 +28,11 @@ import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import {
+	gradingExamNav,
+	loadGrading,
+	loadStudents,
+} from "@/loaders/load-grading";
 import { publicForm } from "@/mdq";
 import { attemptTelemetry } from "@/services/attempt-telemetry";
 import {
@@ -52,15 +57,10 @@ import {
 	questionMark,
 } from "@/services/grading";
 import { reviewResult } from "@/services/review";
+import { adjustmentEffect, adjustmentLabel } from "@/ui/adjustment-label";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { highlightQuestionCodeBlocks } from "@/ui/highlight-code-blocks";
 import { anchor, questionAttachmentUrl, urls, withAnchor } from "@/urls";
-import { adjustmentEffect, adjustmentLabel } from "@/utils/adjustment-label";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { highlightQuestionCodeBlocks } from "@/utils/highlight-code-blocks";
-import {
-	gradingExamNav,
-	loadGrading,
-	loadStudents,
-} from "@/utils/load-grading";
 import { durationToMinutes, formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

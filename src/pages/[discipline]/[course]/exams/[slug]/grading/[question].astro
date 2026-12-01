@@ -21,24 +21,24 @@ import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import {
+	gradingExamNav,
+	loadGrading,
+	loadStudents,
+} from "@/loaders/load-grading";
 import { publicForm } from "@/mdq";
 import { formatScore } from "@/services/exam-result";
 import { answersTo, gradingOrder } from "@/services/grading";
 import { objectiveReview, restMeans } from "@/services/objective-review";
 import { questionStats } from "@/services/question-stats";
 import { pendingBlanks, reviewResult } from "@/services/review";
+import { adjustmentLabel } from "@/ui/adjustment-label";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { graderState } from "@/ui/grader-state";
+import { wantsList, wantsNames } from "@/ui/grading-urls";
+import { highlightQuestionCodeBlocks } from "@/ui/highlight-code-blocks";
+import { isAutoGraded, questionTypeLabels } from "@/ui/question-display";
 import { urls, withAnchor } from "@/urls";
-import { adjustmentLabel } from "@/utils/adjustment-label";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { graderState } from "@/utils/grader-state";
-import { wantsList, wantsNames } from "@/utils/grading-urls";
-import { highlightQuestionCodeBlocks } from "@/utils/highlight-code-blocks";
-import {
-	gradingExamNav,
-	loadGrading,
-	loadStudents,
-} from "@/utils/load-grading";
-import { isAutoGraded, questionTypeLabels } from "@/utils/question-display";
 
 export const prerender = false;
 

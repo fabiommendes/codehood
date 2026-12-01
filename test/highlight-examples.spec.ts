@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { PublicCodeQuestion } from "mdq";
-import { highlightExamples } from "@/utils/highlight-examples";
+import { highlightExamples } from "@/ui/highlight-examples";
 
 const question = (
 	publicTests: PublicCodeQuestion["publicTests"],

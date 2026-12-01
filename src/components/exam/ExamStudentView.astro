@@ -9,9 +9,9 @@ import {
 } from "@/core/constants";
 import type { Exam } from "@/db";
 import { m } from "@/i18n";
+import type { StudentExam } from "@/loaders/load-student-exam";
 import { effectiveAnswerHistory } from "@/services/answer-history";
 import { type CourseRef, examAttachmentUrl } from "@/urls";
-import type { StudentExam } from "@/utils/load-student-exam";
 
 /// The exam as a student sees it: title, instructions, attachments, released score and the attempt itself.
 interface Props {

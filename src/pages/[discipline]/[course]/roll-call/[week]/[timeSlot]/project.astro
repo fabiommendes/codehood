@@ -5,9 +5,9 @@ import { slug } from "@/core/schemas/base";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import Layout from "@/layouts/Layout.astro";
+import { loadCourse } from "@/loaders/load-course";
 import { checkInQrSvg } from "@/services/roll-call-qr";
 import { urls } from "@/urls";
-import { loadCourse } from "@/utils/load-course";
 
 export const prerender = false;
 

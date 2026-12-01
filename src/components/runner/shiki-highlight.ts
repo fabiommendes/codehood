@@ -15,7 +15,7 @@ import type { Extension } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import type { HighlighterCore, ThemedToken } from "shiki/core";
 import { runnerInfo } from "@/runner/languages";
-import { CODE_THEMES } from "@/utils/code-themes";
+import { CODE_THEMES } from "@/ui/code-themes";
 
 /// The theme names of `CODE_THEMES`, by the color names of the server's HTML.
 const THEMES = {

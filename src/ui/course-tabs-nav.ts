@@ -5,9 +5,9 @@
  */
 
 import { m } from "@/i18n";
+import { examTypeLabels } from "@/services/exam-state";
 import { anchor, type CourseUrls, type Href, withAnchor } from "@/urls";
 import type { CourseNav, NavEntry, NavLink, NavSection } from "./course-nav";
-import { examTypeLabels } from "./exam-display";
 
 /** The id of the section of the resources page that holds one kind of resource. */
 export function resourceGroupId(type: string): string {

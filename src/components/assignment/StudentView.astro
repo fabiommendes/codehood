@@ -7,14 +7,14 @@ import Badge from "@/components/ui/Badge";
 import type { Assignment } from "@/db";
 import { m } from "@/i18n";
 import { readerStatus } from "@/services/assignment-status";
-import type { Href } from "@/urls";
 import {
 	formatRelative,
 	formatWhen,
 	type PushView,
 	statusBadge,
-} from "@/utils/assignment-view";
-import { renderMarkdownBody } from "@/utils/markdown";
+} from "@/ui/assignment-view";
+import { renderMarkdownBody } from "@/ui/markdown";
+import type { Href } from "@/urls";
 import DeliveryCard from "./DeliveryCard.astro";
 import NoTeamPanel from "./NoTeamPanel.astro";
 import TeamPanel from "./TeamPanel.astro";

@@ -9,8 +9,8 @@ import { persistedQuestionFactory } from "@/fixtures/question.factory";
 import { persistedResponseFactory } from "@/fixtures/response.factory";
 import { persistedSubmissionFactory } from "@/fixtures/submission.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
+import { loadAttemptView } from "@/loaders/load-attempt-view";
 import { attemptOf, examSchedule } from "@/services/exam-state";
-import { loadAttemptView } from "@/utils/load-attempt-view";
 
 const MINUTE = 60_000;
 

@@ -7,13 +7,13 @@ import Alert from "@/components/ui/Alert";
 import { db, groupResourcesByType } from "@/db";
 import { escapeHtml, linkHtml, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
 import { splitByEvent } from "@/services/event-resources";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { resourceGroupId, resourcesNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
-import { RESOURCE_ACTION_ICONS, RESOURCE_ICONS } from "@/utils/resource-icons";
-import { resourceDetail } from "@/utils/resource-kind";
-import { fileDownloadName, resourceHref } from "@/utils/resource-url";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { resourceGroupId, resourcesNav } from "@/ui/course-tabs-nav";
+import { RESOURCE_ACTION_ICONS, RESOURCE_ICONS } from "@/ui/resource-icons";
+import { resourceDetail } from "@/ui/resource-kind";
+import { fileDownloadName, resourceHref } from "@/ui/resource-url";
 
 export const prerender = false;
 

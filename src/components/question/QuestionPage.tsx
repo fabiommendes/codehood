@@ -1,7 +1,7 @@
 import { createSignal, createUniqueId, type JSX } from "solid-js";
 import { QuestionFrame } from "@/components/exam/QuestionFrame";
 import { pointsByPosition } from "@/components/exam/question-points";
-import { withViewTransition } from "@/utils/view-transition";
+import { withViewTransition } from "@/ui/view-transition";
 import QuestionPreview, {
 	PREVIEW_TABS,
 	type PreviewTab,

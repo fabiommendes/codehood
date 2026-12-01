@@ -7,10 +7,10 @@ import Alert from "@/components/ui/Alert";
 import { db, groupResourcesByType } from "@/db";
 import { escapeHtml, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
 import { splitByEvent } from "@/services/event-resources";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { resourcesNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { resourcesNav } from "@/ui/course-tabs-nav";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

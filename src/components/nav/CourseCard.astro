@@ -5,9 +5,9 @@
 // flush with their parent and are told apart by size, weight and colour.
 import CourseTile from "@/components/CourseTile.astro";
 import Link from "@/components/Link.astro";
+import type { MarkedEntry, MarkedNav } from "@/ui/course-nav";
+import { courseTransitionName } from "@/ui/view-transition";
 import type { Href } from "@/urls";
-import type { MarkedEntry, MarkedNav } from "@/utils/course-nav";
-import { courseTransitionName } from "@/utils/view-transition";
 
 interface Props {
 	course: { code: string; edition: string; href: Href };

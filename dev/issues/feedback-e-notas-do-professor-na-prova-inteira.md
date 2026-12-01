@@ -28,7 +28,7 @@ inteira, sem efeito na nota.
 
 Para a suspeita, um `ExamAdjustment` com `op: FACTOR`, `value: "1"` e só
 `notes`. Não muda a nota, mas a tela do aluno (`ExamAttempt.tsx`, com o rótulo
-de `src/utils/adjustment-label.ts`) mostra "Bônus ×1", sem motivo.
+de `src/ui/adjustment-label.ts`) mostra "Bônus ×1", sem motivo.
 
 ## O que decidir
 

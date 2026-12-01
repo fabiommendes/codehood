@@ -4,8 +4,8 @@ import { db } from "@/db";
 import { persistedCalendarEventFactory } from "@/fixtures/calendar-event.factory";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedTimeSlotFactory } from "@/fixtures/time-slot.factory";
+import { loadScheduleNav } from "@/loaders/load-schedule-nav";
 import { urls } from "@/urls";
-import { loadScheduleNav } from "@/utils/load-schedule-nav";
 import { addDays, todayIn } from "@/utils/schedule-time";
 import { futureDate, resetDatabase, seedUser } from "./stories/helpers";
 

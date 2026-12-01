@@ -12,9 +12,9 @@ import { NotFound } from "@/core/error";
 import * as schema from "@/core/schemas/all";
 import { slug, username } from "@/core/schemas/base";
 import { db } from "@/db";
+import { loadCourseGrades } from "@/loaders/course-grades";
 import { readAutosaveLog } from "@/services/autosave-log";
 import { parseCourseParams } from "@/urls";
-import { loadCourseGrades } from "@/utils/course-grades";
 import { CRUD, DELETE, GET, PATCH, POST, PUT } from "./registry";
 import { parseWeekParam } from "./utils";
 

@@ -4,6 +4,7 @@ import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedResponseFactory } from "@/fixtures/response.factory";
+import { loadExamGrading } from "@/loaders/load-grading";
 import { sumCode } from "@/mdq/fixtures";
 import { examResult, resultPolicy, unweighted } from "@/services/exam-result";
 import type { ExamTiming } from "@/services/exam-state";
@@ -13,7 +14,6 @@ import {
 	type GradingAttempt,
 	type GradingFeedback,
 } from "@/services/grading";
-import { loadExamGrading } from "@/utils/load-grading";
 import {
 	enroll,
 	makeCourse,

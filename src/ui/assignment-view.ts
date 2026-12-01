@@ -6,7 +6,7 @@
 import { locale, m } from "@/i18n";
 import type { ReaderStatus } from "@/services/assignment-status";
 import * as bare from "@/services/git/bare";
-import { formatDateTime } from "./schedule-time";
+import { formatDateTime } from "@/utils/schedule-time";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

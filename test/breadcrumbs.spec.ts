@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { breadcrumbs, type CrumbLabels } from "@/utils/breadcrumbs";
+import { breadcrumbs, type CrumbLabels } from "@/ui/breadcrumbs";
 
 /// Labels every course page carries.
 const course: NonNullable<CrumbLabels["course"]> = {

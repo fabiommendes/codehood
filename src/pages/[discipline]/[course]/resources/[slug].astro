@@ -7,19 +7,19 @@ import { RUNNER_ORIGIN } from "@/core/constants";
 import { db, groupResourcesByType } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadScheduleNav } from "@/loaders/load-schedule-nav";
 import { runnerLanguage } from "@/runner/languages";
 import { splitByEvent } from "@/services/event-resources";
-import { urls, withAnchor } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { resourcesNav } from "@/utils/course-tabs-nav";
-import { highlightCode } from "@/utils/highlight-code";
-import { loadCourse } from "@/utils/load-course";
-import { loadScheduleNav } from "@/utils/load-schedule-nav";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { resourcesNav } from "@/ui/course-tabs-nav";
+import { highlightCode } from "@/ui/highlight-code";
 import {
 	highlightCodeBlocks,
 	highlightRunnerBlocks,
 	renderMarkdownBody,
-} from "@/utils/markdown";
+} from "@/ui/markdown";
+import { urls, withAnchor } from "@/urls";
 
 export const prerender = false;
 

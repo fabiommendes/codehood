@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { ExamPhase } from "@/services/exam-state";
-import { examBadge, formatDuration } from "@/utils/exam-display";
+import { examBadge, formatDuration } from "@/ui/exam-display";
 import { formatDateTime, toDuration } from "@/utils/schedule-time";
 
 test("a missed attempt is labelled Missed", () => {

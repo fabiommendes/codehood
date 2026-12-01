@@ -6,11 +6,11 @@ import PageKicker from "@/components/PageKicker.astro";
 import OpenRollCallDialog from "@/components/roll-call/OpenRollCallDialog";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadInstructorHome } from "@/loaders/load-instructor-home";
+import { loadStudentHome } from "@/loaders/load-student-home";
 import { formatScore } from "@/services/exam-result";
+import { formatRelative, formatTimeLeft } from "@/ui/relative-time";
 import { urls } from "@/urls";
-import { loadInstructorHome } from "@/utils/load-instructor-home";
-import { loadStudentHome } from "@/utils/load-student-home";
-import { formatRelative, formatTimeLeft } from "@/utils/relative-time";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

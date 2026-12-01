@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CODE_THEME_CSS, CODE_THEMES } from "@/utils/code-themes";
+import { CODE_THEME_CSS, CODE_THEMES } from "@/ui/code-themes";
 
 /// The `--code-*` properties of one rule of `CODE_THEME_CSS`.
 function variables(selector: string): Record<string, string> {

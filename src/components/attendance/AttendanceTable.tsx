@@ -3,7 +3,7 @@ import { Show } from "solid-js";
 import Table, { type ColumnConfig } from "@/components/ui/Table";
 import type { CourseAttendance } from "@/db/services/roll-call.service";
 import { m } from "@/i18n";
-import { formatAttendancePercent } from "@/utils/course-grades";
+import { formatAttendancePercent } from "@/services/attendance-table";
 import { formatDayMonth } from "@/utils/schedule-time";
 
 interface Props {

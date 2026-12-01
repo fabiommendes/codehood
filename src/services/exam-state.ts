@@ -87,6 +87,13 @@ export const examPhaseLabels: Record<ExamPhase, string> = {
 	archived: m.exams_phase_archived(),
 };
 
+/** Human labels for an exam's type. */
+export const examTypeLabels: Record<Exam["type"], string> = {
+	PRACTICE: m.exams_type_practice(),
+	QUIZ: m.exams_type_quiz(),
+	EXAM: m.exams_type_exam(),
+};
+
 /// What one student may do with one exam right now.
 export type AttemptState =
 	| { kind: "not-open"; opensAt: Date | null }

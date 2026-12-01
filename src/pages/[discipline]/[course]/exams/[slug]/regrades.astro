@@ -8,14 +8,14 @@ import RegradeResolve from "@/components/grading/RegradeResolve";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
-import { publicForm } from "@/mdq";
-import { formatScore } from "@/services/exam-result";
-import { breadcrumbs } from "@/utils/breadcrumbs";
 import {
 	gradingExamNav,
 	loadGrading,
 	loadStudents,
-} from "@/utils/load-grading";
+} from "@/loaders/load-grading";
+import { publicForm } from "@/mdq";
+import { formatScore } from "@/services/exam-result";
+import { breadcrumbs } from "@/ui/breadcrumbs";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

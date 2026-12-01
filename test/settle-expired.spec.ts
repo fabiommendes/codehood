@@ -10,9 +10,9 @@ import { prisma } from "@/db/client";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
+import { loadExamStaffData } from "@/loaders/load-exam-staff";
 import { capitalChoice } from "@/mdq/fixtures";
 import { examResult } from "@/services/exam-result";
-import { loadExamStaffData } from "@/utils/load-exam-staff";
 import { tag } from "./answer-edit-service-support";
 
 const MINUTE = 60_000;

@@ -5,7 +5,7 @@ import { persistedCalendarEventFactory } from "@/fixtures/calendar-event.factory
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedUserFactory } from "@/fixtures/user.factory";
-import { loadCalendarFeed } from "@/utils/load-calendar-feed";
+import { loadCalendarFeed } from "@/loaders/load-calendar-feed";
 import { addDays, SERVER_TZ, todayIn } from "@/utils/schedule-time";
 import { resetDatabase } from "./stories/helpers";
 

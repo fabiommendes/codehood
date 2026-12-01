@@ -13,7 +13,7 @@ creator: claude
 O grant de uma prova `PRACTICE` só enxerga a tentativa aberta dentro de
 `PRACTICE_SESSION_WINDOW_MS` (12 h; `pickAttempt` em
 `src/db/services/exam-questions.ts`). A página
-(`src/utils/load-student-exam.ts`) lê a tentativa mais recente de qualquer
+(`src/loaders/load-student-exam.ts`) lê a tentativa mais recente de qualquer
 idade e calcula o estado por ela. Essa tentativa segue `in-progress`, porque
 lista não tem prazo.
 

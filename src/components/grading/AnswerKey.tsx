@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import QuestionPreview from "@/components/question/QuestionPreview";
 import type { QuestionDocument } from "@/mdq";
-import type { CodeBlocksHtml } from "@/utils/code-blocks";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
 
 export interface AnswerKeyProps {
 	/// The full authored question, answer key included.

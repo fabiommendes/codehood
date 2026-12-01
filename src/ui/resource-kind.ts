@@ -1,5 +1,5 @@
 import { m } from "@/i18n";
-import { extensionForMime } from "./mime";
+import { extensionForMime } from "@/utils/mime";
 
 /// The part of a resource's data that says what kind of thing it is.
 type ResourceKindData =

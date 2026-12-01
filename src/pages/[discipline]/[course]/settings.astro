@@ -7,10 +7,10 @@ import Link from "@/components/Link.astro";
 import { PUBLIC_URL } from "@/core/constants";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { homeNav } from "@/ui/course-tabs-nav";
 import { urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { homeNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
 import { formatIsoDate } from "@/utils/schedule-time";
 
 export const prerender = false;

@@ -11,7 +11,7 @@ creator: claude
 # Página do trabalho dispara um processo git por push, fora do teto e do timeout
 
 A página do aluno (`src/pages/[discipline]/[course]/assignments/[slug].astro`)
-chama `pushViews` (`src/utils/assignment-view.ts`), que dispara um
+chama `pushViews` (`src/ui/assignment-view.ts`), que dispara um
 `git log --no-walk` por push em `Promise.all`, via `runGit` (`commitSubjects`
 em `src/services/git/bare.ts`). `runGit` não passa pelo teto de 4 operações
 nem pelo tempo máximo de 60 s que o ADR 0021 promete para cada chamada do

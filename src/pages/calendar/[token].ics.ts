@@ -4,8 +4,8 @@
 import type { APIRoute } from "astro";
 import { db } from "@/db";
 import { locale, m } from "@/i18n";
+import { loadCalendarFeed } from "@/loaders/load-calendar-feed";
 import { renderCalendar } from "@/services/calendar-feed";
-import { loadCalendarFeed } from "@/utils/load-calendar-feed";
 
 export const prerender = false;
 

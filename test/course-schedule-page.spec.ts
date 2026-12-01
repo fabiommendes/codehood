@@ -4,8 +4,8 @@ import { persistedCalendarEventFactory } from "@/fixtures/calendar-event.factory
 import { persistedCourseFactory } from "@/fixtures/course.factory";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { persistedTimeSlotFactory } from "@/fixtures/time-slot.factory";
+import { fileDownloadName } from "@/ui/resource-url";
 import { courseHref } from "@/urls";
-import { fileDownloadName } from "@/utils/resource-url";
 import { addDays, todayIn } from "@/utils/schedule-time";
 import { expect, test } from "./fixtures";
 import {

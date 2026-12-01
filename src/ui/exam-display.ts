@@ -2,7 +2,6 @@
 // (src/pages/[discipline]/[course]/exams/*).
 
 import type { Duration } from "@/core/schemas/base";
-import type { Exam } from "@/db";
 import { m } from "@/i18n";
 import {
 	type AttemptState,
@@ -10,14 +9,6 @@ import {
 	examPhaseLabels,
 } from "@/services/exam-state";
 import { durationToMinutes, formatDateTime } from "@/utils/schedule-time";
-
-type ExamType = Exam["type"];
-
-export const examTypeLabels: Record<ExamType, string> = {
-	PRACTICE: m.exams_type_practice(),
-	QUIZ: m.exams_type_quiz(),
-	EXAM: m.exams_type_exam(),
-};
 
 /// Minutes in a day, from which a duration reads as the moment it ends.
 const DAY_MINUTES = 24 * 60;

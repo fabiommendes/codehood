@@ -104,6 +104,8 @@
 		{
 			"includes": [
 				"src/utils/**",
+				"src/loaders/**",
+				"src/ui/**",
 				"src/pages/**",
 				"src/actions/**",
 				"src/api/**"

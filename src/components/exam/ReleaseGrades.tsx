@@ -3,7 +3,7 @@ import { createSignal, type JSX, Show } from "solid-js";
 import FormAlert from "@/components/form/FormAlert";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
-import { formatRelative } from "@/utils/relative-time";
+import { formatRelative } from "@/ui/relative-time";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export interface ReleaseGradesProps {

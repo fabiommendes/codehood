@@ -10,7 +10,7 @@ import type { editionForm } from "@/core/schemas/edition";
 import type { FormState } from "@/forms/form-state";
 import { m, SLOT, splitAtSlot } from "@/i18n";
 import type { IsoDate } from "@/typing/iso-date";
-import { actionHref } from "@/utils/list-page";
+import { actionHref } from "@/ui/list-page";
 import { formatIsoDate } from "@/utils/schedule-time";
 
 /**

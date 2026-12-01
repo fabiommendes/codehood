@@ -48,7 +48,7 @@ Página nova que não responde às duas está errada.
 
 ## Card da prova do instrutor
 
-`examNav` (`src/utils/exam-nav.ts`) devolve a mesma lista em todas as páginas
+`examNav` (`src/ui/exam-nav.ts`) devolve a mesma lista em todas as páginas
 da prova; `markCourseNav` marca onde o leitor está. Ordem: Visão geral,
 Prévia, Exceções, Correção (pendentes), Revisões (abertas), Sanções (ativas),
 Resultados (Por questão, Por aluno). Prova `PRACTICE` mostra só Visão geral e
@@ -59,7 +59,7 @@ tabela menor primeiro evita rolar a maior.
 
 ## Consequências
 
-- `src/utils/course-tabs-nav.ts` e `src/utils/exam-nav.ts` são o único lugar
+- `src/ui/course-tabs-nav.ts` e `src/ui/exam-nav.ts` são o único lugar
   que define as entradas; páginas passam o mesmo valor e não montam links à mão.
 - A frequência do aluno é uma seção da home (`index#attendance`), não página
   própria.

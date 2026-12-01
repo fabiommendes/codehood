@@ -43,7 +43,7 @@ A suspeita inicial era a refatoração da autorização de questões (commits de
 - O grant só pesa em leituras. Por leitura do código, o polling
   `gradingJob.forStudentQuestions` foi de 3 para cerca de 9 queries, e a
   página da prova emite um grant por questão de código
-  (`src/utils/load-attempt-view.ts`). Nenhum dos dois foi medido.
+  (`src/loaders/load-attempt-view.ts`). Nenhum dos dois foi medido.
   O mesmo vale para `db.examQuestion.forAttempt` (um `grantedDocument` por
   questão `code`) e `reviews` (um por resposta revisada): um leitor em lote
   (`unsafePinnedDocuments` já existe) cumpriria o critério de uma consulta a

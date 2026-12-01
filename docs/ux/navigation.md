@@ -78,7 +78,7 @@ Grades      /<course>/grades
 The instructor's tabs are appended, never interleaved, so the first four tabs
 sit in the same positions for students and instructors. A tab the viewer cannot
 open is not shown (P1). The list is computed by `courseTabs()` in
-`src/utils/course-tabs.ts`.
+`src/ui/course-tabs.ts`.
 
 
 
@@ -143,7 +143,7 @@ The breadcrumb stays in the DOM and in the accessibility tree while hidden, so
 showing it shifts nothing. It is quiet text (P2) and truncates its middle crumbs
 before the user menu gives up any room (P7). Phones do not show it, and keep the
 `← <List>` back-links. The trail is computed by `breadcrumbs()` in
-`src/utils/breadcrumbs.ts`.
+`src/ui/breadcrumbs.ts`.
 
 
 ## Open problems

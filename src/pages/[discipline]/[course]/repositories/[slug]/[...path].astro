@@ -16,22 +16,22 @@ import {
 } from "@/db";
 import { escapeHtml, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
 import { splitByEvent } from "@/services/event-resources";
-import { urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { resourcesNav } from "@/utils/course-tabs-nav";
-import { highlightCode } from "@/utils/highlight-code";
-import { loadCourse } from "@/utils/load-course";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { resourcesNav } from "@/ui/course-tabs-nav";
+import { highlightCode } from "@/ui/highlight-code";
 import {
 	highlightCodeBlocks,
 	renderMarkdown,
 	renderMarkdownBody,
-} from "@/utils/markdown";
+} from "@/ui/markdown";
 import {
 	type FileView,
 	fileView,
 	MAX_RENDERED_BYTES,
-} from "@/utils/repository-view";
+} from "@/ui/repository-view";
+import { urls } from "@/urls";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

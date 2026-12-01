@@ -39,14 +39,16 @@ Here are some files and folders agents might be interested in:
 | `src/forms/`               | Form logic derived from zod schemas: field specs, FormData coercion, error map.       |
 | `src/generated/`           | Generated code from scripts (do not edit).                                            |
 | `src/layouts/`             | Astro layouts.                                                                        |
+| `src/loaders/`             | Page data loaders: read the database for one page or endpoint and shape the result.   |
 | `src/mdq/`                 | Question data models and scoring logic.                                               |
 | `src/middleware/`          | Middleware for Astro and the REST API.                                                |
 | `src/pages/`               | Astro pages.                                                                          |
 | `src/rpc/`                 | RPC endpoint registry and method handlers.                                            |
 | `src/services/`            | Domain logic that never queries the database: grading, email. Data access: `src/db/`. |
 | `src/typing/`              | Type utilities and branded types.                                                     |
+| `src/ui/`                  | Presentation for pages and components: labels, navigation, HTML renderers, views.     |
 | `src/urls/`                | URL parsing and course reference utilities.                                           |
-| `src/utils/`               | Utility functions.                                                                    |
+| `src/utils/`               | Generic helpers; at runtime they import only `core`, `i18n` and `typing`.             |
 | `cli/`                     | The Python CLI. See [CLI](#cli).                                                      |
 | `i18n/`                    | Paraglide catalogue: `project.inlang/` settings and `messages/<locale>/*.json`.       |
 | `tools/lint/`              | GritQL plugins that Biome runs (`biome.json`).                                        |
@@ -55,7 +57,8 @@ Here are some files and folders agents might be interested in:
 
 Code that does not read or write the database stays out of `src/db/`, even when
 it works on entities: domain rules (grading, exam results) go to
-`src/services/`, generic helpers to `src/utils/`.
+`src/services/`, generic helpers to `src/utils/`, page loaders to `src/loaders/`
+and presentation to `src/ui/`.
 
 [^readme]: Currently it exists at `src/api/`, `src/urls/`, `src/commands/`, `test/stories/`.
 

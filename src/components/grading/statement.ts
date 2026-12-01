@@ -2,7 +2,7 @@
  * The statement of a question as the student read it, as HTML.
  */
 import { publicForm, type QuestionDocument } from "@/mdq";
-import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
+import { highlightCodeBlocks, renderMarkdown } from "@/ui/markdown";
 
 /** Renders the stem and epilogue of a question, without its answer key, with its code blocks highlighted. */
 export function statementHtml(question: QuestionDocument): Promise<string> {

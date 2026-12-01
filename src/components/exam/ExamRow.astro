@@ -1,22 +1,19 @@
 ---
-// A single exam as a `ListRow` card: title, a detail line (type, duration,
-// schedule), and a trailing status badge. Shared by the student exam list and
-// the course home page's exam preview.
 import ListRow from "@/components/ListRow.astro";
 import type { Exam } from "@/db";
 import { m } from "@/i18n";
+// A single exam as a `ListRow` card: title, a detail line (type, duration,
+// schedule), and a trailing status badge. Shared by the student exam list and
+// the course home page's exam preview.
 import {
 	type AttemptState,
 	type ExceptionTiming,
 	examPhase,
+	examTypeLabels,
 	viewerTiming,
 } from "@/services/exam-state";
+import { examBadge, formatDuration } from "@/ui/exam-display";
 import type { CourseUrls } from "@/urls";
-import {
-	examBadge,
-	examTypeLabels,
-	formatDuration,
-} from "@/utils/exam-display";
 import { formatDateTime } from "@/utils/schedule-time";
 
 interface Props {

@@ -17,8 +17,8 @@ import {
 	type GradedStudent,
 } from "@/services/grading";
 import { type QuestionStats, questionStats } from "@/services/question-stats";
+import type { CourseTab } from "@/ui/course-tabs";
 import { type CourseRef, type CourseUrls, type Href, urls } from "@/urls";
-import type { CourseTab } from "./course-tabs";
 import { loadCourse } from "./load-course";
 import { loadCourseExceptions } from "./load-exam-exceptions";
 import { loadStudents } from "./load-grading";

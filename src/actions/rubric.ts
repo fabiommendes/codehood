@@ -9,10 +9,10 @@ import {
 } from "@/core/schemas/answer";
 import { db } from "@/db";
 import { type PrismaTx, prisma } from "@/db/client";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
 import { examSchedule, released } from "@/services/exam-state";
+import { toGraderItem } from "@/ui/grader-state";
 import { parseCourseParams } from "@/urls";
-import { toGraderItem } from "@/utils/grader-state";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
 import { withServiceErrors } from "./helpers";
 
 /// Thrown inside a transaction to undo it after the scores it moved were counted.

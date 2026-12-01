@@ -37,9 +37,9 @@ objeto para poder crescer sem quebrar o formato.
   sentidos. `findMany` continua devolvendo array para usos internos. A REST só
   embrulha (`findManyHandler`).
 - **Links das páginas** com `pageLinks` e `cursorParams`
-  (`src/utils/page-links.ts`), que preservam os outros parâmetros da URL e
+  (`src/ui/page-links.ts`), que preservam os outros parâmetros da URL e
   entregam `prevHref`/`nextHref` a `PaginatedTable` ou `CursorPagination`.
-- **A página lê com `readPage`** (`src/utils/list-page.ts`): 50 linhas, ou
+- **A página lê com `readPage`** (`src/ui/list-page.ts`): 50 linhas, ou
   `?limit=` (1 a 500). Cursor ilegível ou que leva a página vazia mostra a
   primeira, porque a página vazia não tem link de saída. Os links partem de
   `listUrl(Astro.url)`, que tira o `_action` de um POST.

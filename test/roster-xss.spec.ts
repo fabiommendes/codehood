@@ -1,8 +1,8 @@
 import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
+import { jsonScriptPayload } from "@/ui/json-script";
 import { courseHref } from "@/urls";
-import { jsonScriptPayload } from "@/utils/json-script";
 import { expect, test } from "./fixtures";
 import { logInAs, resetDatabase, seedUser } from "./stories/helpers";
 

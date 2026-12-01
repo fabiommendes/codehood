@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { parseQuestion, resolveTests } from "mdq";
 import { summarizeReport } from "@/components/exam/code-pretest";
 import type { ReportCase } from "@/components/runner/run-tests";
-import { pretestSources } from "@/utils/pretest-sources";
+import { pretestSources } from "@/services/pretest-sources";
 
 const DOCUMENT = `---
 id: sum

@@ -15,7 +15,7 @@ curso. Numa disciplina de 15 semanas ou mais, a lista fica longa: o card mostra
 "Past weeks" e mais uma entrada por semana até o fim, e a página empilha
 semanas distantes ao lado da semana atual. A mesma lista agora aparece também
 na chamada (`roll-call/[week]/[timeSlot]`) e nos recursos de evento, porque a
-sidebar é estável dentro da aba (`src/utils/load-schedule-nav.ts`).
+sidebar é estável dentro da aba (`src/loaders/load-schedule-nav.ts`).
 
 O usuário validou o card da aba Agenda assim mesmo, mas achou a página confusa
 para um curso longo.
@@ -36,4 +36,4 @@ para um curso longo.
 ## Relacionadas
 
 - `dev/adr/0019-navegacao-do-curso-pelo-card-da-sidebar.md`; o card em
-  `src/components/nav/CourseCard.astro` e `src/utils/course-nav.ts`
+  `src/components/nav/CourseCard.astro` e `src/ui/course-nav.ts`

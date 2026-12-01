@@ -5,9 +5,9 @@ import type { Page, PageParams } from "@/core/schemas/page";
 import { db, isEditionOpen } from "@/db";
 import { persistedDisciplineFactory } from "@/fixtures/discipline.factory";
 import { persistedEditionFactory } from "@/fixtures/edition.factory";
+import { actionHref, listUrl, pageLimit, readPage } from "@/ui/list-page";
+import { cursorParams, pageLinks } from "@/ui/page-links";
 import { cutPage, decodeCursor, encodeCursor, seekOf } from "@/utils/cursor";
-import { actionHref, listUrl, pageLimit, readPage } from "@/utils/list-page";
-import { cursorParams, pageLinks } from "@/utils/page-links";
 
 const opts = { actor: SYSTEM } as const;
 

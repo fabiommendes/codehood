@@ -11,12 +11,12 @@ import Alert from "@/components/ui/Alert";
 import { db, isMeeting } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadSchedule } from "@/loaders/load-schedule-nav";
 import { splitByEvent } from "@/services/event-resources";
 import { pendingCheckIns } from "@/services/roll-call-window";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { scheduleNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
-import { loadSchedule } from "@/utils/load-schedule-nav";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { scheduleNav } from "@/ui/course-tabs-nav";
 import {
 	durationToMinutes,
 	formatClock,

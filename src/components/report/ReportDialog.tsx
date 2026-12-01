@@ -16,7 +16,7 @@ import {
 } from "@/core/schemas/report";
 import { fieldErrors } from "@/forms/field-errors";
 import { m } from "@/i18n";
-import { REPORT_KIND_LABELS } from "@/utils/report-row";
+import { REPORT_KIND_LABELS } from "@/ui/report-row";
 
 /// What an opener (an element with `data-report-open`) may ask for through its `data-report-kind` and `data-report-url`.
 interface OpenReportDetail {

@@ -11,13 +11,9 @@ import ReportDialog from "@/components/report/ReportDialog";
 import ThemeToggle from "@/components/ThemeToggle.astro";
 import { db } from "@/db";
 import { m } from "@/i18n";
+import { breadcrumbs, COURSE_TAB_LABELS, type Crumb } from "@/ui/breadcrumbs";
+import { type CourseNav, markCourseNav } from "@/ui/course-nav";
 import { anchor, parseCourseSegment, urls } from "@/urls";
-import {
-	breadcrumbs,
-	COURSE_TAB_LABELS,
-	type Crumb,
-} from "@/utils/breadcrumbs";
-import { type CourseNav, markCourseNav } from "@/utils/course-nav";
 import Layout from "./Layout.astro";
 
 interface Props {

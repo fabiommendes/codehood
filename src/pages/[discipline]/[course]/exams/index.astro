@@ -8,6 +8,8 @@ import { db, groupExamsForStudent } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
 import {
 	adjustmentsByResponse,
 	examResult,
@@ -20,10 +22,8 @@ import {
 	examSchedule,
 	released,
 } from "@/services/exam-state";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { examsNav } from "@/utils/course-tabs-nav";
-import { loadCourse } from "@/utils/load-course";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { examsNav } from "@/ui/course-tabs-nav";
 
 export const prerender = false;
 

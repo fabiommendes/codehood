@@ -109,7 +109,7 @@ Campos:
   continuam.
 - `grammar`: `{ shiki: "<nome embutido>" }` ou `{ module: "<especificador>" }`
   para uma gramática TextMate própria. Serve ao editor e à vista só leitura do
-  servidor (`src/utils/highlight-code.ts`).
+  servidor (`src/ui/highlight-code.ts`).
 - `runtimes`: lista de `RuntimePackage`, com o mesmo formato de hoje. O build
   copia os arquivos para `/runner/rt/<pkg>@<versão>/` e confere a versão
   instalada.

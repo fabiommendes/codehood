@@ -5,9 +5,9 @@ import Link from "@/components/Link.astro";
 // opens its page.
 import type { Resource } from "@/db";
 import { m } from "@/i18n";
+import { RESOURCE_ICONS } from "@/ui/resource-icons";
+import { fileDownloadName, resourceHref } from "@/ui/resource-url";
 import type { CourseUrls } from "@/urls";
-import { RESOURCE_ICONS } from "@/utils/resource-icons";
-import { fileDownloadName, resourceHref } from "@/utils/resource-url";
 
 interface Props {
 	resources: Resource[];

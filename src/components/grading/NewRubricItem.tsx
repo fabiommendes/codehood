@@ -4,7 +4,7 @@ import FormAlert from "@/components/form/FormAlert";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
 import { isNumberInRange } from "@/services/rubric";
-import type { GraderItem } from "@/utils/grader-state";
+import type { GraderItem } from "@/ui/grader-state";
 import type { GradingTarget } from "./grading-target";
 
 export interface NewRubricItemProps {

@@ -24,7 +24,7 @@ import {
 import { m } from "@/i18n";
 import { languageLabel } from "@/runner/languages";
 import { blankAnswerOf } from "@/services/answer-edits/blank";
-import type { PretestSource } from "@/utils/pretest-sources";
+import type { PretestSource } from "@/services/pretest-sources";
 import { AnsiText } from "../runner/AnsiText";
 import EditorWindow from "../runner/EditorWindow";
 import { createEditor, type RunnerEditor } from "../runner/editor";

@@ -40,7 +40,7 @@ resto: tudo abaixo cresce com o tamanho de um curso, não com o do banco
 
 Não são tabelas: carregam tudo para usar uma parte.
 
-- Correção, notas e revisões (`src/utils/load-grading.ts`, `grades.astro`,
+- Correção, notas e revisões (`src/loaders/load-grading.ts`, `grades.astro`,
   `exams/[slug].astro`, `regrades.astro`) montam tudo em memória a partir de
   todas as tentativas e feedbacks da prova ou do curso.
 - `exams/[slug]/attempts/[username].astro` passa por `loadGrading` e carrega

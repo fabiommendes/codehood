@@ -9,12 +9,12 @@ import {
 } from "@/core/schemas/report";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
-import { reportAttachmentUrl } from "@/urls";
 import {
 	REPORT_KIND_LABELS,
 	REPORT_STATUS_LABELS,
 	type ReportRow,
-} from "@/utils/report-row";
+} from "@/ui/report-row";
+import { reportAttachmentUrl } from "@/urls";
 
 export interface ReportQueueProps {
 	reports: ReportRow[];

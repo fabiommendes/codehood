@@ -13,7 +13,7 @@
  */
 
 import { m } from "@/i18n";
-import { terminalTheme } from "@/utils/code-themes";
+import { terminalTheme } from "@/ui/code-themes";
 
 /** What the widget needs from a terminal. */
 export interface RunnerTerminal {

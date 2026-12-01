@@ -7,9 +7,9 @@ import { CursorPagination } from "@/components/ui/Pagination";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { listUrl, readPage } from "@/ui/list-page";
+import { pageLinks } from "@/ui/page-links";
 import { urls } from "@/urls";
-import { listUrl, readPage } from "@/utils/list-page";
-import { pageLinks } from "@/utils/page-links";
 
 export const prerender = false;
 

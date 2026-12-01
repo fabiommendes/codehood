@@ -16,15 +16,15 @@ import {
 	reducesGrade,
 } from "@/services/exam-result";
 import type { AttemptState, ExamSchedule } from "@/services/exam-state";
+import type { PretestSource } from "@/services/pretest-sources";
 import { regradeBlocker } from "@/services/regrade";
 import type { ReviewResult } from "@/services/review";
-import type { CodeBlocksHtml } from "./code-blocks";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
 import {
 	answerSnippets,
 	highlightQuestionCodeBlocks,
-} from "./highlight-code-blocks";
-import { highlightExamples } from "./highlight-examples";
-import type { PretestSource } from "./pretest-sources";
+} from "@/ui/highlight-code-blocks";
+import { highlightExamples } from "@/ui/highlight-examples";
 
 /// What `ExamAttempt` takes from the server besides the state: the questions as the attempt shows them, the saved answers and, once it may be seen, the review.
 export interface AttemptView {

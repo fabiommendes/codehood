@@ -1,5 +1,5 @@
 import { topLevelGroup } from "@/services/rubric";
-import type { GraderItem } from "@/utils/grader-state";
+import type { GraderItem } from "@/ui/grader-state";
 
 /// An item the grader may choose in the panel.
 export interface PanelLeaf {

@@ -2,8 +2,8 @@ import { CodeBlock } from "mdq/solid";
 import { For, type JSX, Show } from "solid-js";
 import Link from "@/components/Link";
 import { m } from "@/i18n";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
 import type { LinkTarget } from "@/urls";
-import type { CodeBlocksHtml } from "@/utils/code-blocks";
 import { CodeBlocks } from "./CodeBlocks";
 
 /// An attachment as a page receives it: a fenced block carries its `text`, a link only its name.

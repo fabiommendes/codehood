@@ -12,12 +12,12 @@ import {
 import { codeQuestionMeta } from "@/core/schemas/question";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { defineService, op } from "@/db/define-service";
+import { pretestSources } from "@/services/pretest-sources";
 import {
 	type ReviewResult,
 	reviewResult,
 	type StoredGrade,
 } from "@/services/review";
-import { pretestSources } from "@/utils/pretest-sources";
 import type { PrismaTx } from "../client";
 import {
 	grantedDocument,

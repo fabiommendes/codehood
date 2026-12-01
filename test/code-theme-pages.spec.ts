@@ -8,7 +8,7 @@ import { logInAs, resetDatabase } from "./stories/helpers";
 
 test.beforeEach(resetDatabase);
 
-/// The background of the code themes (`src/utils/code-themes.ts`), as computed.
+/// The background of the code themes (`src/ui/code-themes.ts`), as computed.
 const BACKGROUND = {
 	light: "rgb(247, 243, 234)",
 	dark: "rgb(8, 21, 16)",

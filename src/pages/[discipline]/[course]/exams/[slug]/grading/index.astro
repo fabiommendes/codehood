@@ -7,12 +7,12 @@ import Link from "@/components/Link.astro";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { gradingExamNav, loadGrading } from "@/loaders/load-grading";
 import { gradingQueue } from "@/services/grading";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { wantsNames } from "@/ui/grading-urls";
+import { questionKindLabel } from "@/ui/question-display";
 import { examAutosavesUrl } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { wantsNames } from "@/utils/grading-urls";
-import { gradingExamNav, loadGrading } from "@/utils/load-grading";
-import { questionKindLabel } from "@/utils/question-display";
 
 export const prerender = false;
 

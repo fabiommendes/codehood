@@ -5,7 +5,7 @@ import {
 	type CalendarFeedOptions,
 	renderCalendar,
 } from "@/services/calendar-feed";
-import { examTypeLabels } from "@/utils/exam-display";
+import { examTypeLabels } from "@/services/exam-state";
 
 // renderCalendar: how calendar entries read in a calendar app. Pure, no database.
 

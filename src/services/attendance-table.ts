@@ -70,3 +70,18 @@ export function attendancePercent(
 	if (total === 0) return null;
 	return Math.round((present / total) * 10000) / 100;
 }
+
+/**
+ * Writes an attendance percentage as a whole number with a `%` sign, or `-` when there are no roll calls.
+ *
+ * @example
+ * formatAttendancePercent(2, 3); // "67%"
+ * formatAttendancePercent(0, 0); // "-"
+ */
+export function formatAttendancePercent(
+	present: number,
+	total: number,
+): string {
+	const percent = attendancePercent(present, total);
+	return percent === null ? "-" : `${Math.round(percent)}%`;
+}

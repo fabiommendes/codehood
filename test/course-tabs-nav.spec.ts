@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { urls } from "@/urls";
 import {
 	examsNav,
 	homeNav,
@@ -8,7 +7,8 @@ import {
 	scheduleWeekId,
 	studentHomeNav,
 	studentsNav,
-} from "@/utils/course-tabs-nav";
+} from "@/ui/course-tabs-nav";
+import { urls } from "@/urls";
 
 const href = "/cs101/ada_2026-2";
 const course = urls.course({

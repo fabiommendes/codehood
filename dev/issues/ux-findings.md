@@ -55,7 +55,7 @@ Encontrados percorrendo todas as páginas como aluno, professor e admin, em
 ### A aba Students fica em `/roster`
 
 - Obtido: a aba `students` aponta para `${href}/roster`
-  (`src/utils/course-tabs.ts:74-78`). Fere P4.
+  (`src/ui/course-tabs.ts:74-78`). Fere P4.
 - Esperado: decidir se a URL muda. Renomear quebra links já compartilhados,
   então exigiria redirecionar `/roster`.
 

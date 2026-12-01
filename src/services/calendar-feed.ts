@@ -7,9 +7,8 @@
 
 import type { Course } from "@/db";
 import type { CalendarEntry } from "@/services/calendar-entries";
-import { hiddenFromStudents } from "@/services/exam-state";
+import { examTypeLabels, hiddenFromStudents } from "@/services/exam-state";
 import { urls, withAnchor } from "@/urls";
-import { examTypeLabels } from "@/utils/exam-display";
 import { type IcalEvent, renderIcal } from "@/utils/ical";
 
 type CourseId = Course["id"];

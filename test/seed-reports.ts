@@ -10,10 +10,10 @@
 import type { UserActor } from "@/auth/actor";
 import { prisma } from "@/db/client";
 import { loadResultPolicy } from "@/db/result-policy";
+import { loadExamGrading } from "@/loaders/load-grading";
+import { loadInstructorHome } from "@/loaders/load-instructor-home";
+import { loadStudentHome } from "@/loaders/load-student-home";
 import { questionStats } from "@/services/question-stats";
-import { loadExamGrading } from "@/utils/load-grading";
-import { loadInstructorHome } from "@/utils/load-instructor-home";
-import { loadStudentHome } from "@/utils/load-student-home";
 
 async function actorOf(username: string): Promise<UserActor> {
 	const user = await prisma.user.findUniqueOrThrow({ where: { username } });

@@ -11,6 +11,14 @@ import AttachmentList from "@/components/question/AttachmentList";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
+import { loadExamQuestions } from "@/loaders/load-exam-questions";
+import {
+	type ExamStaffData,
+	loadExamStaffData,
+} from "@/loaders/load-exam-staff";
+import { examMeta, loadStudentExam } from "@/loaders/load-student-exam";
 import { effectiveAnswerHistory } from "@/services/answer-history";
 import { effectiveCodeRun } from "@/services/code-run";
 import {
@@ -22,18 +30,13 @@ import {
 	windowEnd,
 } from "@/services/exam-state";
 import type { QuestionStats } from "@/services/question-stats";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { examBadge } from "@/ui/exam-display";
+import { examNav } from "@/ui/exam-nav";
+import { highlightQuestionCodeBlocks } from "@/ui/highlight-code-blocks";
+import { highlightCodeBlocks, renderMarkdown } from "@/ui/markdown";
+import { automationLabel, questionTypeLabels } from "@/ui/question-display";
 import { examAttachmentUrl, urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { examBadge } from "@/utils/exam-display";
-import { examNav } from "@/utils/exam-nav";
-import { highlightQuestionCodeBlocks } from "@/utils/highlight-code-blocks";
-import { loadCourse } from "@/utils/load-course";
-import { loadCourseExceptions } from "@/utils/load-exam-exceptions";
-import { loadExamQuestions } from "@/utils/load-exam-questions";
-import { type ExamStaffData, loadExamStaffData } from "@/utils/load-exam-staff";
-import { examMeta, loadStudentExam } from "@/utils/load-student-exam";
-import { highlightCodeBlocks, renderMarkdown } from "@/utils/markdown";
-import { automationLabel, questionTypeLabels } from "@/utils/question-display";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

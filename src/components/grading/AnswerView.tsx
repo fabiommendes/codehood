@@ -4,8 +4,8 @@ import { CodeBlocks } from "@/components/question/CodeBlocks";
 import { AnyQuestionView, mdqMessages } from "@/components/question/mdq";
 import type { QuestionPublic } from "@/db";
 import type { ReviewResult } from "@/services/review";
+import type { CodeBlocksHtml } from "@/ui/code-blocks";
 import { examSubmissionFileUrl } from "@/urls";
-import type { CodeBlocksHtml } from "@/utils/code-blocks";
 
 export interface AnswerViewProps {
 	/// The public form of the question, as the student saw it.

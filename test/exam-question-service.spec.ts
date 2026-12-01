@@ -12,7 +12,7 @@ import { db } from "@/db";
 import { prisma } from "@/db/client";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { capitalChoice, essay, sumCode } from "@/mdq/fixtures";
-import { pretestSources } from "@/utils/pretest-sources";
+import { pretestSources } from "@/services/pretest-sources";
 import {
 	actorOf,
 	enroll,

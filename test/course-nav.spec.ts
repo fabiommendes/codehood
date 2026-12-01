@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { type CourseNav, markCourseNav } from "@/ui/course-nav";
 import { urls, withAnchor } from "@/urls";
-import { type CourseNav, markCourseNav } from "@/utils/course-nav";
 
 const exam = "/cs201/turing_2026-1/exams/test-02";
 /// The pages of the same exam, as the registry builds them.

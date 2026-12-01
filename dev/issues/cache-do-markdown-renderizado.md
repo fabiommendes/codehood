@@ -12,7 +12,7 @@ creator: claude
 
 ## Problema
 
-`src/utils/markdown.ts` renderiza e sanitiza o Markdown a cada requisição:
+`src/ui/markdown.ts` renderiza e sanitiza o Markdown a cada requisição:
 recurso, README e arquivos de repositório, descrição de prova, descrição de
 evento. O realce dos blocos de código (`highlightRunnerBlocks`, Shiki) roda
 junto. O texto muda pouco e é lido muitas vezes.

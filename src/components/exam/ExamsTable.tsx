@@ -25,13 +25,10 @@ import {
 	type ExamPhase,
 	examPhase,
 	examPhaseLabels,
-} from "@/services/exam-state";
-import { type CourseRef, urls } from "@/urls";
-import {
-	examPhaseBadgeClass,
 	examTypeLabels,
-	formatDuration,
-} from "@/utils/exam-display";
+} from "@/services/exam-state";
+import { examPhaseBadgeClass, formatDuration } from "@/ui/exam-display";
+import { type CourseRef, urls } from "@/urls";
 import { durationToMinutes, formatDateTime } from "@/utils/schedule-time";
 
 /// An exam row as this table renders it — `Exam` minus the raw database id

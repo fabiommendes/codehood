@@ -17,7 +17,7 @@ automática (`auto`) continuam com a nota calculada pelo gabarito antigo.
 `gradeObjectives` (`src/db/services/objective-grading.ts`) só corrige as
 submissões que ainda não têm correção. Ele roda na entrega
 (`response.service.ts`), no encerramento da prova (`exam.service.ts`) e em
-`settleExpired`, que `loadExamGrading` (`src/utils/load-grading.ts`) chama a cada
+`settleExpired`, que `loadExamGrading` (`src/loaders/load-grading.ts`) chama a cada
 carregamento das páginas de correção. Nenhum desses caminhos volta a corrigir
 uma submissão que já tem uma correção `auto`.
 

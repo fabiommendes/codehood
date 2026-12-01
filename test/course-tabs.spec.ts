@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import type { Actor } from "@/auth/actor";
 import { SYSTEM } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
+import { type CourseTab, courseTabs } from "@/ui/course-tabs";
 import { type CourseNaturalKey, courseHref } from "@/urls";
-import { type CourseTab, courseTabs } from "@/utils/course-tabs";
 
 const admin = { username: "admin", role: "ADMIN" as const };
 const owner = { username: "owner", role: "INSTRUCTOR" as const };

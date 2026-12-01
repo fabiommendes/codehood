@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
+import { loadCourseGrades } from "@/loaders/course-grades";
 import { idempotenceEssay } from "@/mdq/fixtures";
-import { loadCourseGrades } from "@/utils/course-grades";
 import {
 	actorOf,
 	enroll,

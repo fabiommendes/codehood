@@ -4,11 +4,11 @@ import QuestionsTable from "@/components/question/QuestionsTable";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { listUrl, readPage } from "@/utils/list-page";
-import { loadCourse } from "@/utils/load-course";
-import { pageLinks } from "@/utils/page-links";
-import { readQuestionListQuery } from "@/utils/question-list-query";
+import { loadCourse } from "@/loaders/load-course";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { listUrl, readPage } from "@/ui/list-page";
+import { pageLinks } from "@/ui/page-links";
+import { readQuestionListQuery } from "@/ui/question-list-query";
 
 export const prerender = false;
 

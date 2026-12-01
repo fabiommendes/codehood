@@ -7,11 +7,11 @@ import { slug } from "@/core/schemas/base";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { loadCourse } from "@/loaders/load-course";
+import { loadScheduleNav } from "@/loaders/load-schedule-nav";
 import { compareStudents } from "@/services/grading";
+import { breadcrumbs } from "@/ui/breadcrumbs";
 import { urls } from "@/urls";
-import { breadcrumbs } from "@/utils/breadcrumbs";
-import { loadCourse } from "@/utils/load-course";
-import { loadScheduleNav } from "@/utils/load-schedule-nav";
 import { formatDateTime } from "@/utils/schedule-time";
 
 export const prerender = false;

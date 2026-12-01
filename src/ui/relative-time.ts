@@ -1,7 +1,7 @@
 /// Relative dates for anything scheduled, so the reader never does date arithmetic.
 
 import { locale, m } from "@/i18n";
-import { formatDateTime } from "./schedule-time";
+import { formatDateTime } from "@/utils/schedule-time";
 
 const RELATIVE = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
