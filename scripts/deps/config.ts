@@ -60,6 +60,12 @@ export const CONFIG = {
 		{ prefix: "src/pages", depth: 3 },
 		{ prefix: "src/components", depth: 3 },
 		{ prefix: "src/core/schemas", depth: 3 },
+		// `src/db/index.ts` gathers every service into `db`: it sits above
+		// `src/db/services`, which sits above the rest of `src/db`. The seed
+		// uses the facade, so it sits above it too.
+		{ prefix: "src/db/index.ts", module: "src/db/index" },
+		{ prefix: "src/db/bootstrap.ts", module: "src/db/bootstrap" },
+		{ prefix: "src/db/bootstrap-assignments.ts", module: "src/db/bootstrap" },
 		{ prefix: "src/db/services", depth: 3 },
 		{ prefix: "src/services", depth: 3 },
 		{ prefix: "src/runner/plugins/*/test", module: "test/runner-plugins" },
@@ -73,6 +79,7 @@ export const CONFIG = {
 	/**
 	 * A module with fewer files than this is folded into the module of its
 	 * parent folder, so one-page folders do not become nodes of their own.
+	 * A module named by a `module` rule is never folded.
 	 */
 	foldSmallerThan: 3,
 

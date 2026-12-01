@@ -37,9 +37,9 @@ import type { FillUndefineds } from "@/typing";
 import { cutPage, decodeCursor, encodeCursor, seekOf } from "@/utils/cursor";
 import type { Prisma, PrismaClient, PrismaTx } from "../client";
 import { recomputeEventTimes } from "../event-times";
-import { courseStatistics } from "../instructor-statistics";
 import { courseRefWhere, invalidIfExists, valueOrNotFound } from "../utils";
 import { isEditionOpen } from "./edition.service";
+import { courseStatistics } from "./instructor-statistics";
 
 export type { CourseId } from "@/core/schemas/base";
 
@@ -421,7 +421,7 @@ const buildCourseService = defineService<CourseT>()(() => {
 	 * Counts `filter.courses`, in that order, or every course `actor` teaches,
 	 * newest first. Never reads an answer's payload, a grading pass's text or
 	 * notes, nor any document but the latest version of each question (see
-	 * `src/db/instructor-statistics.ts`). Action-only: no REST route.
+	 * `src/db/services/instructor-statistics.ts`). Action-only: no REST route.
 	 *
 	 * @throws {@link NotFound} When a course of `filter.courses` does not exist.
 	 * @throws {@link NotAllowed} When `actor` does not teach one of them

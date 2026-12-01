@@ -42,8 +42,8 @@ import {
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
 import type { Prisma, PrismaTx } from "../client";
-import { attemptOrEmpty } from "../empty-attempt";
 import { courseRefWhere, valueOrNotFound } from "../utils";
+import { attemptOrEmpty } from "./empty-attempt";
 import { examReleaseSelect, releasedToStudents } from "./feedback.service";
 
 //

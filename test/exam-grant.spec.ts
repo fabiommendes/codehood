@@ -11,7 +11,7 @@ import { ImproperBehavior, NotFound } from "@/core/error";
 import type { questionSchema } from "@/core/schemas/question";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
-import { attemptOrEmpty } from "@/db/empty-attempt";
+import { attemptOrEmpty } from "@/db/services/empty-attempt";
 import {
 	assertExamGrant,
 	type ExamGrant,

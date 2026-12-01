@@ -54,9 +54,12 @@ function foldSmall(assigned: Map<string, string>): void {
 	for (const module of assigned.values()) {
 		sizes.set(module, (sizes.get(module) ?? 0) + 1);
 	}
+	const named = new Set(
+		CONFIG.collapse.flatMap((rule) => (rule.module ? [rule.module] : [])),
+	);
 	const target = new Map<string, string>();
 	for (const [module, size] of sizes) {
-		if (size >= CONFIG.foldSmallerThan) continue;
+		if (size >= CONFIG.foldSmallerThan || named.has(module)) continue;
 		const parts = module.split("/");
 		for (let depth = parts.length - 1; depth > 0; depth--) {
 			const ancestor = parts.slice(0, depth).join("/");

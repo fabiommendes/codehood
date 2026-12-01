@@ -10,15 +10,15 @@ import {
 	isFinished,
 	viewerTiming,
 } from "@/services/exam-state";
-import type { PrismaTx } from "./client";
-import { realAttempt } from "./preview-filter";
+import type { PrismaTx } from "../client";
+import { realAttempt } from "../preview-filter";
+import { valueOrNotFound } from "../utils";
 import {
 	examTimingFromDb,
 	examTimingSelect,
 	freezeQuestionVersions,
 	loadExceptionTiming,
-} from "./services/exam-questions";
-import { valueOrNotFound } from "./utils";
+} from "./exam-questions";
 
 /**
  * The id of the student's graded attempt at the exam, creating an empty one when there is none.

@@ -21,8 +21,8 @@ import {
 	unweighted,
 } from "@/services/exam-result";
 import { hiddenExamStatuses } from "@/services/exam-state";
-import type { PrismaTx } from "./client";
-import { countQuestionsWithProblems } from "./services/question.service";
+import type { PrismaTx } from "../client";
+import { countQuestionsWithProblems } from "./question.service";
 
 /// One attempt as the home counts it.
 export interface AttemptStatistics {

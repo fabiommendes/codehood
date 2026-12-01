@@ -10,7 +10,7 @@ import type { ExamId } from "@/core/schemas/base";
 import { scoreValue } from "@/core/score";
 import { db } from "@/db";
 import { prisma } from "@/db/client";
-import { attemptOrEmpty } from "@/db/empty-attempt";
+import { attemptOrEmpty } from "@/db/services/empty-attempt";
 import { freezeQuestionVersions } from "@/db/services/exam-questions";
 import { persistedExamFactory } from "@/fixtures/exam.factory";
 import { multipleChoice } from "@/mdq/fixtures";

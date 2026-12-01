@@ -22,8 +22,8 @@ import {
 	REVERT_REF_PREFIX,
 } from "@/services/grading";
 import { JsonNull, type Prisma, type PrismaTx } from "../client";
-import { attemptOrEmpty } from "../empty-attempt";
 import { courseRefWhere, valueOrNotFound } from "../utils";
+import { attemptOrEmpty } from "./empty-attempt";
 import { markGraded } from "./feedback.service";
 import { scoreText } from "./grading-job.service";
 import { fromDb, type Submission } from "./submission.service";
