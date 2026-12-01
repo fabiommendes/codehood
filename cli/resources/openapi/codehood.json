@@ -9602,6 +9602,40 @@
           "success"
         ]
       },
+      "RevokeSessionsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ]
+      },
+      "RevokeCredentialsRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_\\-]{1,30}$",
+            "example": "ada",
+            "description": "The account to revoke from. Defaults to the caller; only an admin may name someone else."
+          }
+        }
+      },
+      "RevokeApiKeysResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "description": "How many keys were revoked."
+          }
+        },
+        "required": [
+          "revoked"
+        ]
+      },
       "LoginResponse": {
         "type": "object",
         "properties": {
@@ -46738,8 +46772,8 @@
     "/api/auth/logout": {
       "post": {
         "operationId": "logout",
-        "summary": "Logs out the current user.",
-        "description": "Logs out the current user by invalidating their sessions and revoking the API key the request used, if any.",
+        "summary": "Logs out the current client.",
+        "description": "Ends only the credential the request authenticated with: a Bearer key is revoked and no session is touched; a session cookie ends that session and no API key is touched. Other browsers and other keys stay signed in; see `revoke-sessions` and `revoke-api-keys` for those.",
         "tags": [
           "Authentication"
         ],
@@ -46757,9 +46791,73 @@
         }
       }
     },
+    "/api/auth/revoke-sessions": {
+      "post": {
+        "operationId": "revokeSessions",
+        "summary": "Ends every session of an account.",
+        "description": "Logs the account out of every browser. API keys are left alone. The account is the caller's own unless an admin names another.",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeCredentialsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeSessionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/revoke-api-keys": {
+      "post": {
+        "operationId": "revokeApiKeys",
+        "summary": "Revokes every API key of an account.",
+        "description": "Revokes all the API keys of the account, the one the request came with included. Sessions are left alone. The account is the caller's own unless an admin names another.",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeCredentialsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeApiKeysResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login",
+        "summary": "Exchanges a login and password for an API key.",
+        "description": "Issues a CLI API key named \"Login token\" and answers its raw token, to send as `Authorization: Bearer <token>`. No session cookie is set. In Swagger UI, paste the token into \"Authorize\"; a browser already signed in to the web app is authenticated by its session cookie and needs no token (sending both is refused). `POST /api/auth/logout` with the token revokes it.",
         "tags": [
           "Authentication"
         ],

@@ -2886,6 +2886,9 @@ def list_user(
 
 
 def login(*, body: LoginRequest, client: httpx.Client | None = None) -> LoginResponse:
+    """
+    Exchanges a login and password for an API key.
+    """
     client = client if client is not None else get_client()
     response = client.post(
         "/api/auth/login", json=body.model_dump(mode="json", by_alias=True)
@@ -2903,7 +2906,7 @@ def login(*, body: LoginRequest, client: httpx.Client | None = None) -> LoginRes
 
 def logout(*, client: httpx.Client | None = None) -> LogoutResponse:
     """
-    Logs out the current user.
+    Logs out the current client.
     """
     client = client if client is not None else get_client()
     response = client.post("/api/auth/logout", headers=auth_headers(client))
