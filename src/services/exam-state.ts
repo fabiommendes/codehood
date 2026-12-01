@@ -162,7 +162,11 @@ export function windowEnd(exam: ExamTiming): Date | null {
  * - A non-null `exception.scheduledAt` replaces `exam.scheduledAt` and turns
  *   the status into `SCHEDULED`, even from `ONGOING` or `COMPLETED`: a makeup
  *   reopens the exam for that student alone. `DRAFT` and `ARCHIVED` stay as
- *   they are.
+ *   they are. The exam must have a `duration`: an untimed makeup would stay
+ *   open forever and block the release of grades. The services keep it from
+ *   being stored (`exam-exception.service.ts` refuses the date on an untimed
+ *   exam, `exam.service.ts` refuses removing the duration while one exists),
+ *   so this function does not guard against it.
  * - Extra time alone never changes the status, so it does not reopen an exam
  *   the instructor completed by hand.
  *
