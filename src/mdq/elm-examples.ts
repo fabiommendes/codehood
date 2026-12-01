@@ -5,6 +5,8 @@
 
 import { type Annotations, scanAnnotations } from "mdq";
 
+export { elmModule } from "./elm-module";
+
 /// The `ANNOTATION_START` terminal of the MDQ spec, section "Annotations" of
 /// `docs/question-types/code.md`: the lines it matches belong to an annotation.
 const ANNOTATION_START = /^[ \t!-/:-@[-`{-~]*mdq:/u;
@@ -266,10 +268,4 @@ function literalEnd(text: string, start: number): number {
 /// `text` without spaces and tabs at the ends.
 function trim(text: string): string {
 	return text.replace(/^[ \t]+|[ \t]+$/g, "");
-}
-
-/// The module a source declares, or null when it has no header.
-export function elmModule(text: string): string | null {
-	const match = /^(?:port\s+|effect\s+)?module\s+([A-Z][\w.]*)/m.exec(text);
-	return match?.[1] ?? null;
 }

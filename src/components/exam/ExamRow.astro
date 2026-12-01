@@ -1,10 +1,10 @@
 ---
-import ListRow from "@/components/ListRow.astro";
-import type { Exam } from "@/db";
-import { m } from "@/i18n";
 // A single exam as a `ListRow` card: title, a detail line (type, duration,
 // schedule), and a trailing status badge. Shared by the student exam list and
 // the course home page's exam preview.
+import ListRow from "@/components/ListRow.astro";
+import type { Exam } from "@/db";
+import { m } from "@/i18n";
 import {
 	type AttemptState,
 	type ExceptionTiming,

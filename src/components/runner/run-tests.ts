@@ -4,7 +4,7 @@
  */
 
 import { RunnerHost, RunnerUnavailable } from "@codehood/runner/host";
-import { elmModule } from "@/mdq/elm-examples";
+import { elmModule } from "@/mdq/elm-module";
 import { elmCases, parseSuite, withModuleHeader } from "./test-report";
 
 /// One verdict of the report; only `pass` passes.

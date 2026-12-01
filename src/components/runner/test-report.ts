@@ -3,7 +3,7 @@
  * source, and turn the JSON a driver writes in `test` mode into report cases.
  */
 
-import { elmModule } from "@/mdq/elm-examples";
+import { elmModule } from "@/mdq/elm-module";
 import type { ReportCase } from "./run-tests";
 
 /// A string literal: its content, escapes included, in group 1.
