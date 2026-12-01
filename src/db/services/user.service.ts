@@ -334,6 +334,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 
 	/**
 	 * Deletes a user. Only SYSTEM can delete users, and it is irreversible.
+	 * @model AuthLifecycle.DeleteUser
 	 */
 	const remove = op({
 		args: [userPK],
@@ -362,6 +363,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * `changePassword`, which proves the current one.
 	 *
 	 * @throws NotAllowed when the actor lacks `user.reset-password`.
+	 * @model AuthLifecycle.ManageResetPassword
 	 */
 	const updatePassword = op({
 		args: [userSchema],
@@ -391,6 +393,9 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * lists them for revoking one by one.
 	 *
 	 * @throws NotAllowed when `currentPassword` does not match.
+	 * @model AuthLifecycle.ChangePassword
+	 * @model AuthLifecycle.ApiChangePassword
+	 * @model AuthLifecycle.ChangePasswordWithWrongPassword
 	 */
 	const changePassword = op({
 		args: [userSchema, passwordChange],
@@ -422,6 +427,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * permission no user holds over their own account.
 	 *
 	 * @throws NotFound when no account has `input.username`.
+	 * @model AuthLifecycle.ResetPassword
 	 */
 	const resetPassword = op({
 		args: [passwordReset],

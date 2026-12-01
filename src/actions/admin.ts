@@ -48,6 +48,7 @@ export const admin = {
 		}),
 	}),
 
+	/** @model AuthLifecycle.ForceLogout */
 	forceLogout: defineAction({
 		accept: "form",
 		input: userByUsername,
@@ -57,6 +58,7 @@ export const admin = {
 		}),
 	}),
 
+	/** @model AuthLifecycle.ResetPassword */
 	resetPassword: defineAction({
 		accept: "form",
 		input: passwordReset,

@@ -77,6 +77,7 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 * no actor to derive it from; a `SYSTEM` call without it is rejected. Any
 	 * other caller has it derived from `opts.actor` and silently ignored if
 	 * sent.
+	 * @model InviteLifecycle.CreateInvite
 	 */
 	const create = op({
 		args: [inviteCreate],
@@ -232,6 +233,8 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 * Lowering `maxUses` below the redemptions already made is allowed and
 	 * simply exhausts the invite; it never revokes an account that was
 	 * already created.
+	 * @model InviteLifecycle.ExtendExpiry
+	 * @model InviteLifecycle.SetMaxUses
 	 */
 	const update = op({
 		args: [invitePK, inviteUpdate],
@@ -267,6 +270,7 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 *
 	 * Redemptions cascade with it, which removes the record that an account
 	 * came from this invite but never the account itself.
+	 * @model InviteLifecycle.RevokeInvite
 	 */
 	const remove = op({
 		args: [invitePK],
@@ -295,6 +299,8 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 * redeems the invite, and enrolls the student in one transaction so a
 	 * redemption failure can't leave a User row with no invite behind it).
 	 * Without one, this opens its own.
+	 * @model InviteLifecycle.AcceptInvite
+	 * @model InviteLifecycle.JoinWithInvite
 	 */
 	const redeem = op({
 		run: async (
@@ -336,6 +342,8 @@ export type InviteService = ReturnType<typeof makeInviteService>;
  * is not.
  *
  * Pure, so it is a plain function rather than a service operation.
+ * @model InviteLifecycle.AcceptInvite
+ * @model InviteLifecycle.JoinWithInvite
  */
 export function checkRedeemable(
 	invite: Invite,

@@ -50,6 +50,8 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	 * Creates a new API key owned by `input.createdBy` and returns its raw token.
 	 *
 	 * The token is shown only once here; only its hash is persisted.
+	 * @model AuthLifecycle.CreateApiKey
+	 * @model AuthLifecycle.AdminCreatesApiKey
 	 */
 	const create = op({
 		args: [apiKeyCreate],
@@ -127,6 +129,7 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	});
 
 	/** Revokes an API key. */
+	/** @model AuthLifecycle.RevokeApiKey */
 	const remove = op({
 		run: async (
 			tx: PrismaTx,
@@ -154,6 +157,7 @@ export const LAST_USED_RESOLUTION_MS = 60_000;
  * Takes no actor and is not an operation of the service: the raw token is the
  * credential, and validating one is how the caller's identity gets
  * established in the first place (ADR 0005).
+ * @model AuthLifecycle.UseKey
  */
 export async function validateApiKey(
 	client: PrismaClient,

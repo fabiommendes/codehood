@@ -177,6 +177,7 @@ export const makeExamExceptionService = defineService<ExamExceptionT>()(() => {
 	 * @throws {@link InvalidData}
 	 * If a rule above fails (keyed on `exam`, `scheduledAt`, `username` or
 	 * `extraTime`), or the student already has an exception on this exam.
+	 * @model ExamLifecycle.GiveMakeup
 	 */
 	const create = op({
 		args: [examExceptionCreate],
@@ -335,6 +336,7 @@ export const makeExamExceptionService = defineService<ExamExceptionT>()(() => {
 	 * @throws {@link NotFound} If the course or the exam does not exist.
 	 * @throws {@link NotAllowed} If `actor` lacks `exam.manage-exceptions` on the course.
 	 * @throws {@link InvalidData} If the resulting exception breaks a rule of `create`.
+	 * @model ExamLifecycle.GiveMakeup
 	 */
 	const upsert = op({
 		args: [examExceptionCreate],

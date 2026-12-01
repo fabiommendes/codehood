@@ -101,3 +101,12 @@ stateDiagram-v2
 
 Ao mudar uma dessas regras no código, atualize a ação correspondente no
 modelo e rode de novo.
+
+## Sincronia com o código
+
+Cada ação do modelo tem uma âncora `@model ExamLifecycle.<Ação>` no código
+que a implementa, e `Statuses` é comparado com o enum `ExamStatus` do Prisma
+(`\* @enum ExamStatus`). `pnpm run check:models`, parte do `pnpm run lint`,
+falha quando uma ação fica sem âncora, uma âncora aponta para uma ação que não
+existe ou o enum muda. `TimePasses` e `MakeupTimePasses` são do ambiente
+(`\* @env`) e não têm âncora. Veja "Models" em `AGENTS.md`.

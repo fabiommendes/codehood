@@ -27,6 +27,7 @@ Here are some files and folders agents might be interested in:
 | `dev/issues/*.md`          | Bugs, features and tasks, with their spec. `status: review` once implemented.         |
 | `dev/adr/*.md`             | Short architecture decisions; how to use a cross-cutting API (e.g. forms).            |
 | `dev/models/<name>/`       | TLA+ models of state machines, checked and drawn with the `statechart` skill.         |
+| `scripts/check-models.ts`  | Checks the `@model` anchors and `@enum` sets that tie those models to the code.       |
 | `dev/rfc/*.md`             | Designs under discussion, and accepted best practices (e.g. how to write a Service).  |
 | `src/api/`                 | Implements controllers for the REST API.                                              |
 | `src/actions/`             | Implements Astro Actions.                                                             |
@@ -145,10 +146,11 @@ runs (`.github/workflows/ci.yml`), so a task is not finished while it fails.
 Checking only the files you touched is not enough — CI lints the whole project,
 so run it project-wide.
 
-`pnpm run lint` is four checks, and Biome is only the first:
+`pnpm run lint` is five checks, and Biome is only the first:
 
 ```
 biome ci .                # style and lint rules
+pnpm run check:models     # dev/models/ against the code: see "Models" below
 pnpm run typecheck        # tsc --noEmit, then scripts/astro-check.ts for .astro
 pnpm run deps --check     # layer rules of scripts/deps/rules.ts, no module cycles
 pnpm run stories --check  # story catalogue against test names
@@ -158,6 +160,24 @@ Biome does not typecheck. A type error passes `biome ci .` happily, which is how
 a broken `canViewCourse` and a broken question fixture both reached `main` while
 CI stayed green. If you changed a type, a service signature or a Prisma model,
 run `pnpm run typecheck` yourself rather than trusting a green Biome run.
+
+### Models
+
+A model in `dev/models/` and the code it describes are tied by comments, and
+`pnpm run check:models` (part of `pnpm run lint`, no TLC run) fails when one
+side moves without the other:
+
+- Every action of a model needs an anchor on the code that implements it:
+  `/** @model AuthLifecycle.ChangePassword */`, or a `@model` line in the
+  function's doc comment. An anchor that names a model or an action that does
+  not exist fails too. Actions the environment takes (time passing) are marked
+  `\* @env` in the `.tla` and need none.
+- A set of the model marked `\* @enum ExamStatus` must hold exactly the values
+  of that enum in `prisma/schema.prisma`.
+
+When you change a function that carries an anchor, read the action it names
+and change the model in the same commit. When you rename or remove an action,
+move its anchors.
 
 ## Development Commands
 

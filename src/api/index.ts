@@ -924,6 +924,7 @@ export const userApi = {
 			});
 		},
 	}),
+	/** @model AuthLifecycle.ApiChangePassword */
 	changePassword: POST("/api/user/me/change-password", {
 		in: schema.passwordChange.openapi("PasswordChangeRequest"),
 		out: z.object({ success: z.boolean() }).openapi("PasswordChangeResponse"),

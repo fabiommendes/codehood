@@ -33,6 +33,7 @@ export const profile = {
 		}),
 	}),
 
+	/** @model AuthLifecycle.ChangePassword */
 	changePassword: defineAction({
 		accept: "form",
 		input: schema.passwordChange,
@@ -104,6 +105,7 @@ export const profile = {
 		),
 	}),
 
+	/** @model AuthLifecycle.LogoutEverywhere */
 	logoutEverywhere: defineAction({
 		accept: "form",
 		handler: async (_input, context) => {

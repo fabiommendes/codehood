@@ -146,6 +146,19 @@ modelo não tem a variável.
   um convite (`prisma/schema.prisma:173` e `:189`, sem `onDelete`).
 - Uma chave `BOT` autentica com o papel inteiro do dono.
 
+## Sincronia com o código
+
+Cada ação dos dois modelos tem uma âncora `@model <Módulo>.<Ação>` no código
+que a implementa, e os conjuntos `Roles` e `Kinds` de `InviteLifecycle` são
+comparados com os enums `Role` e `InviteKind` do Prisma (`\* @enum`).
+`pnpm run check:models`, parte do `pnpm run lint`, falha quando uma ação fica
+sem âncora, uma âncora aponta para uma ação que não existe ou um enum muda.
+As ações do ambiente (`Wait`, `InviteExpires`, `SignUpElsewhere`, `Revoked`)
+levam `\* @env` e não têm âncora. Veja "Models" em `AGENTS.md`.
+
+O script não roda o TLC e não prova que o comportamento é o mesmo: acusa
+quando um lado muda de nome e o outro fica para trás.
+
 ## Rodar
 
 ```sh

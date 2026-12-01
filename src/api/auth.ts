@@ -23,6 +23,8 @@ const invalidCredentials = z
 /**
  * POST /api/auth/logout — logs out the current user by invalidating their
  * session, Bearer key or cookie alike, and clears the session cookie if set.
+ * @model AuthLifecycle.LogoutEverywhere
+ * @model AuthLifecycle.ApiLogoutByKey
  */
 export const logout = POST("/api/auth/logout", {
 	out: z.object({ success: z.boolean() }).openapi("LogoutResponse"),
@@ -44,6 +46,7 @@ export const logout = POST("/api/auth/logout", {
  * also sets a session cookie so a browser client (e.g. Swagger UI's "Try it
  * out") is authenticated for subsequent same-origin requests without having
  * to paste the token into the Bearer auth dialog.
+ * @model AuthLifecycle.ApiLogin
  */
 export const login = POST("/api/auth/login", {
 	isPublic: true,

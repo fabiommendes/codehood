@@ -4,6 +4,9 @@
 VARIABLES status, clock, makeup, mclock, released, attempt
 vars == <<status, clock, makeup, mclock, released, attempt>>
 
+\* Every status an exam can have. ARCHIVED has no action here: see the README.
+\* @enum ExamStatus
+Statuses == {"DRAFT", "ARCHIVED", "SCHEDULED", "ONGOING", "COMPLETED"}
 Hidden(s) == s \in {"DRAFT", "ARCHIVED"}
 
 \* examPhase()
@@ -38,6 +41,7 @@ CloseExam == status \in {"SCHEDULED", "ONGOING"} /\ status' = "COMPLETED"
 ReopenExam == status = "COMPLETED" /\ status' = "ONGOING"
               /\ (~released \/ Phase("ONGOING", clock) = "closed")
               /\ UNCHANGED <<clock, makeup, mclock, released, attempt>>
+\* @env the class clock moves on: before the window, during it, after it.
 TimePasses == status # "DRAFT" /\ clock # "after" /\ clock' = (IF clock = "before" THEN "during" ELSE "after")
               /\ UNCHANGED <<status, makeup, mclock, released, attempt>>
 \* update with extraTime: the class window ends later, unless that reopens a released exam.
@@ -47,6 +51,7 @@ ExtraTime == clock = "after" /\ clock' = "during"
 \* examException.upsert: refused once grades are released.
 GiveMakeup == ~makeup /\ ~released /\ makeup' = TRUE /\ mclock' = "before"
               /\ UNCHANGED <<status, clock, released, attempt>>
+\* @env the clock of the makeup moves on.
 MakeupTimePasses == makeup /\ mclock # "after"
                     /\ mclock' = (IF mclock = "before" THEN "during" ELSE "after")
                     /\ UNCHANGED <<status, clock, makeup, released, attempt>>

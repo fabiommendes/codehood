@@ -427,6 +427,11 @@ const buildExamService = (deps: Deps) =>
 		 *
 		 * `tags` and `questions` are replaced wholesale when given, so a push always
 		 * leaves the exam holding exactly what the caller sent.
+		 * @model ExamLifecycle.Publish
+		 * @model ExamLifecycle.StartByHand
+		 * @model ExamLifecycle.CloseExam
+		 * @model ExamLifecycle.ReopenExam
+		 * @model ExamLifecycle.ExtraTime
 		 */
 		const update = op({
 			args: [examPK, examWriteUpdate],
@@ -548,6 +553,7 @@ const buildExamService = (deps: Deps) =>
 		 * @throws {@link NotFound} If the exam does not exist or `actor` may not see it.
 		 * @throws {@link NotAllowed} If `actor` may not write the course's contents.
 		 * @throws {@link InvalidData} If the exam is a draft or archived.
+		 * @model ExamLifecycle.CloseExam
 		 */
 		const close = op({
 			args: [examPK],
@@ -643,6 +649,7 @@ const buildExamService = (deps: Deps) =>
 		 * If `actor` may not write the course's contents, or authenticated with a BOT key.
 		 * @throws {@link GradeReleaseRefused}
 		 * If the exam is not an `EXAM`, is not closed, has a personal window still open, or has an answer waiting for a grade.
+		 * @model ExamLifecycle.Release
 		 */
 		const releaseGrades = op({
 			args: [examPK],

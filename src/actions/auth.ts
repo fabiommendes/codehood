@@ -26,6 +26,7 @@ import {
 export type PublicUser = Omit<User, "passwordHash" | "createdAt">;
 
 export const auth = {
+	/** @model AuthLifecycle.WebLogin */
 	login: defineAction({
 		accept: "form",
 		input: sessionLogin,
@@ -49,6 +50,7 @@ export const auth = {
 		},
 	}),
 
+	/** @model AuthLifecycle.Logout */
 	logout: defineAction({
 		accept: "form",
 		handler: async (_input, context) => {
@@ -58,6 +60,7 @@ export const auth = {
 		},
 	}),
 
+	/** @model InviteLifecycle.AcceptInvite */
 	acceptInvite: defineAction({
 		accept: "form",
 		input: inviteAccept,
@@ -137,6 +140,7 @@ export const auth = {
 	 * Only a student invite bound to a course can be used this way; an invite
 	 * without a course exists to create an account. Already being enrolled is
 	 * not an error.
+	 * @model InviteLifecycle.JoinWithInvite
 	 */
 	joinWithInvite: defineAction({
 		accept: "form",
@@ -254,6 +258,7 @@ export const auth = {
 		}),
 	}),
 
+	/** @model AuthLifecycle.CreateApiKey */
 	createApiKey: defineAction({
 		accept: "form",
 		input: apiKeyForm,
@@ -271,6 +276,7 @@ export const auth = {
 		}),
 	}),
 
+	/** @model AuthLifecycle.RevokeApiKey */
 	revokeApiKey: defineAction({
 		accept: "form",
 		input: apiKeyRevoke,

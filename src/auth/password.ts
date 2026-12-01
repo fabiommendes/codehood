@@ -75,6 +75,8 @@ export function dummyPasswordHash(): Promise<string> {
 
 /**
  * Verifies a plaintext password against a stored hash produced by {@link hashPassword}.
+ * @model AuthLifecycle.LoginWithWrongPassword
+ * @model AuthLifecycle.ChangePasswordWithWrongPassword
  */
 export function verifyPassword(
 	hashed: string,

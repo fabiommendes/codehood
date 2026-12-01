@@ -229,6 +229,7 @@ const buildResponseService = (
 		 * If the author is not enrolled and is not opening a simulation, or a
 		 * practice session is named on a graded exam.
 		 * @throws {@link NotAllowed} If `actor` may not write the author's work.
+		 * @model ExamLifecycle.Start
 		 */
 		const create = op({
 			args: [responseCreate],
@@ -406,6 +407,7 @@ const buildResponseService = (
 		 * @throws {@link InvalidData}
 		 * If reopening an attempt whose personal window is neither open nor upcoming, keyed on
 		 * `response` with `errors_response_window_closed`.
+		 * @model ExamLifecycle.ReopenAttempt
 		 */
 		const update = op({
 			args: [responsePK, responseUpdate],
@@ -585,6 +587,7 @@ const buildResponseService = (
 		 * @throws {@link NotFound}
 		 * If the author has no attempt at the exam, or it belongs to someone the
 		 * actor may not see.
+		 * @model ExamLifecycle.Submit
 		 */
 		const finish = op({
 			args: [responseFinish],

@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 
+/** @model AuthLifecycle.ManageResetPassword */
 export const resetPasswordCommand = new Command("reset-password")
 	.description("Reset the password for a given user")
 	.argument("<email>", "email address of the user")
