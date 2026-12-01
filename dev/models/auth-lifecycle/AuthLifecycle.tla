@@ -11,14 +11,15 @@ vars == <<user, sess, key, old, issuer, keyOld>>
 Sessions == {"web", "api"}
 
 \* user: "active" or "deleted".
-\* sess[s]: "none", "fresh" (over 15 days left) or "aging" (under 15: the next use renews it).
+\* sess[s]: "none", "fresh" (over 15 days left), "aging" (under 15: the next use renews it)
+\* or "expired" (past expiresAt, the row still there).
 \* key: "none" or "live".
 \* @ghost old issuer keyOld
 \* The database does not store these three; they only serve the rules.
 \* old[s]: the session was opened before the last password change or reset.
 \* issuer: who issued the key: "owner", "login" (the API login), "admin" (for this user), or "none".
 \* keyOld: the key was issued before the last password change or reset.
-Live(s) == sess[s] # "none"
+Live(s) == sess[s] \in {"fresh", "aging"}
 NoSessions == [s \in Sessions |-> "none"]
 NoneOld == [s \in Sessions |-> FALSE]
 
@@ -39,15 +40,21 @@ LoginWithWrongPassword == FALSE /\ UNCHANGED vars
 \* life gets a new expiry. The row joins User, so the role and the account are read each time.
 UseSession(s) == Live(s) /\ sess' = [sess EXCEPT ![s] = "fresh"]
                  /\ UNCHANGED <<user, key, old, issuer, keyOld>>
+\* validateSession(): an expired session authenticates nothing, and the call deletes its row.
+\* Any request that carries the cookie does it, whatever it was trying to do.
+UseExpiredSession(s) == sess[s] = "expired" /\ sess' = [sess EXCEPT ![s] = "none"]
+                        /\ old' = [old EXCEPT ![s] = FALSE]
+                        /\ UNCHANGED <<user, key, issuer, keyOld>>
 \* validateApiKey(): a key has no expiry.
 UseKey == key # "none" /\ UNCHANGED vars
 \* @env 16 days go by with nobody using the sessions: SESSION_TTL_MS is 30 days.
 Wait == (\E s \in Sessions : Live(s))
-        /\ sess' = [s \in Sessions |-> IF sess[s] = "fresh" THEN "aging" ELSE "none"]
-        /\ old' = [s \in Sessions |-> old[s] /\ sess[s] = "fresh"]
-        /\ UNCHANGED <<user, key, issuer, keyOld>>
-\* auth.logout: session.delete({ token }), this browser only.
-Logout(s) == Live(s) /\ sess' = [sess EXCEPT ![s] = "none"] /\ old' = [old EXCEPT ![s] = FALSE]
+        /\ sess' = [s \in Sessions |-> CASE sess[s] = "fresh" -> "aging"
+                                           [] sess[s] = "aging" -> "expired"
+                                           [] OTHER -> sess[s]]
+        /\ UNCHANGED <<user, key, old, issuer, keyOld>>
+\* auth.logout: session.delete({ token }), this browser only. It asks for no valid session.
+Logout(s) == sess[s] # "none" /\ sess' = [sess EXCEPT ![s] = "none"] /\ old' = [old EXCEPT ![s] = FALSE]
              /\ UNCHANGED <<user, key, issuer, keyOld>>
 \* profile.logoutEverywhere, and POST /api/auth/logout with the cookie: session.delete({ username }).
 LogoutEverywhere(s) == Live(s) /\ sess' = NoSessions /\ old' = NoneOld
@@ -84,7 +91,7 @@ ChangePasswordWithWrongPassword == FALSE /\ UNCHANGED vars
 ResetPassword == user = "active" /\ sess' = NoSessions /\ old' = NoneOld
                  /\ keyOld' = (key # "none") /\ UNCHANGED <<user, key, issuer>>
 \* manage reset-password: user.updatePassword(), which sweeps nothing.
-ManageResetPassword == user = "active" /\ old' = [s \in Sessions |-> Live(s)]
+ManageResetPassword == user = "active" /\ old' = [s \in Sessions |-> sess[s] # "none"]
                        /\ keyOld' = (key # "none") /\ UNCHANGED <<user, sess, key, issuer>>
 \* user.delete(), SYSTEM only: Session and ApiKey rows go with the user (onDelete: Cascade).
 DeleteUser == user = "active" /\ user' = "deleted" /\ sess' = NoSessions /\ old' = NoneOld
@@ -94,6 +101,7 @@ Next == \/ WebLogin
         \/ ApiLogin
         \/ LoginWithWrongPassword
         \/ \E s \in Sessions : UseSession(s)
+        \/ \E s \in Sessions : UseExpiredSession(s)
         \/ UseKey
         \/ Wait
         \/ \E s \in Sessions : Logout(s)
@@ -111,7 +119,7 @@ Next == \/ WebLogin
         \/ DeleteUser
 
 \* A new password ends every session opened under the previous one.
-PasswordChangeEndsOldSessions == \A s \in Sessions : ~old[s]
+PasswordChangeEndsOldSessions == \A s \in Sessions : Live(s) => ~old[s]
 \* A new password ends every API key issued under the previous one.
 PasswordChangeEndsOldKeys == ~keyOld
 \* Only the owner issues a key that acts as the account.

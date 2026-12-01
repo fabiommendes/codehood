@@ -1,6 +1,6 @@
 // Labels in Portuguese for the states and steps of both models, shared by the views.
 
-const live = (v, s) => v.sess[s] !== "none";
+const live = (v, s) => v.sess[s] === "fresh" || v.sess[s] === "aging";
 
 // --- AuthLifecycle -----------------------------------------------------------
 
@@ -27,6 +27,7 @@ export const authLabels = {
 	WebLogin: "o dono entra pelo formulário",
 	ApiLogin: "o dono entra pela API",
 	UseSession: "o navegador usa a sessão",
+	UseExpiredSession: "o navegador tenta usar a sessão expirada",
 	UseKey: "o CLI usa a chave",
 	Wait: "passam 16 dias sem uso",
 	Logout: "o dono sai neste navegador",

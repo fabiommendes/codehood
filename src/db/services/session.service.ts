@@ -103,6 +103,7 @@ export type SessionService = ReturnType<typeof makeSessionService>;
  * with the `username`, `name` and `role` of its `user`, from which the
  * middleware builds the actor.
  * @model AuthLifecycle.UseSession
+ * @model AuthLifecycle.UseExpiredSession
  */
 export async function validateSession(token: string, opts?: { tx?: PrismaTx }) {
 	const client = opts?.tx ?? prisma;

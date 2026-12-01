@@ -32,8 +32,9 @@ Três regras são guardas das ações, não invariantes. Quem as confere contra 
 código é o teste de caminhos, que tenta em cada estado as ações que o modelo
 não habilita:
 
-- sessão expirada não autentica (`UseSession`), e a sessão usada na segunda
-  metade da vida ganha mais 30 dias;
+- sessão expirada não autentica, e a tentativa apaga a linha
+  (`UseExpiredSession`); a sessão usada na segunda metade da vida ganha mais
+  30 dias (`UseSession`);
 - chave revogada não autentica (`UseKey`);
 - a senha anterior não entra nem troca a senha (`LoginWithWrongPassword`,
   `ChangePasswordWithWrongPassword`).
@@ -180,6 +181,12 @@ outro estado.
 A abstração e a tabela ficam em `test/models/`, não ao lado do `.tla`, porque
 são código de teste que importa `@/db`.
 
+O percurso da conta entra centenas de vezes, e cada login confere um hash
+Argon2 lento de propósito. A tabela troca o hash guardado por um de custo
+baixo da mesma senha, depois de conferir que o hash que o código gravou é
+mesmo dessa senha (`cheapenHash`). O custo vem do próprio hash, então a senha
+certa continua entrando e as outras continuam recusadas.
+
 ### De onde vêm os caminhos
 
 `pnpm run models:traces` (`scripts/model-traces.ts`) roda o TLC uma vez por
@@ -285,9 +292,7 @@ stateDiagram-v2
   s4 --> s2: a conta é apagada
   s4 --> s1: o dono troca a senha no perfil or o dono sai neste navegador or passam 16 dias sem uso
   classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s0 blue
   class s0 bugPath
-  class s1 blue
   class s1 bugPath
   class s2 tan
   class s3 blue

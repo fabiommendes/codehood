@@ -175,7 +175,7 @@ export async function replay(
 		walked.push(label(fixture.instances[instance]));
 		expect(
 			await entry.run(...args),
-			`${context()}\nThe model enables the last step in ${JSON.stringify(before)}, but the code refused it.`,
+			`${context()}\nThe model enables the last step in ${JSON.stringify(before)}, but the code did not carry it out.`,
 		).toBe("accepted");
 		expect(
 			await scenario.state(),

@@ -7,6 +7,7 @@
 /// alone is therefore not seen by this test.
 
 import { randomBytes } from "node:crypto";
+import { hash } from "@node-rs/argon2";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
 import { dummyPasswordHash, verifyPassword } from "@/auth/password";
 import { hashToken } from "@/auth/token";
@@ -22,7 +23,7 @@ type Slot = (typeof SLOTS)[number];
 /// The state of `AuthLifecycle`, without its ghost variables.
 export interface AuthState {
 	user: "active" | "deleted";
-	sess: Record<Slot, "none" | "fresh" | "aging">;
+	sess: Record<Slot, "none" | "fresh" | "aging" | "expired">;
 	key: "none" | "live";
 }
 
@@ -30,6 +31,40 @@ export interface AuthState {
 const REFRESH_THRESHOLD = 15 * DAY;
 /// The step of the model's `Wait`.
 const WAIT = 16 * DAY;
+
+/// The model's name for a session with `remaining` milliseconds left.
+function sessionAge(remaining: number): AuthState["sess"][Slot] {
+	if (remaining < 0) return "expired";
+	return remaining > REFRESH_THRESHOLD ? "fresh" : "aging";
+}
+
+/// A session past its expiry is `UseExpiredSession`'s to try: any request with that cookie drops the row.
+const unlessExpired = (s: AuthState, slot: string | undefined) =>
+	s.sess[slot as Slot] === "expired" ? "skip" : "refuse";
+
+/// Argon2id parameters weak enough to verify in well under a millisecond.
+const CHEAP_HASH = { algorithm: 2, memoryCost: 8, timeCost: 1, parallelism: 1 };
+
+/**
+ * Swaps the stored hash of `username` for a cheap hash of the same `password`.
+ *
+ * The paths log in hundreds of times, and each login verifies a hash that is
+ * slow on purpose. `verifyPassword` reads the cost from the stored hash, so
+ * the same password still gets in and any other is still refused. The swap
+ * first checks that the hash the code stored is of `password`, so it cannot
+ * hide a change that stored something else.
+ */
+async function cheapenHash(username: string, password: string): Promise<void> {
+	const row = await prisma.user.findUnique({ where: { username } });
+	if (!row) return;
+	if (!(await verifyPassword(row.passwordHash, password))) {
+		throw new Error("The stored hash is not of the password just set.");
+	}
+	await prisma.user.update({
+		where: { username },
+		data: { passwordHash: await hash(password, CHEAP_HASH) },
+	});
+}
 
 /// A password the strength check accepts.
 function newPassword(): string {
@@ -82,10 +117,14 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 	/// The API key the owner was shown, and how to name it when revoking.
 	let key: { token: string; publicId: string } | undefined;
 
+	await cheapenHash(username, password);
+
 	const findUser = () => db.user.findOne({ username }, FULL_ACCESS);
-	const rotate = (next: string) => {
+	/// Records that the code accepted `next` as the new password.
+	const rotate = async (next: string) => {
 		previousPassword = password;
 		password = next;
+		await cheapenHash(username, next);
 	};
 
 	/// The abstraction function. `unheld` only shows up when it has something:
@@ -97,13 +136,12 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 		const now = Date.now();
 		for (const row of await prisma.session.findMany({ where: { username } })) {
 			const remaining = row.expiresAt.getTime() - now;
-			if (remaining < 0) continue;
 			const slot = SLOTS.find(
 				(name) =>
 					cookies[name] && hashToken(cookies[name] as string) === row.tokenHash,
 			);
-			if (slot) sess[slot] = remaining > REFRESH_THRESHOLD ? "fresh" : "aging";
-			else unheld.push(`session ${row.id}`);
+			if (slot) sess[slot] = sessionAge(remaining);
+			else if (remaining >= 0) unheld.push(`session ${row.id}`);
 		}
 		const keys = await prisma.apiKey.findMany({
 			where: { createdById: username },
@@ -163,7 +201,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 			{ currentPassword: password, newPassword: next },
 			{ actor },
 		);
-		rotate(next);
+		await rotate(next);
 		return user;
 	}
 
@@ -186,6 +224,20 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 		},
 		UseSession: {
 			run: (slot) => attempt(() => actorOfSession(cookies[slot as Slot])),
+			whenDisabled: unlessExpired,
+		},
+		// Carried out when the code turns the cookie down.
+		UseExpiredSession: {
+			run: async (slot) => {
+				const token = cookies[slot as Slot];
+				if (!token) return "refused";
+				return (await db.session.validate(token)) === null
+					? "accepted"
+					: "refused";
+			},
+			// A live session is `UseSession`'s; with no row left there is nothing to drop.
+			whenDisabled: (s: AuthState, slot) =>
+				s.sess[slot as Slot] === "none" ? "noop" : "skip",
 		},
 		UseKey: {
 			run: () => attempt(() => actorOfKey(key?.token)),
@@ -214,6 +266,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 					if (!actor) return null;
 					return db.session.delete({ username: actor.username }, { actor });
 				}),
+			whenDisabled: unlessExpired,
 		},
 		// The REST logout with a Bearer key.
 		ApiLogoutByKey: {
@@ -289,6 +342,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 					cookies[slot as Slot] = token;
 					return token;
 				}),
+			whenDisabled: unlessExpired,
 		},
 		// `POST /api/user/me/change-password`, by cookie or by Bearer key.
 		ApiChangePassword: {
@@ -300,6 +354,9 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 						(await actorOfKey(key?.token))?.actor;
 					return actor ? changePassword(actor) : null;
 				}),
+			// Trying an expired cookie here would drop its row.
+			whenDisabled: (s: AuthState) =>
+				SLOTS.some((slot) => s.sess[slot] === "expired") ? "skip" : "refuse",
 		},
 		ChangePasswordWithWrongPassword: {
 			run: () =>
@@ -325,7 +382,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 						{ username, newPassword: next },
 						{ actor: adminActor },
 					);
-					rotate(next);
+					await rotate(next);
 				}),
 		},
 		// `manage reset-password`.
@@ -336,7 +393,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 					if (!user) return null;
 					const next = newPassword();
 					await db.user.updatePassword(user, next, FULL_ACCESS);
-					rotate(next);
+					await rotate(next);
 					return user;
 				}),
 		},
