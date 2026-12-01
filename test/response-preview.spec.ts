@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS, SYSTEM } from "@/auth/actor";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { scoreValue } from "@/core/score";
 import { db } from "@/db";

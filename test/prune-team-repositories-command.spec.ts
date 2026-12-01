@@ -12,7 +12,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { UserActor } from "@/auth/actor";
 import { pruneTeamRepositories } from "@/commands/prune-team-repositories";
-import { REPOSITORY_ROOT } from "@/core/constants";
+import { REPOSITORY_ROOT } from "@/config/instance";
 import { bareRepositoryPath } from "@/services/git/bare";
 import {
 	assignmentScenario,

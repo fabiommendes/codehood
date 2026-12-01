@@ -33,7 +33,8 @@ Here are some files and folders agents might be interested in:
 | `src/auth/`                | Authentication and authorization. Permission rules.                                   |
 | `src/commands/`            | Management CLI commands.                                                              |
 | `src/components/`          | Reusable UI components.                                                               |
-| `src/core/`                | Core schemas (Zod validators), error types, and constants.                            |
+| `src/config/`              | `defineConfig`, and `instance.ts`: settings from the env and the config (server).     |
+| `src/core/`                | Core schemas (Zod validators), error types, and fixed constants (browser-safe).       |
 | `src/db/`                  | Database schema (Prisma) and service classes for data access.                         |
 | `src/fixtures/`            | Test data factories.                                                                  |
 | `src/forms/`               | Form logic derived from zod schemas: field specs, FormData coercion, error map.       |

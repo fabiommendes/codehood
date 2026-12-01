@@ -1,7 +1,7 @@
 import { type FileHandle, mkdir, open } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import type { ExamId } from "@/core/schemas/base";
 import { logEvent } from "@/utils/log";
 

@@ -1,7 +1,7 @@
 import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { Command } from "commander";
-import { REPOSITORY_ROOT } from "@/core/constants";
+import { REPOSITORY_ROOT } from "@/config/instance";
 import { prisma } from "@/db/client";
 
 /// A folder named by a team id: `<positive integer>.git`, no leading zero.

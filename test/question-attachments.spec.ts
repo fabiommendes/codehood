@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { z } from "zod";
 import { FULL_ACCESS } from "@/auth/actor";
+import * as instance from "@/config/instance";
 import * as constants from "@/core/constants";
 import { InvalidData, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
@@ -496,7 +497,7 @@ test("A13: rows are created for pairs the question does not have yet, never dupl
 
 test("A14: a write that would exceed the author's quota is refused, with no version and no row", async () => {
 	const ctx = await setup();
-	const quota = constants.BLOB_QUOTA_BY_ROLE.INSTRUCTOR;
+	const quota = instance.BLOB_QUOTA_BY_ROLE.INSTRUCTOR;
 	if (quota === null) throw new Error("test assumes a finite instructor quota");
 
 	// Usage near the quota with a fabricated blob, as attachment-service.spec.ts does.

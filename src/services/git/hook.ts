@@ -11,7 +11,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { REPOSITORY_ROOT } from "@/core/constants";
+import { REPOSITORY_ROOT } from "@/config/instance";
 
 /// The shared `pre-receive` hook of team repositories: the rules it enforces,
 /// and the files that put it on disk.

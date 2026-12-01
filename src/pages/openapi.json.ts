@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { buildOpenApiDocument } from "@/api/registry/openapi-document";
-import { PRODUCTION } from "@/core/constants";
+import { PRODUCTION } from "@/config/instance";
 
 export const prerender = false;
 

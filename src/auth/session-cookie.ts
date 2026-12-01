@@ -1,5 +1,5 @@
 import type { AstroCookies } from "astro";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
 
 /**
  * The attributes a session cookie deletion must carry to match how it was set.

@@ -4,7 +4,7 @@ import { defineConfig, env } from "@/config";
 import { configPath } from "@/config/path";
 import { defaultRunners } from "@/runner/plugins";
 
-/// Prints `expression` over `src/core/constants.ts` from a fresh Node process.
+/// Prints `expression` over `src/config/instance.ts` from a fresh Node process.
 function constantsIn(
 	vars: Record<string, string | undefined>,
 	expression: string,
@@ -13,7 +13,7 @@ function constantsIn(
 		"node_modules/.bin/tsx",
 		[
 			"-e",
-			`import("@/core/constants").then((m) => console.log(JSON.stringify(${expression})));`,
+			`import("@/config/instance").then((m) => console.log(JSON.stringify(${expression})));`,
 		],
 		{ env: { ...process.env, ...vars }, encoding: "utf8" },
 	).trim();

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FULL_ACCESS } from "@/auth/actor";
 import { dummyPasswordHash, verifyPassword } from "@/auth/password";
 import { clearSessionCookie } from "@/auth/session-cookie";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
 import { NotAllowed } from "@/core/error";
 import { usernameOrEmail } from "@/core/schemas/user";
 import { db } from "@/db";

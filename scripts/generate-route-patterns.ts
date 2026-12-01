@@ -39,7 +39,7 @@ if (stamp.fresh && !process.argv.includes("--force")) {
 // it to "dev" here so the script runs standalone without the caller having to
 // set it. A static import of `../src/api/registry/route` would be hoisted
 // ahead of this assignment regardless of where it sits in the file, so the
-// modules that pull in `src/core/constants.ts` are loaded with a dynamic
+// modules that pull in `src/config/instance.ts` are loaded with a dynamic
 // `import()` instead, after the assignment has run.
 process.env.ENVIRONMENT = "dev";
 

@@ -18,12 +18,9 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import type { z } from "zod";
 import { SYSTEM } from "@/auth/actor";
-import type { AttachmentLinkMode } from "@/core/constants";
-import {
-	ATTACHMENT_LINK_MODE,
-	BLOB_GC_GRACE_MS,
-	RESOURCE_ROOT,
-} from "@/core/constants";
+import type { AttachmentLinkMode } from "@/config/instance";
+import { ATTACHMENT_LINK_MODE, RESOURCE_ROOT } from "@/config/instance";
+import { BLOB_GC_GRACE_MS } from "@/core/constants";
 import { InvalidData, NotAllowed } from "@/core/error";
 import type { NotAllowedAction } from "@/core/error-response";
 import {

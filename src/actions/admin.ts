@@ -1,6 +1,6 @@
 import { defineAction } from "astro:actions";
 import { requireUser } from "@/auth/require-user";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
 import { FieldError } from "@/core/error";
 import {
 	disciplineCreate,

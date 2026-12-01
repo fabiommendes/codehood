@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { FULL_ACCESS } from "@/auth/actor";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import { InvalidData, NotAllowed } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { db, type schema } from "@/db";

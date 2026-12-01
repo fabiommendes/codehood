@@ -6,7 +6,7 @@ import {
 	verifyPassword,
 } from "@/auth/password";
 import { ensurePerm } from "@/auth/permissions";
-import { SCHOOL_ID_PATTERN } from "@/core/constants";
+import { SCHOOL_ID_PATTERN } from "@/config/instance";
 import { FieldError, NotAllowed, NotFound, WeakPassword } from "@/core/error";
 import {
 	type Page,

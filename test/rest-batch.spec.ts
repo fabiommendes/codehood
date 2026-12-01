@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
-import { SESSION_COOKIE } from "@/core/constants";
+import { SESSION_COOKIE } from "@/config/instance";
 import { InvalidData } from "@/core/error";
 import { db } from "@/db";
 import { persistedUserFactory } from "@/fixtures/user.factory";

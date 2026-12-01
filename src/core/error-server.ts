@@ -1,10 +1,9 @@
 /**
  * Server-side error serialization.
  *
- * Lives apart from `./error` because it reads `process.env` through
- * `@/core/constants`, which must not reach the browser.
+ * It reads no configuration: the caller says whether it runs in production,
+ * usually with `PRODUCTION` from `@/config/instance`.
  */
-import * as env from "@/core/constants";
 import { m } from "@/i18n";
 import {
 	BaseSerializableError,
@@ -25,7 +24,7 @@ import type { ErrorResponse } from "./error-response";
  */
 export function responseFromException(
 	error: unknown,
-	production: boolean = env.PRODUCTION,
+	production: boolean,
 ): ErrorResponse {
 	if (error instanceof FieldError) {
 		return new InvalidData({

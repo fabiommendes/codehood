@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { type Actor, FULL_ACCESS, SYSTEM } from "@/auth/actor";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { db, PRACTICE_SESSION_WINDOW_MS, type schema, type User } from "@/db";

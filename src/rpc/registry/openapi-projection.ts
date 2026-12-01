@@ -1,4 +1,4 @@
-import { SESSION_COOKIE } from "@/core/constants";
+import { SESSION_COOKIE } from "@/config/instance";
 import pkg from "../../../package.json" with { type: "json" };
 import { getMethods, type RpcMethod } from ".";
 import { jsonSchemaOf } from "./openrpc-document";

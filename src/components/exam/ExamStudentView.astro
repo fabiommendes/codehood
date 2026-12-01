@@ -2,11 +2,8 @@
 import ExamAttempt from "@/components/exam/ExamAttempt";
 import AttachmentList from "@/components/question/AttachmentList";
 import ReleasedScore from "@/components/ReleasedScore.astro";
-import {
-	EXAM_ANSWER_GRACE_MS,
-	EXAM_AUTOSAVE_INTERVAL_MS,
-	RUNNER_ORIGIN,
-} from "@/core/constants";
+import { EXAM_AUTOSAVE_INTERVAL_MS, RUNNER_ORIGIN } from "@/config/instance";
+import { EXAM_ANSWER_GRACE_MS } from "@/core/constants";
 import type { Exam } from "@/db";
 import { m } from "@/i18n";
 import type { StudentExam } from "@/loaders/load-student-exam";

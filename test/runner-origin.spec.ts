@@ -7,13 +7,13 @@ import { userFactory } from "@/fixtures/user.factory";
 import { TEST_BASE_URL, TEST_RUNNER_ORIGIN } from "./env";
 import { expect, test } from "./fixtures";
 
-/// Evaluates `expression` over `src/core/constants.ts` in a fresh Node process.
+/// Evaluates `expression` over `src/config/instance.ts` in a fresh Node process.
 function constantsIn(env: Record<string, string>, expression: string): string {
 	return execFileSync(
 		"node_modules/.bin/tsx",
 		[
 			"-e",
-			`import("@/core/constants").then((m) => console.log(JSON.stringify(${expression})));`,
+			`import("@/config/instance").then((m) => console.log(JSON.stringify(${expression})));`,
 		],
 		{ env: { ...process.env, ...env }, encoding: "utf8" },
 	).trim();

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
 	ASSIGNMENT_MAX_FILE_BYTES,
 	ASSIGNMENT_MAX_REPO_BYTES,
-} from "@/core/constants";
+} from "@/config/instance";
 import {
 	InvalidData,
 	NotAllowed,

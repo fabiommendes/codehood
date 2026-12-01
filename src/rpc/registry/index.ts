@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { type ZodType, z } from "zod";
 import type { UserActor } from "@/auth/actor";
+import { PRODUCTION } from "@/config/instance";
 import { InvalidData, NotAllowed } from "@/core/error";
 import type { ErrorResponse } from "@/core/error-response";
 import { responseFromException } from "@/core/error-server";
@@ -235,7 +236,7 @@ async function run(
  * that understands Codehood errors loses nothing by calling over RPC.
  */
 export function errorObject(error: unknown): RpcErrorObject {
-	const response = responseFromException(error);
+	const response = responseFromException(error, PRODUCTION);
 	return {
 		code: codeFor(response),
 		message: response.message,

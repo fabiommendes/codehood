@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS } from "@/auth/actor";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import { NotAllowed, NotFound } from "@/core/error";
 import type { CourseId } from "@/core/schemas/base";
 import { db } from "@/db";

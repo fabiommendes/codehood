@@ -2,7 +2,7 @@ import type { ActionAPIContext } from "astro:actions";
 import { ActionError, defineAction } from "astro:actions";
 import { requireUser } from "@/auth/require-user";
 import { clearSessionCookie } from "@/auth/session-cookie";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
 import { FieldError, NotAllowed } from "@/core/error";
 import { profileUpdate } from "@/core/schemas/user";
 import { db, schema } from "@/db";

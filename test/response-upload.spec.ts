@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { type Actor, FULL_ACCESS } from "@/auth/actor";
-import { AUTOSAVE_ROOT, BLOB_QUOTA_BY_ROLE } from "@/core/constants";
+import { AUTOSAVE_ROOT, BLOB_QUOTA_BY_ROLE } from "@/config/instance";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { isoDate } from "@/core/schemas/base";
 import { MAX_UPLOAD_BYTES } from "@/core/schemas/blob";

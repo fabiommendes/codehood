@@ -3,7 +3,7 @@ import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PassThrough, pipeline, type Readable } from "node:stream";
 import { deflateSync } from "node:zlib";
-import { REPOSITORY_ROOT } from "@/core/constants";
+import { REPOSITORY_ROOT } from "@/config/instance";
 import { formatBytes } from "@/core/format-bytes";
 import {
 	assertHookExecutable,

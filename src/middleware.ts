@@ -8,8 +8,8 @@ import { measureRequest } from "@/instrumentation/perf/request";
 import { checkGitAtBoot } from "@/services/git/boot";
 import { urls } from "@/urls";
 import { SYSTEM } from "./auth/actor";
-import * as env from "./core/constants";
-import { RUNNER_ORIGIN, SESSION_COOKIE } from "./core/constants";
+import * as env from "./config/instance";
+import { RUNNER_ORIGIN, SESSION_COOKIE } from "./config/instance";
 
 /**
  * Answers 404 for `/runner/` paths on the app origin and for anything but

@@ -13,7 +13,7 @@ import type { FileGraph, RuleViolation } from "./types";
 export const BROWSER_RULE = {
 	name: "browser-no-server",
 	comment:
-		"Código que vai para o navegador (`src/components/**/*.tsx`, `src/services/answer-edits/`) não alcança `@/db`, `@/core/constants`, `codehood:config` nem built-ins do Node por nenhuma cadeia de imports de execução.",
+		"Código que vai para o navegador (`src/components/**/*.tsx`, `src/services/answer-edits/`) não alcança `@/db`, `@/config/instance`, `codehood:config` nem built-ins do Node por nenhuma cadeia de imports de execução.",
 };
 
 /// The files that ship to the browser: the scope `biome.json` gives the Grit rule.
@@ -21,7 +21,7 @@ const ROOTS = [/^src\/components\/.*\.tsx$/, /^src\/services\/answer-edits\//];
 const NOT_ROOTS = new Set(["src/services/answer-edits/server-batch.ts"]);
 
 /// The server modules no browser file may reach.
-const SERVER = [/^src\/db\//, /^src\/core\/constants\.ts$/];
+const SERVER = [/^src\/db\//, /^src\/config\/instance\.ts$/];
 
 /// Virtual modules (`src/config/integration.ts`). The tsconfig maps them to
 /// Node stand-ins, which is what the graph holds, but Vite serves the browser

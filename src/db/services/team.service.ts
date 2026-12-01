@@ -13,7 +13,8 @@ import type { z } from "zod";
 import { type Actor, SYSTEM, type UserActor } from "@/auth/actor";
 import { type CourseWithEnrollment, hasPerm } from "@/auth/permissions";
 import { generateToken } from "@/auth/token";
-import { PUBLIC_URL, TEAM_TEMP_TOKEN_TTL_MS } from "@/core/constants";
+import { PUBLIC_URL } from "@/config/instance";
+import { TEAM_TEMP_TOKEN_TTL_MS } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import {
 	type AssignmentPK,

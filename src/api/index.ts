@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import { clearSessionCookie } from "@/auth/session-cookie";
-import { AUTOSAVE_ROOT } from "@/core/constants";
+import { AUTOSAVE_ROOT } from "@/config/instance";
 import { NotFound } from "@/core/error";
 import * as schema from "@/core/schemas/all";
 import { slug, username } from "@/core/schemas/base";

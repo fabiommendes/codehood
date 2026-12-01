@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { SYSTEM, type UserActor } from "@/auth/actor";
-import { BLOB_QUOTA_BY_ROLE } from "@/core/constants";
+import { BLOB_QUOTA_BY_ROLE } from "@/config/instance";
 import { NotAllowed, NotFound } from "@/core/error";
 import {
 	attachmentAttach,

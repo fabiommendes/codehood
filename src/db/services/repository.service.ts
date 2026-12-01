@@ -12,7 +12,7 @@ import { pipeline } from "node:stream/promises";
 import type { z } from "zod";
 import { type Actor, SYSTEM } from "@/auth/actor";
 import { hasPerm } from "@/auth/permissions";
-import { PUBLIC_URL } from "@/core/constants";
+import { PUBLIC_URL } from "@/config/instance";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import { attachmentSchema } from "@/core/schemas/attachment";
 import type { AttachmentId, CourseId, RepositoryId } from "@/core/schemas/base";

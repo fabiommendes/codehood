@@ -30,7 +30,7 @@ pnpm-debug.log*
 *.db-wal
 *.db-shm
 
-# resource blobs (RESOURCE_ROOT, see src/constants.ts)
+# resource blobs (RESOURCE_ROOT, see src/config/instance.ts)
 /storage/
 
 # macOS-specific files

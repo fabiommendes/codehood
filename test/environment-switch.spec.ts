@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE_OPTIONS } from "@/config/instance";
 
-/// Loads `src/core/constants.ts` in a fresh Node process with `env` applied,
+/// Loads `src/config/instance.ts` in a fresh Node process with `env` applied,
 /// returning whatever it printed or the error it died with.
 function loadConstants(env: Record<string, string | undefined>): {
 	ok: boolean;
@@ -13,7 +13,7 @@ function loadConstants(env: Record<string, string | undefined>): {
 			"node_modules/.bin/tsx",
 			[
 				"-e",
-				'import("@/core/constants").then((m) => console.log(m.ENVIRONMENT));',
+				'import("@/config/instance").then((m) => console.log(m.ENVIRONMENT));',
 			],
 			{
 				env: { ...process.env, ...env },

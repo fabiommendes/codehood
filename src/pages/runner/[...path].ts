@@ -11,7 +11,7 @@ import {
 } from "@codehood/runner/server/layout";
 import { requestSide } from "@codehood/runner/server/routing";
 import type { APIRoute } from "astro";
-import { PRODUCTION, PUBLIC_URL, RUNNER_ORIGIN } from "@/core/constants";
+import { PRODUCTION, PUBLIC_URL, RUNNER_ORIGIN } from "@/config/instance";
 
 /// Bundle directory: the nearest `runner-bundle/` up from this module (the
 /// server build keeps it next to `server/`), or the dev one under `.astro/`.

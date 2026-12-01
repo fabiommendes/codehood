@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { AstroCookies } from "astro";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
 import { requireUser } from "@/auth/require-user";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/core/constants";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
 import { CheckInError, FieldError, NotFound } from "@/core/error";
 import type { RollCallId } from "@/core/schemas/base";
 import { checkInCode, checkInSignUp } from "@/core/schemas/roll-call";

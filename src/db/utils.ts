@@ -1,5 +1,5 @@
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
-import { DEVELOPMENT } from "@/core/constants";
+import { DEVELOPMENT } from "@/config/instance";
 import {
 	type ActionCode,
 	InvalidData,

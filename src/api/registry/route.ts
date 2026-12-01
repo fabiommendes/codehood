@@ -5,7 +5,7 @@ import {
 import type { APIContext, AstroCookies } from "astro";
 import { ZodObject, type ZodType, z } from "zod";
 import type { UserActor } from "@/auth/actor";
-import { SESSION_COOKIE } from "@/core/constants";
+import { SESSION_COOKIE } from "@/config/instance";
 import { InvalidData, NotAllowed, TooManyRequests } from "@/core/error";
 import { responseFromException } from "@/core/error-server";
 import { buffer } from "@/core/schemas/base";

@@ -1,5 +1,5 @@
 import { FULL_ACCESS } from "@/auth/actor";
-import { SESSION_COOKIE } from "@/core/constants";
+import { SESSION_COOKIE } from "@/config/instance";
 import { db } from "@/db";
 import { persistedUserFactory, userFactory } from "@/fixtures/user.factory";
 import { TEST_BASE_URL } from "./env";

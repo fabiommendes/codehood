@@ -13,7 +13,7 @@ import { serveTeamGit } from "@/api/team-git";
 import {
 	ASSIGNMENT_MAX_FILE_BYTES,
 	ASSIGNMENT_MAX_REPO_BYTES,
-} from "@/core/constants";
+} from "@/config/instance";
 import { db } from "@/db";
 import { pushRules } from "@/services/assignment-delivery";
 import { bareRepositoryPath } from "@/services/git/bare";

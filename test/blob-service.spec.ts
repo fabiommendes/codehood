@@ -13,7 +13,7 @@ import { expect, test } from "@playwright/test";
 import fc from "fast-check";
 import type { Actor } from "@/auth/actor";
 import { FULL_ACCESS, SYSTEM } from "@/auth/actor";
-import type { AttachmentLinkMode } from "@/core/constants";
+import type { AttachmentLinkMode } from "@/config/instance";
 import { prisma } from "@/db/client";
 import { makeAttachmentService } from "@/db/services/attachment.service";
 import { type BlobService, makeBlobService } from "@/db/services/blob.service";
