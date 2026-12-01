@@ -11,6 +11,7 @@ import { makeAnswerEditService } from "./services/answer-edit.service";
 import { makeApiKeyService } from "./services/api-key.service";
 import { makeAssignmentService } from "./services/assignment.service";
 import { makeAttachmentService } from "./services/attachment.service";
+import { makeAuthService } from "./services/auth.service";
 import { makeBlobService } from "./services/blob.service";
 import { makeCalendarEventService } from "./services/calendar-event.service";
 import { makeCalendarFeedService } from "./services/calendar-feed.service";
@@ -105,6 +106,11 @@ export type {
 	AttachmentPK,
 	AttachmentUpdate,
 } from "./services/attachment.service";
+export type {
+	AuthService,
+	Credentials,
+	SignedIn,
+} from "./services/auth.service";
 export type {
 	Blob,
 	BlobCreate,
@@ -329,6 +335,7 @@ export const db = {
 	apiKey: makeApiKeyService(),
 	assignment: makeAssignmentService(),
 	attachment: attachmentService,
+	auth: makeAuthService(),
 	blob: blobService,
 	calendarEvent: makeCalendarEventService(),
 	calendarFeed: makeCalendarFeedService(),

@@ -1,8 +1,7 @@
 import type { ActionAPIContext } from "astro:actions";
-import { ActionError, defineAction } from "astro:actions";
+import { defineAction } from "astro:actions";
 import { requireUser } from "@/auth/require-user";
-import { clearSessionCookie } from "@/auth/session-cookie";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
+import { clearSessionCookie, setSessionCookie } from "@/auth/session-cookie";
 import { FieldError, NotAllowed } from "@/core/error";
 import { profileUpdate } from "@/core/schemas/user";
 import { db, schema } from "@/db";
@@ -33,43 +32,22 @@ export const profile = {
 		}),
 	}),
 
-	/** @model AuthLifecycle.ChangePassword */
 	changePassword: defineAction({
 		accept: "form",
 		input: schema.passwordChange,
 		handler: withActionErrors(async (input, context) => {
 			const actor = requireUser(context);
-			const user = await db.user.findOne(
-				{ username: actor.username },
-				{ actor },
-			);
-			if (!user) {
-				throw new ActionError({
-					code: "UNAUTHORIZED",
-					message: m.errors_current_password_incorrect(),
-				});
-			}
-
 			try {
-				await db.user.changePassword(user, input, { actor });
+				// The change revoked every session, this one included; the new
+				// one keeps this browser signed in.
+				const session = await db.auth.changePassword(input, { actor });
+				setSessionCookie(context.cookies, session);
 			} catch (error) {
 				if (error instanceof NotAllowed) {
 					throw new FieldError("currentPassword", error.message);
 				}
 				throw error;
 			}
-
-			// The change revoked every session, this one included. Minting a
-			// replacement keeps the device the change was made from signed in,
-			// while the others still have to log in again.
-			const { token, session } = await db.session.create(
-				{ username: user.username },
-				{ actor },
-			);
-			context.cookies.set(SESSION_COOKIE, token, {
-				...SESSION_COOKIE_OPTIONS,
-				expires: session.expiresAt,
-			});
 		}),
 	}),
 
@@ -105,12 +83,11 @@ export const profile = {
 		),
 	}),
 
-	/** @model AuthLifecycle.LogoutEverywhere */
 	logoutEverywhere: defineAction({
 		accept: "form",
 		handler: async (_input, context) => {
 			const actor = requireUser(context);
-			await db.session.delete({ username: actor.username }, { actor });
+			await db.auth.logoutEverywhere({ actor });
 			clearSessionCookie(context.cookies);
 		},
 	}),

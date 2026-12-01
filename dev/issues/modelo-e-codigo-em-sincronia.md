@@ -104,7 +104,8 @@ Regras candidatas (a confirmar e completar com as lacunas conhecidas):
    `exam-lifecycle`.~~ Feito.
 3. ~~Teste de caminhos para a autenticação.~~ Feito.
 4. ~~Drift de propósito, para provar que 2 e 3 pegam.~~ Feito, tabela abaixo.
-5. A refatoração da autenticação, com o teste de caminhos como rede.
+5. ~~A refatoração da autenticação, com o teste de caminhos como rede.~~
+   O serviço está feito (`db.auth`); as lacunas seguem uma a uma.
 6. Teste de caminhos para o `exam-lifecycle`, que precisa do relógio.
 
 ## Progresso (2026-12-01)
@@ -178,9 +179,8 @@ Também conferido, sem lacuna: não há fixação de sessão (o token é sempre
 novo), nenhum caminho muda o papel de um usuário, e seis usos simultâneos de
 um convite com `maxUses: 1` dão um aceito.
 
-Observações sem regra no modelo: sessão sem vida máxima e chave sem prazo; o
-login da web não gasta o hash falso (`src/actions/auth.ts:35`), então o tempo
-de resposta diz se o login existe; `user.delete` falha com erro de chave
+Observações sem regra no modelo: sessão sem vida máxima e chave sem prazo;
+`user.delete` falha com erro de chave
 estrangeira para quem criou ou usou um convite (`prisma/schema.prisma:173`,
 `:189`).
 
@@ -198,13 +198,15 @@ Cada mudança foi feita, os dois testes rodaram e ela foi desfeita.
 | `validateSession` deixa de recusar sessão expirada                | passou         | passou na primeira versão; **pegou** depois que o modelo ganhou o estado `expired` |
 | Só o modelo: `ResetPassword` deixa de encerrar as sessões         | **pegou** (caminhos velhos) | passou, até gerar os caminhos |
 | Handler: `auth.logout` passa a apagar todas as sessões            | passou         | **passou** |
-| Handler: o logout REST deixa de revogar a chave do pedido         | passou         | **passou** |
+| Handler: o logout REST deixa de revogar a chave do pedido         | passou         | **passou**; com a orquestração em `db.auth`, **pegou** (23 caminhos) |
 
 O que escapa:
 
-- Mudança no handler que não toca os serviços. A tabela de ações repete as
+- Mudança no handler que não toca os serviços. A tabela de ações repetia as
   chamadas de cada action e de cada endpoint, porque um teste `unit` não
-  importa `astro:actions`. É o que o passo 5 resolve.
+  importa `astro:actions`. O passo 5 resolveu: a orquestração está em
+  `db.auth` e a tabela chama as mesmas operações. Ainda escapa o handler que
+  escolhe a operação errada ou volta a chamar `db.session` direto.
 - Enum do Prisma mudado sem `db:generate`: o SQLite guarda texto e o cliente
   gerado é o antigo, então só o `check:models` acusa.
 - Mudança de comportamento num serviço não aparece no `check:models`, e
@@ -221,15 +223,18 @@ O que escapa:
 
 O que ela precisa fazer para o teste de caminhos virar rede de verdade:
 
-1. Criar um serviço de autenticação (os `TODO` de `user.service.ts` e de
-   `src/api/auth.ts` já pedem) com uma operação por ação do modelo: `login`,
-   `apiLogin`, `logout`, `logoutEverywhere`, `changePassword`,
-   `resetPassword`, `acceptInvite`, `joinWithInvite`. As actions e os
-   endpoints ficam só com o cookie.
-2. Trocar cada linha das tabelas de `test/models/` por uma chamada a esse
-   serviço e mover as âncoras. O teste tem que continuar verde sem tocar no
-   modelo: é a prova de que o comportamento não mudou. Depois disso os dois
-   drifts de handler acima passam a ser pegos.
+1. ~~Criar um serviço de autenticação com uma operação por ação do
+   modelo.~~ Feito: `src/db/services/auth.service.ts` (`db.auth`), com
+   `login`, `apiLogin`, `logout`, `logoutEverywhere`, `forceLogout`,
+   `createApiKey`, `revokeApiKey`, `changePassword`, `apiChangePassword`,
+   `resetPassword`, `acceptInvite` e `joinWithInvite`. As actions e os
+   endpoints ficam só com o cookie. `user.changePassword` e
+   `user.resetPassword` continuam no serviço de usuário, e `db.auth` os
+   chama. De passagem, o login da web passou a gastar o hash falso para
+   login desconhecido, como o da API já fazia: os dois usam a mesma função.
+2. ~~Trocar cada linha das tabelas de `test/models/` por uma chamada a esse
+   serviço e mover as âncoras.~~ Feito, com o teste verde sem tocar no
+   modelo.
 3. Só então corrigir as lacunas, uma por commit, cada uma começando pelo
    modelo: muda a ação, a regra passa no TLC, `pnpm run models:traces`, o
    teste falha, o código é corrigido. Precisam de decisão humana antes:

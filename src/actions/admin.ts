@@ -1,6 +1,6 @@
 import { defineAction } from "astro:actions";
 import { requireUser } from "@/auth/require-user";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
+import { setSessionCookie } from "@/auth/session-cookie";
 import { FieldError } from "@/core/error";
 import {
 	disciplineCreate,
@@ -48,36 +48,24 @@ export const admin = {
 		}),
 	}),
 
-	/** @model AuthLifecycle.ForceLogout */
 	forceLogout: defineAction({
 		accept: "form",
 		input: userByUsername,
 		handler: withServiceErrors(async (input, context) => {
 			const actor = requireUser(context);
-			await db.session.delete({ username: input.username }, { actor });
+			await db.auth.forceLogout(input, { actor });
 		}),
 	}),
 
-	/** @model AuthLifecycle.ResetPassword */
 	resetPassword: defineAction({
 		accept: "form",
 		input: passwordReset,
 		handler: withServiceErrors(async (input, context) => {
 			const actor = requireUser(context);
-			await db.user.resetPassword(input, { actor });
-
 			// The reset revoked every session of the account. When it is the
-			// admin's own, keep this device signed in, as a password change does.
-			if (input.username === actor.username) {
-				const { token, session } = await db.session.create(
-					{ username: actor.username },
-					{ actor },
-				);
-				context.cookies.set(SESSION_COOKIE, token, {
-					...SESSION_COOKIE_OPTIONS,
-					expires: session.expiresAt,
-				});
-			}
+			// admin's own, the service opens a new one for this browser.
+			const session = await db.auth.resetPassword(input, { actor });
+			if (session) setSessionCookie(context.cookies, session);
 		}),
 	}),
 

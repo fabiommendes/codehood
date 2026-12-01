@@ -10,12 +10,17 @@ desenhados pela skill `statechart` (`.claude/skills/statechart/`).
 | `AuthLifecycle.tla`   | As credenciais de **uma** conta: senha, a sessão de dois navegadores e uma chave de API. |
 | `InviteLifecycle.tla` | **Um** convite e duas pessoas com o link: o convidado e um estranho.      |
 
-`AuthLifecycle` segue `src/db/services/{session,user,api-key}.service.ts` e os
-handlers que os chamam (`src/actions/{auth,profile,admin}.ts`,
-`src/api/auth.ts`, `src/commands/reset-password.ts`). `InviteLifecycle` segue
-`src/db/services/invite.service.ts`, a permissão `invite.create` e as actions
-`auth.acceptInvite` e `auth.joinWithInvite`. O comentário acima de cada ação
-do modelo diz qual código ela repete.
+`AuthLifecycle` segue o serviço de autenticação
+(`src/db/services/auth.service.ts`, `db.auth`) e os serviços que ele orquestra
+(`src/db/services/{session,user,api-key}.service.ts`). `InviteLifecycle` segue
+`src/db/services/invite.service.ts`, a permissão `invite.create` e as
+operações `db.auth.acceptInvite` e `db.auth.joinWithInvite`. O comentário
+acima de cada ação do modelo diz qual código ela repete.
+
+Cada ação que emite ou encerra uma credencial é uma operação de `db.auth`. Os
+handlers (`src/actions/{auth,profile,admin}.ts`, `src/api/auth.ts`,
+`src/api/index.ts`, `src/commands/reset-password.ts`) leem o cookie, chamam
+uma operação e gravam ou apagam o cookie.
 
 ## Regras de `AuthLifecycle`
 
@@ -137,9 +142,6 @@ modelo não tem a variável.
 
 - Sessão não tem vida máxima: usada a cada 15 dias, é renovada para sempre
   (`session.service.ts:137`). Chave de API não tem prazo nenhum.
-- O login da web não gasta o hash falso para login desconhecido
-  (`src/actions/auth.ts:35`); o da API gasta. O tempo de resposta diz se o
-  login existe.
 - Entrar de novo num navegador que já tem sessão deixa a sessão anterior
   viva no banco até expirar.
 - `user.delete` falha com erro de chave estrangeira para quem criou ou usou
@@ -173,7 +175,7 @@ outro estado.
 | :-------------------- | :------------------------------------ | :----------------------------------------------------------- |
 | Caminhos              | `test/fixtures/models/<Modelo>.json`  | Estados, passos habilitados em cada estado e caminhos que juntos dão todos os passos do modelo. |
 | Função de abstração   | `state()` em `test/models/*-lifecycle.ts` | Lê o banco e devolve o estado do modelo.                 |
-| Tabela de ações       | `actions` no mesmo arquivo            | Para cada ação do modelo, as chamadas de serviço que a executam. |
+| Tabela de ações       | `actions` no mesmo arquivo            | Para cada ação do modelo, a operação de `db.auth` (ou do serviço dono da ação) que a executa. |
 | Relógio               | `test/models/clock.ts`                | Troca o `Date` global; `Wait` avança 16 dias e `InviteExpires` 8. |
 | Percurso              | `test/models/replay.ts`               | Anda o caminho, compara os estados e tenta os passos recusados. |
 
@@ -207,11 +209,13 @@ estados, e falha se uma delas mudar o que uma ação faz com as outras.
 ### O que o teste não vê
 
 - As actions do Astro e os endpoints REST não podem ser importados num teste
-  `unit`, então a tabela repete as chamadas de serviço de cada handler, na
-  mesma ordem. Uma mudança no handler que não toca os serviços (por exemplo
-  o logout da web passar a apagar todas as sessões) passa pelo teste. A
-  refatoração que leva essa orquestração para um serviço de autenticação
-  resolve: cada linha da tabela vira uma chamada.
+  `unit`. Cada um chama uma operação de `db.auth`, e a tabela chama a mesma
+  operação, com o ator que o middleware montaria. O teste não vê o que o
+  handler faz fora dela: qual operação ele escolhe, de onde tira o token e o
+  que faz com o cookie. Um handler que volte a chamar `db.session` ou
+  `db.apiKey` direto também escapa.
+- O cadastro pelo check-in (`src/actions/check-in.ts`) cria a conta e abre a
+  sessão sem passar por `db.auth`; não está no modelo.
 - Onde o modelo tem um limite que o código não tem (um convite, uma chave,
   uma conta por pessoa), o passo desabilitado não é tentado. A tabela diz
   quais em `whenDisabled`.

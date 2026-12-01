@@ -3,7 +3,6 @@ import { Command } from "commander";
 import { FULL_ACCESS } from "@/auth/actor";
 import { db } from "@/db";
 
-/** @model AuthLifecycle.ManageResetPassword */
 export const resetPasswordCommand = new Command("reset-password")
 	.description("Reset the password for a given user")
 	.argument("<email>", "email address of the user")
@@ -29,8 +28,8 @@ export const resetPasswordCommand = new Command("reset-password")
 			return;
 		}
 
-		// resetPassword, not updatePassword: the old password's sessions end too.
-		await db.user.resetPassword(
+		// The reset of the auth service: the old password's sessions end too.
+		await db.auth.resetPassword(
 			{ username: user.username, newPassword: password },
 			FULL_ACCESS,
 		);

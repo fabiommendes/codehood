@@ -924,7 +924,6 @@ export const userApi = {
 			});
 		},
 	}),
-	/** @model AuthLifecycle.ApiChangePassword */
 	changePassword: POST("/api/user/me/change-password", {
 		in: schema.passwordChange.openapi("PasswordChangeRequest"),
 		out: z.object({ success: z.boolean() }).openapi("PasswordChangeResponse"),
@@ -935,13 +934,7 @@ export const userApi = {
 		tags: userTags,
 		errors: userErrors,
 		handler: async ({ actor, body, cookies }) => {
-			const user = await db.user.findOne(
-				{ username: actor.username },
-				{ actor },
-			);
-			if (!user) throw new NotFound("user", { id: actor.username });
-
-			await db.user.changePassword(user, body, { actor });
+			await db.auth.apiChangePassword(body, { actor });
 			clearSessionCookie(cookies);
 			return { success: true };
 		},

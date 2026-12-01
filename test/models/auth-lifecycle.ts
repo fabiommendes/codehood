@@ -1,15 +1,16 @@
 /// The abstraction function and the action table of
 /// `dev/models/auth-lifecycle/AuthLifecycle.tla`.
 ///
-/// The handlers of `src/actions/` and `src/api/auth.ts` cannot be imported
-/// here (they need Astro), so each action repeats the service calls of its
-/// handler, in the same order. A change to a handler that leaves the services
-/// alone is therefore not seen by this test.
+/// The handlers of `src/actions/` and `src/api/` cannot be imported here (they
+/// need Astro). Each of them calls one operation of the auth service
+/// (`db.auth`) and handles the cookie, so each row of the table calls that
+/// operation, with the actor the middleware would build from the cookie or
+/// from the Bearer key.
 
 import { randomBytes } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
-import { dummyPasswordHash, verifyPassword } from "@/auth/password";
+import { verifyPassword } from "@/auth/password";
 import { hashToken } from "@/auth/token";
 import { db, type User } from "@/db";
 import { prisma } from "@/db/client";
@@ -164,46 +165,31 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 
 	/// `auth.login`, with `tried` as the password typed.
 	async function webLogin(tried: string) {
-		const user = await db.user.findOne({ login: username }, FULL_ACCESS);
-		if (!user || !(await verifyPassword(user.passwordHash, tried))) return null;
-		const { token } = await db.session.create({ username }, FULL_ACCESS);
-		cookies.web = token;
-		return token;
+		const { session } = await db.auth.login({
+			login: username,
+			password: tried,
+		});
+		cookies.web = session.token;
 	}
 
 	/// `POST /api/auth/login`, with `tried` as the password sent.
 	async function apiLogin(tried: string) {
-		const user = await db.user.findOne({ login: username }, FULL_ACCESS);
-		const hash = user?.passwordHash ?? (await dummyPasswordHash());
-		const valid = await verifyPassword(hash, tried);
-		if (!user || !valid) return null;
-		const created = await db.apiKey.create(
-			{
-				createdBy: { username: user.username, name: user.name },
-				name: "Login token",
-				kind: "CLI",
-			},
-			{ actor: user },
-		);
-		const session = await db.session.create({ username }, { actor: user });
-		key = { token: created.token as string, publicId: created.publicId };
-		cookies.api = session.token;
-		return created;
+		const signedIn = await db.auth.apiLogin({
+			login: username,
+			password: tried,
+		});
+		key = {
+			token: signedIn.key.token as string,
+			publicId: signedIn.key.publicId,
+		};
+		cookies.api = signedIn.session.token;
 	}
 
-	/// `user.changePassword()` as `actor`, to a new password.
-	async function changePassword(actor: UserActor) {
-		const user = await db.user.findOne({ username }, { actor });
-		if (!user) return null;
-		const next = newPassword();
-		await db.user.changePassword(
-			user,
-			{ currentPassword: password, newPassword: next },
-			{ actor },
-		);
-		await rotate(next);
-		return user;
-	}
+	/// What a password change sends, with a new password.
+	const passwordChange = (currentPassword: string) => ({
+		currentPassword,
+		newPassword: newPassword(),
+	});
 
 	const actions: Record<string, ActionEntry> = {
 		WebLogin: {
@@ -254,7 +240,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 			run: (slot) =>
 				attempt(async () => {
 					const token = cookies[slot as Slot];
-					if (token) await db.session.delete({ token }, FULL_ACCESS);
+					if (token) await db.auth.logout({ token });
 				}),
 			whenDisabled: () => "noop",
 		},
@@ -264,7 +250,9 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 				attempt(async () => {
 					const actor = await actorOfSession(cookies[slot as Slot]);
 					if (!actor) return null;
-					return db.session.delete({ username: actor.username }, { actor });
+					return slot === "web"
+						? db.auth.logoutEverywhere({ actor })
+						: db.auth.apiLogout({}, { actor });
 				}),
 			whenDisabled: unlessExpired,
 		},
@@ -275,14 +263,13 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 					const bearer = await actorOfKey(key?.token);
 					if (!bearer) return null;
 					const { actor, id } = bearer;
-					await db.session.delete({ username: actor.username }, { actor });
-					return db.apiKey.delete({ id }, { actor });
+					return db.auth.apiLogout({ apiKey: { id } }, { actor });
 				}),
 		},
 		// `admin.forceLogout`.
 		ForceLogout: {
 			run: () =>
-				attempt(() => db.session.delete({ username }, { actor: adminActor })),
+				attempt(() => db.auth.forceLogout({ username }, { actor: adminActor })),
 		},
 		// `auth.createApiKey`.
 		CreateApiKey: {
@@ -290,12 +277,8 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 				attempt(async () => {
 					const actor = await actorOfSession(cookies[slot as Slot]);
 					if (!actor) return null;
-					const created = await db.apiKey.create(
-						{
-							createdBy: { username: actor.username, name: actor.name },
-							name: "A key of the owner",
-							kind: "CLI",
-						},
+					const created = await db.auth.createApiKey(
+						{ name: "A key of the owner", kind: "CLI" },
 						{ actor },
 					);
 					key = { token: created.token as string, publicId: created.publicId };
@@ -326,19 +309,21 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 		RevokeApiKey: {
 			run: () =>
 				attempt(() =>
-					db.apiKey.delete(
+					db.auth.revokeApiKey(
 						{ publicId: key?.publicId ?? "no-such-key" },
 						{ actor: adminActor },
 					),
 				),
 		},
-		// `profile.changePassword`: the change, then a new session for this browser.
+		// `profile.changePassword`: the change, and a new session for this browser.
 		ChangePassword: {
 			run: (slot) =>
 				attempt(async () => {
 					const actor = await actorOfSession(cookies[slot as Slot]);
-					if (!actor || !(await changePassword(actor))) return null;
-					const { token } = await db.session.create({ username }, { actor });
+					if (!actor) return null;
+					const input = passwordChange(password);
+					const { token } = await db.auth.changePassword(input, { actor });
+					await rotate(input.newPassword);
 					cookies[slot as Slot] = token;
 					return token;
 				}),
@@ -352,47 +337,51 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 						(await actorOfSession(cookies.web)) ??
 						(await actorOfSession(cookies.api)) ??
 						(await actorOfKey(key?.token))?.actor;
-					return actor ? changePassword(actor) : null;
+					if (!actor) return null;
+					const input = passwordChange(password);
+					await db.auth.apiChangePassword(input, { actor });
+					await rotate(input.newPassword);
+					return actor;
 				}),
 			// Trying an expired cookie here would drop its row.
 			whenDisabled: (s: AuthState) =>
 				SLOTS.some((slot) => s.sess[slot] === "expired") ? "skip" : "refuse",
 		},
+		// Tried as the account itself: the password is all that can be wrong.
 		ChangePasswordWithWrongPassword: {
-			run: () =>
-				attempt(async () => {
-					const user = await findUser();
-					if (!user) return null;
-					return db.user.changePassword(
-						user,
-						{
-							currentPassword: previousPassword ?? "not-the-password",
-							newPassword: newPassword(),
-						},
-						{ actor: user },
-					);
-				}),
+			run: async () => {
+				const actor = await findUser();
+				if (!actor) return "refused";
+				const wrong = previousPassword ?? "not-the-password";
+				const web = await attempt(() =>
+					db.auth.changePassword(passwordChange(wrong), { actor }),
+				);
+				if (web !== "refused") return web;
+				return attempt(() =>
+					db.auth.apiChangePassword(passwordChange(wrong), { actor }),
+				);
+			},
 		},
 		// `admin.resetPassword`.
 		ResetPassword: {
 			run: () =>
 				attempt(async () => {
 					const next = newPassword();
-					await db.user.resetPassword(
+					await db.auth.resetPassword(
 						{ username, newPassword: next },
 						{ actor: adminActor },
 					);
 					await rotate(next);
 				}),
 		},
-		// `manage reset-password`.
+		// `manage reset-password`: the command finds the account by its email.
 		ManageResetPassword: {
 			run: () =>
 				attempt(async () => {
 					const user = await db.user.findOne({ email }, FULL_ACCESS);
 					if (!user) return null;
 					const next = newPassword();
-					await db.user.resetPassword(
+					await db.auth.resetPassword(
 						{ username: user.username, newPassword: next },
 						FULL_ACCESS,
 					);

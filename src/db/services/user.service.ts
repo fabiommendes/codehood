@@ -355,7 +355,6 @@ export const makeUserService = defineService<UserT>()((client) => {
 		},
 	});
 
-	// TODO: this method should be moved to the auth service.
 	/**
 	 * Sets a user's password without proof of the current one.
 	 *
@@ -378,7 +377,6 @@ export const makeUserService = defineService<UserT>()((client) => {
 		},
 	});
 
-	// TODO: move to the auth service.
 	/**
 	 * Replaces a user's password once the current one is proven, and revokes
 	 * every session they hold.
@@ -387,8 +385,8 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * password reset: without it, a session or API key held for a moment
 	 * becomes permanent ownership of the account. `updatePassword` is the
 	 * reset, and stays SYSTEM/admin territory. The session sweep makes a change
-	 * useful as incident response, so a caller that owns a session cookie
-	 * should mint a fresh one afterwards. API keys survive, since revoking
+	 * useful as incident response; `auth.changePassword` mints a fresh one for
+	 * the browser the change came from. API keys survive, since revoking
 	 * every robot on a routine password change is its own outage; `/profile`
 	 * lists them for revoking one by one.
 	 *
@@ -419,7 +417,6 @@ export const makeUserService = defineService<UserT>()((client) => {
 		},
 	});
 
-	// TODO: move to the auth service.
 	/**
 	 * Replaces a user's password without proof of the current one, and revokes every session they hold.
 	 *

@@ -17,3 +17,16 @@ export function sessionCookieClearOptions(
 export function clearSessionCookie(cookies: AstroCookies): void {
 	cookies.delete(SESSION_COOKIE, sessionCookieClearOptions());
 }
+
+/**
+ * Hands the browser the token of a session just opened, to expire when the session does.
+ */
+export function setSessionCookie(
+	cookies: AstroCookies,
+	opened: { token: string; session: { expiresAt: Date } },
+): void {
+	cookies.set(SESSION_COOKIE, opened.token, {
+		...SESSION_COOKIE_OPTIONS,
+		expires: opened.session.expiresAt,
+	});
+}

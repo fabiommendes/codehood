@@ -2,9 +2,8 @@
 /// `dev/models/auth-lifecycle/InviteLifecycle.tla`.
 ///
 /// `auth.acceptInvite` and `auth.joinWithInvite` cannot be imported here (they
-/// need Astro), so `acceptInvite` and `joinWithInvite` below repeat their
-/// service calls, in the same order. A change to those handlers that leaves
-/// the services alone is therefore not seen by this test.
+/// need Astro). Each calls one operation of the auth service (`db.auth`) and
+/// handles the cookie, so the table calls those operations.
 
 import { randomBytes } from "node:crypto";
 import type { Role } from "@/auth/actor";
@@ -120,60 +119,28 @@ export async function startInviteScenario(clock: TestClock): Promise<Scenario> {
 		};
 	}
 
-	/// `auth.acceptInvite`, without the session it opens at the end.
+	/// `auth.acceptInvite`, with what the person types in the sign-up form.
 	async function acceptInvite(person: Person, address: string) {
 		const token = invite?.token ?? "no-such-invite";
-		const found = await db.invite.findOne({ token }, FULL_ACCESS);
-		if (!found) return null;
-		if (db.invite.checkRedeemable(found, address)) return null;
-		return prisma.$transaction(async (tx) => {
-			const created = await db.user.create(
-				signUp(person, address, found.invitedRole),
-				{ ...FULL_ACCESS, tx },
-			);
-			await db.invite.redeem(token, created.username, address, {
-				...FULL_ACCESS,
-				tx,
-			});
-			if (found.courseId) {
-				await db.enrollment.create(
-					{ course: found.courseId, username: created.username },
-					{ ...FULL_ACCESS, tx },
-				);
-			}
-			return created;
+		// The invite decides the role, not the form.
+		const { role: _role, ...typed } = signUp(person, address, "STUDENT");
+		return db.auth.acceptInvite({
+			...typed,
+			githubId: typed.githubId ?? undefined,
+			schoolId: typed.schoolId ?? undefined,
+			token,
 		});
 	}
 
-	/// `auth.joinWithInvite`. Already being enrolled answers without redeeming.
+	/// `auth.joinWithInvite`, as the account of `person`.
 	async function joinWithInvite(person: Person) {
 		const token = invite?.token ?? "no-such-invite";
-		const user = await db.user.findOne(
+		const actor = await db.user.findOne(
 			{ username: usernames[person] },
 			FULL_ACCESS,
 		);
-		const found = await db.invite.findOne({ token }, FULL_ACCESS);
-		if (!found || !user) return null;
-		if (!found.courseId || found.invitedRole !== "STUDENT") return null;
-		if (user.role !== "STUDENT") return null;
-		const courseId = found.courseId;
-		const enrolled = await db.enrollment.findOne(
-			{ course: courseId, username: user.username },
-			{ actor: user },
-		);
-		if (enrolled?.status === "ACTIVE") return courseId;
-		if (db.invite.checkRedeemable(found, user.email)) return null;
-		await prisma.$transaction(async (tx) => {
-			await db.invite.redeem(token, user.username, user.email, {
-				...FULL_ACCESS,
-				tx,
-			});
-			await db.enrollment.create(
-				{ course: courseId, username: user.username },
-				{ ...FULL_ACCESS, tx },
-			);
-		});
-		return courseId;
+		if (!actor) return null;
+		return db.auth.joinWithInvite({ token }, { actor });
 	}
 
 	const publicId = () => ({ publicId: invite?.publicId ?? "no-such-invite" });

@@ -26,7 +26,11 @@ export type InviteErrorCode =
 	| "expired"
 	| "email_mismatch"
 	| "exhausted"
-	| "already_redeemed";
+	| "already_redeemed"
+	/// Joining a course with an invite that has none: it exists to create an account.
+	| "creates_account"
+	/// Joining a course with an account that is not a student's.
+	| "not_student";
 
 export class InviteError extends Error {
 	constructor(public code: InviteErrorCode) {
