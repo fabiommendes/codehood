@@ -64,6 +64,8 @@ export type RuleViolation = {
 	rule: string;
 	from: string;
 	to: string;
+	/** The files between `from` and `to`, for a rule that follows chains of imports. */
+	via?: string[];
 };
 
 /** One import a cycle goes through, at file level. */

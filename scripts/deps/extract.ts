@@ -13,6 +13,7 @@ import path from "node:path";
 import { cruise, type IModule } from "dependency-cruiser";
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 import { unshadow, writeShadowTree } from "./astro";
+import type { BuiltinImport } from "./browser";
 import { CONFIG } from "./config";
 import { enforcedRules, proposedRules } from "./rules";
 import type {
@@ -59,6 +60,8 @@ export type Extraction = {
 	ruleViolations: Record<string, number>;
 	/** Every violation of the enforced rules. */
 	enforced: RuleViolation[];
+	/** The runtime imports of Node built-ins, per file; the graph leaves them out. */
+	builtins: Map<string, BuiltinImport[]>;
 };
 
 /**
@@ -164,12 +167,22 @@ async function extractWith(
 
 	const edges = new Map<string, FileEdge>();
 	const external: Record<string, number> = {};
+	const builtins = new Map<string, BuiltinImport[]>();
 	for (const module of cruised) {
 		const from = unshadow(module.source, shadowDir);
 		if (!files.has(from)) continue;
 		const shadowed = from !== module.source;
 		for (const dep of module.dependencies) {
-			if (dep.coreModule) continue;
+			if (dep.coreModule) {
+				if (kindOf(dep.dependencyTypes, dep.dynamic) === "type") continue;
+				const list = builtins.get(from) ?? [];
+				list.push({
+					spec: dep.module,
+					line: lineOf(sources.get(from) ?? [], dep.module),
+				});
+				builtins.set(from, list);
+				continue;
+			}
 			const to = unshadow(dep.resolved, shadowDir);
 			if (dep.couldNotResolve || !files.has(to)) {
 				// Paths that left the cruised folders (a package.json) are not ids.
@@ -221,7 +234,7 @@ async function extractWith(
 			Object.entries(external).sort(([a], [b]) => a.localeCompare(b)),
 		),
 	};
-	return { graph, ruleViolations, enforced };
+	return { graph, ruleViolations, enforced, builtins };
 }
 
 function relativeSpec(repoRoot: string, from: string, absolute: string) {

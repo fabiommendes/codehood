@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze } from "./analyze";
+import { browserLeaks } from "./browser";
 import { CONFIG } from "./config";
 import { extract } from "./extract";
 import { collapse } from "./modules";
@@ -33,13 +34,18 @@ const write = (name: string, content: string) => {
 	console.info(`deps: wrote ${path.join(CONFIG.outDir, name)}`);
 };
 
-const { graph, ruleViolations, enforced } = await extract(repoRoot);
+const extraction = await extract(repoRoot);
+const { graph, ruleViolations, builtins } = extraction;
+const enforced = [...extraction.enforced, ...browserLeaks(graph, builtins)];
 const modules = collapse(graph);
 const analysis = analyze(graph, modules);
 
 for (const violation of enforced) {
+	const via = violation.via?.length
+		? ` (via ${violation.via.join(" -> ")})`
+		: "";
 	console.error(
-		`deps: ${violation.rule}: ${violation.from} -> ${violation.to}`,
+		`deps: ${violation.rule}: ${violation.from} -> ${violation.to}${via}`,
 	);
 }
 for (const cycle of analysis.cycles) {

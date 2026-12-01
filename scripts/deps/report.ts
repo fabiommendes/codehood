@@ -3,6 +3,7 @@
  * documents under `dev/`.
  */
 
+import { BROWSER_RULE } from "./browser";
 import { CONFIG } from "./config";
 import { enforcedRules, proposedRules } from "./rules";
 import type {
@@ -305,7 +306,7 @@ function enforcedSection(
 	enforced: RuleViolation[],
 	analysis: Analysis,
 ): string {
-	const rules = enforcedRules("").forbidden ?? [];
+	const rules = [...(enforcedRules("").forbidden ?? []), BROWSER_RULE];
 	const out = [
 		"## Regras em vigor",
 		"",
@@ -323,8 +324,9 @@ function enforcedSection(
 		"",
 	];
 	for (const violation of enforced) {
+		const via = (violation.via ?? []).map((file) => ` → \`${file}\``).join("");
 		out.push(
-			`- \`${violation.rule}\`: \`${violation.from}\` → \`${violation.to}\``,
+			`- \`${violation.rule}\`: \`${violation.from}\`${via} → \`${violation.to}\``,
 		);
 	}
 	if (enforced.length > 0) out.push("");
