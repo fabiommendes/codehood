@@ -189,8 +189,9 @@ removeTestDbDirs(process.cwd());
 
 // `node_modules` is the main checkout's, linked into the sandbox. The only
 // thing a run writes there is the jiti cache of prisma.config.ts, one file per
-// sandbox path: keep it in the sandbox, which Stryker deletes.
-process.env.JITI_FS_CACHE = path.resolve(".jiti-cache");
+// sandbox path that nothing removes. jiti reads this variable as a boolean (a
+// path counts as "on"), so turn the cache off: the file is a few lines.
+process.env.JITI_FS_CACHE = "false";
 
 const map = await loadMap();
 const mutant = process.env.__STRYKER_ACTIVE_MUTANT__;

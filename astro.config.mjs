@@ -144,12 +144,16 @@ export default defineConfig({
 					"tmp",
 					"playwright-report",
 					"coverage",
+					// Mutation and metrics reports.
+					"reports",
 					"dist",
 					"storage",
 					"deploy",
 					".base-ast-cache",
 					".claude",
 					".impeccable",
+					// Stryker's sandboxes: copies of the project, config files included.
+					".stryker-tmp",
 				]
 					.map((dir) => `${root}${dir}/**`)
 					.concat(`${root}*.db*`, `${root}.idea/**`)
