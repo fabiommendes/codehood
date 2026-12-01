@@ -1,0 +1,18 @@
+#!/bin/sh
+# Checks both models and draws their charts into $1 (default: tmp/statechart/auth-lifecycle).
+# Each view has its own .cfg with the rules its chart can show; the .cfg of each model has them all.
+# Exits 1 when a rule breaks, after drawing every chart.
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+out=${1:-$root/tmp/statechart/auth-lifecycle}
+status=0
+draw() {
+  rm -rf "$out/$2"
+  "$root/.claude/skills/statechart/scripts/statechart" "$here/$1.tla" \
+    --config "$here/view-$2.cfg" --view "$here/view-$2.mjs" --out "$out/$2" || status=$?
+}
+draw AuthLifecycle sessoes
+draw AuthLifecycle chaves
+draw InviteLifecycle convite
+draw InviteLifecycle pessoas
+exit $status
