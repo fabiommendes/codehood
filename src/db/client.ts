@@ -1,5 +1,5 @@
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { instrumentAdapter } from "@/perf/sqlite";
+import { instrumentAdapter } from "@/instrumentation/perf/sqlite";
 import {
 	PrismaClient,
 	Prisma as PrismaRuntime,

@@ -253,7 +253,7 @@ old autosaves out of the database, the log there is their only copy.
 
 In production the server writes its performance to stdout as JSON lines, next
 to its other events, so `journalctl -u codehood -o cat | jq` reads them. The
-code is `src/perf/`.
+code is `src/instrumentation/perf/`.
 
 | `event`        | When                                             | Main fields |
 | :------------- | :----------------------------------------------- | :---------- |

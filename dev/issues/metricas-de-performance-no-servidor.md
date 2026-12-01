@@ -15,8 +15,8 @@ creator: claude
 
 Na `teste2-elm` (`paradigmas`, 2026-11-13) o `codehood.dev` respondeu 502 e
 timeouts, e não havia como saber a causa. O servidor agora escreve o log de
-performance de `src/perf/` (ver "Performance log" no `README.md` e o
-changelog): linha por requisição, queries e services lentos, travamento do
+performance de `src/instrumentation/perf/` (ver "Performance log" no
+`README.md` e o changelog): linha por requisição, queries e services lentos, travamento do
 event loop e uma linha periódica do processo. Esta issue guarda o que ficou
 de fora.
 
@@ -48,5 +48,5 @@ de fora.
   log liga a query ao service pelo contexto da requisição
   (`AsyncLocalStorage`) e nunca captura stack.
 - O adapter do SQLite tem dois caminhos síncronos: `performIO` (leituras) e
-  `executeIO` (escritas e `COMMIT`). `src/perf/sqlite.ts` envolve os dois, e
-  `test/perf.spec.ts` falha se uma versão nova do adapter mudar isso.
+  `executeIO` (escritas e `COMMIT`). `src/instrumentation/perf/sqlite.ts`
+  envolve os dois, e `test/perf.spec.ts` falha se uma versão nova do adapter mudar isso.

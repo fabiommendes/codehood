@@ -7,8 +7,11 @@
  */
 import type { ZodType } from "zod";
 import { ImproperBehavior, InvalidData } from "@/core/error";
-import { beginServiceCall, endServiceCall } from "@/perf/service";
-import { runAsOp } from "@/perf/state";
+import {
+	beginServiceCall,
+	endServiceCall,
+} from "@/instrumentation/perf/service";
+import { runAsOp } from "@/instrumentation/perf/state";
 import { type SchemaItem, validateArgs } from "@/utils/validate";
 import type {
 	CrudT,

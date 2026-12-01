@@ -38,6 +38,7 @@ Here are some files and folders agents might be interested in:
 | `src/fixtures/`            | Test data factories.                                                                  |
 | `src/forms/`               | Form logic derived from zod schemas: field specs, FormData coercion, error map.       |
 | `src/generated/`           | Generated code from scripts (do not edit).                                            |
+| `src/instrumentation/`     | Measures the server (`perf/`: the performance log); below `src/db`, which it wraps.   |
 | `src/layouts/`             | Astro layouts.                                                                        |
 | `src/loaders/`             | Page data loaders: read the database for one page or endpoint and shape the result.   |
 | `src/mdq/`                 | Question data models and scoring logic.                                               |
@@ -280,9 +281,10 @@ screens worth a closer look.
 ### Performance of the suite
 
 `TEST_PERF_LOG=<dir>` makes each `e2e` server write its performance log
-(`src/perf/`, see "Performance log" in `README.md`) to `<dir>/server-<port>.jsonl`;
-the directory must exist. `TEST_FILL=<scale>` adds bulk data in courses of its
-own (`test/fill/`) to the seeded database before the run. `pnpm run test:perf`
+(`src/instrumentation/perf/`, see "Performance log" in `README.md`) to
+`<dir>/server-<port>.jsonl`; the directory must exist. `TEST_FILL=<scale>`
+adds bulk data in courses of its own (`test/fill/`) to the seeded database
+before the run. `pnpm run test:perf`
 does both runs and reports the routes whose time in SQLite grew, with the
 statements that were slow only on the full database. A route is reported
 when it grows 2× or more and reaches 10 ms on the full database (`--floor`),

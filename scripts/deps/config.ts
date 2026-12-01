@@ -93,13 +93,27 @@ export const CONFIG = {
 	tiers: [
 		{
 			name: "base",
-			modules: ["src/typing", "src/utils", "src/core", "src/i18n", "packages"],
+			// `core/schemas` types its fields with the slug rules of `urls` and
+			// the self-contained format of `mdq`, so both sit down here.
+			modules: [
+				"src/typing",
+				"src/utils",
+				"src/core",
+				"src/i18n",
+				"src/mdq",
+				"src/urls",
+				"packages",
+			],
 		},
 		{
 			name: "domínio",
-			modules: ["src/mdq", "src/urls", "src/forms", "src/config", "src/runner"],
+			modules: ["src/forms", "src/config", "src/runner"],
 		},
 		{ name: "serviços puros", modules: ["src/services"] },
+		// Measures what runs above it (the performance log of `perf/`, and later
+		// others). `db/client.ts` and `db/define-service.ts` wrap themselves in
+		// it, so it reaches neither `db` nor anything above.
+		{ name: "instrumentação", modules: ["src/instrumentation"] },
 		{ name: "dados", modules: ["src/db", "src/auth", "src/fixtures"] },
 		{
 			name: "interface",
@@ -110,7 +124,6 @@ export const CONFIG = {
 				"src/actions",
 				"src/rpc",
 				"src/commands",
-				"src/perf",
 				"=src",
 			],
 		},

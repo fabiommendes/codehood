@@ -8,10 +8,17 @@ import type { ServiceOptsWithoutTx as Opts } from "@/db/base-service";
 import type { PrismaClient, PrismaTx } from "@/db/client";
 import { prisma } from "@/db/client";
 import { defineService, nameServices, op } from "@/db/define-service";
-import { PERF } from "@/perf/config";
-import { measureRequest } from "@/perf/request";
-import { beginServiceCall, endServiceCall } from "@/perf/service";
-import { noteRpcMethod, runAsRequest, totals } from "@/perf/state";
+import { PERF } from "@/instrumentation/perf/config";
+import { measureRequest } from "@/instrumentation/perf/request";
+import {
+	beginServiceCall,
+	endServiceCall,
+} from "@/instrumentation/perf/service";
+import {
+	noteRpcMethod,
+	runAsRequest,
+	totals,
+} from "@/instrumentation/perf/state";
 
 type Line = Record<string, unknown>;
 

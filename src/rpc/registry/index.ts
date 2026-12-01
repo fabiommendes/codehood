@@ -5,7 +5,7 @@ import { InvalidData, NotAllowed } from "@/core/error";
 import type { ErrorResponse } from "@/core/error-response";
 import { responseFromException } from "@/core/error-server";
 import { m } from "@/i18n";
-import { noteRpcMethod } from "@/perf/state";
+import { noteRpcMethod } from "@/instrumentation/perf/state";
 
 export { readEnvelope } from "./read-envelope";
 
