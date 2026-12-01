@@ -31,7 +31,7 @@ export const CONFIG = {
 		"(^|/)node_modules/",
 		"^src/generated/",
 		"^dist/",
-		"^tmp/(?!deps/shadow/)",
+		"^tmp/(?!deps/shadow-)",
 		"^\\.\\./",
 		"(^|/)\\.tmp/",
 		"^src/runner/plugins/elm/packages/",
@@ -121,6 +121,7 @@ export const CONFIG = {
 	/** Groups that make up the architecture view; the rest is tooling. */
 	architectureGroups: ["src", "packages"] satisfies Group[],
 	outDir: "tmp/deps",
+	/** The shadows of a run go to `<shadowDir>-<pid>-<random>`; the report shows this base. */
 	shadowDir: "tmp/deps/shadow",
 };
 

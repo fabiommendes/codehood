@@ -3,8 +3,9 @@
  * computes layers and cycles, and writes `tmp/deps/{graph.json,modules.json,
  * report.md,index.html}`.
  *
- * `pnpm run deps --check` writes nothing and exits with 1 when an enforced
- * rule (`rules.ts`) is broken or a module cycle exists.
+ * `pnpm run deps --check` writes no report and exits with 1 when an enforced
+ * rule (`rules.ts`) is broken or a module cycle exists. Both only leave a
+ * temporary shadow directory of their own while they run (`extract.ts`).
  */
 
 import fs from "node:fs";
@@ -23,8 +24,12 @@ const repoRoot = path.resolve(fileURLToPath(import.meta.url), "../../..");
 const outDir = path.join(repoRoot, CONFIG.outDir);
 fs.mkdirSync(outDir, { recursive: true });
 
+// Written aside and renamed, so a reader never sees half a file.
 const write = (name: string, content: string) => {
-	fs.writeFileSync(path.join(outDir, name), content);
+	const target = path.join(outDir, name);
+	const partial = `${target}.${process.pid}.tmp`;
+	fs.writeFileSync(partial, content);
+	fs.renameSync(partial, target);
 	console.info(`deps: wrote ${path.join(CONFIG.outDir, name)}`);
 };
 

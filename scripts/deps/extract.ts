@@ -61,13 +61,63 @@ export type Extraction = {
 	enforced: RuleViolation[];
 };
 
+/**
+ * Extracts the import graph of the repository.
+ *
+ * The `.astro` shadows go to a directory of this run alone, removed at the end,
+ * so that two runs at once (two `pnpm run lint` in one checkout) do not delete
+ * each other's files. Directories left by a run that was killed are removed
+ * once their process is gone.
+ */
 export async function extract(repoRoot: string): Promise<Extraction> {
-	const shadowCount = writeShadowTree(repoRoot, ["src"], CONFIG.shadowDir);
+	const outDir = path.join(repoRoot, CONFIG.outDir);
+	fs.mkdirSync(outDir, { recursive: true });
+	removeStaleShadows(outDir);
+	const shadowDir = fs.mkdtempSync(
+		path.join(outDir, `${SHADOW_PREFIX}${process.pid}-`),
+	);
+	try {
+		return await extractWith(repoRoot, path.relative(repoRoot, shadowDir));
+	} finally {
+		fs.rmSync(shadowDir, { recursive: true, force: true });
+	}
+}
+
+const SHADOW_PREFIX = "shadow-";
+
+/// Removes the shadow directories whose run has ended: the old fixed `shadow`
+/// and every `shadow-<pid>-*` whose process no longer exists.
+function removeStaleShadows(outDir: string): void {
+	for (const entry of fs.readdirSync(outDir)) {
+		const match = /^shadow(?:-(\d+)-.*)?$/.exec(entry);
+		if (!match) continue;
+		const pid = match[1] === undefined ? null : Number(match[1]);
+		if (pid !== null && isAlive(pid)) continue;
+		fs.rmSync(path.join(outDir, entry), { recursive: true, force: true });
+	}
+}
+
+/// Whether a process with `pid` exists.
+function isAlive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		// EPERM: it exists but belongs to someone else.
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+}
+
+async function extractWith(
+	repoRoot: string,
+	shadowDir: string,
+): Promise<Extraction> {
+	const shadowCount = writeShadowTree(repoRoot, ["src"], shadowDir);
 	console.info(`deps: ${shadowCount} .astro files shadowed`);
 
 	const tsConfigFile = path.join(repoRoot, "tsconfig.json");
 	const result = await cruise(
-		[...CONFIG.roots, CONFIG.shadowDir],
+		[...CONFIG.roots, shadowDir],
 		{
 			baseDir: repoRoot,
 			tsPreCompilationDeps: true,
@@ -78,9 +128,8 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 			// The proposed rules are evaluated only to size them in the report.
 			ruleSet: {
 				forbidden: [
-					...(enforcedRules(`${CONFIG.shadowDir}/`).forbidden ?? []),
-					...(proposedRules(CONFIG.tiers, `${CONFIG.shadowDir}/`).forbidden ??
-						[]),
+					...(enforcedRules(`${shadowDir}/`).forbidden ?? []),
+					...(proposedRules(CONFIG.tiers, `${shadowDir}/`).forbidden ?? []),
 				],
 			},
 			validate: true,
@@ -103,7 +152,7 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 	// The real `.astro` files also show up, as import targets with no
 	// dependencies of their own; their shadow carries the imports.
 	for (const module of cruised) {
-		const id = unshadow(module.source, CONFIG.shadowDir);
+		const id = unshadow(module.source, shadowDir);
 		const group = groupOf(id);
 		if (!group || module.coreModule || module.couldNotResolve) continue;
 		const abs = path.join(repoRoot, id);
@@ -116,12 +165,12 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 	const edges = new Map<string, FileEdge>();
 	const external: Record<string, number> = {};
 	for (const module of cruised) {
-		const from = unshadow(module.source, CONFIG.shadowDir);
+		const from = unshadow(module.source, shadowDir);
 		if (!files.has(from)) continue;
 		const shadowed = from !== module.source;
 		for (const dep of module.dependencies) {
 			if (dep.coreModule) continue;
-			const to = unshadow(dep.resolved, CONFIG.shadowDir);
+			const to = unshadow(dep.resolved, shadowDir);
 			if (dep.couldNotResolve || !files.has(to)) {
 				// Paths that left the cruised folders (a package.json) are not ids.
 				if (!/^[./]/.test(dep.module)) {
@@ -154,8 +203,8 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 		if (enforcedNames.has(name)) {
 			enforced.push({
 				rule: name,
-				from: unshadow(violation.from, CONFIG.shadowDir),
-				to: unshadow(violation.to, CONFIG.shadowDir),
+				from: unshadow(violation.from, shadowDir),
+				to: unshadow(violation.to, shadowDir),
 			});
 			continue;
 		}

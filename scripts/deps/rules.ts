@@ -87,6 +87,14 @@ export function enforcedRules(shadowPrefix: string): IFlattenedRuleSet {
 				to: { path: srcPath(["db"], shadowPrefix), ...runtime },
 			},
 			{
+				name: "ui-no-db",
+				comment:
+					"`src/ui` reaches the database only through `src/loaders`, never directly at runtime.",
+				severity: "error",
+				from: { path: srcPath(["ui"], shadowPrefix) },
+				to: { path: srcPath(["db"], shadowPrefix), ...runtime },
+			},
+			{
 				name: "core-no-services",
 				comment: "`src/core` does not import `src/services`.",
 				severity: "error",
