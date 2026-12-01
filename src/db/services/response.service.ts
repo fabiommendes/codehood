@@ -396,14 +396,15 @@ const buildResponseService = (
 		 * If no attempt matches `filter`, or the actor may not read the one that
 		 * does.
 		 * @throws {@link NotAllowed} If `actor` may read the attempt but not write it.
-		 * Setting `acceptingSubmissions: true` on a graded attempt is refused once
+		 * Setting `acceptingSubmissions: true` on a graded attempt is refused unless
 		 * the author's personal window (the exam's timing with the author's exam
-		 * exception applied) has closed: the instructor grants extra time or a new
-		 * date first. Closing an attempt is always allowed. REST `PATCH` and the
+		 * exception applied) is open or upcoming: once it has closed the instructor
+		 * grants extra time or a new date first, and a draft or archived exam
+		 * takes no answers. Closing an attempt is always allowed. REST `PATCH` and the
 		 * `exam.reopenAttempt` action both go through here.
 		 *
 		 * @throws {@link InvalidData}
-		 * If reopening an attempt whose personal window has closed, keyed on
+		 * If reopening an attempt whose personal window is neither open nor upcoming, keyed on
 		 * `response` with `errors_response_window_closed`.
 		 */
 		const update = op({

@@ -483,7 +483,7 @@ test("attemptState: each kind appears only in the phase the docs give it (proper
 	);
 });
 
-test("canReopenAttempt: never once the personal window closed or the attempt's deadline passed (property)", () => {
+test("canReopenAttempt: only while the personal window is open or upcoming and the attempt's deadline has not passed (property)", () => {
 	fc.assert(
 		fc.property(
 			timingArb,
@@ -496,7 +496,7 @@ test("canReopenAttempt: never once the personal window closed or the attempt's d
 					: personalTiming(exam, exception);
 				const deadline = attemptDeadline(personal, attempt);
 				expect(canReopenAttempt(exam, exception, attempt, now)).toBe(
-					examPhase(personal, now) !== "closed" &&
+					["open", "upcoming"].includes(examPhase(personal, now)) &&
 						!answeredAfterDeadline(deadline, now),
 				);
 			},

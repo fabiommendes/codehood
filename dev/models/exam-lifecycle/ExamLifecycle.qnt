@@ -82,7 +82,7 @@ module ExamLifecycle {
   action start = all { myPhase == POpen, attempt == NoAttempt, studentStep(Answering) }
   action submit = all { myPhase == POpen, attempt == Answering, studentStep(Handed) }
   // response.update with acceptingSubmissions: true, allowed while the personal window is open.
-  action reopenAttempt = all { myPhase == POpen, attempt == Handed, studentStep(Answering) }
+  action reopenAttempt = all { Set(POpen, PUpcoming).contains(myPhase), attempt == Handed, studentStep(Answering) }
   // releaseGrades(): the class phase is closed and no makeup window is upcoming or open.
   action release = all {
     not(released), classPhase == PClosed,

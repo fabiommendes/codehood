@@ -230,8 +230,10 @@ export function lastWindowEnd(schedule: ExamSchedule): Date | null {
 /**
  * Whether the attempt of the student holding `exception` can still be reopened at `now`.
  *
- * It can unless the student's personal window has closed or the attempt's own
- * deadline has passed, since reopening it then would not let them answer.
+ * Only while the student's personal window is `open` or still `upcoming` (a
+ * makeup not started yet, so they carry on at its date), and the attempt's own
+ * deadline has not passed: reopening it otherwise would not let them answer.
+ * A `draft` or `archived` exam takes no answers, so its attempts stay closed.
  */
 export function canReopenAttempt(
 	exam: BaseTiming,
@@ -242,7 +244,8 @@ export function canReopenAttempt(
 	const personal = attempt.preview
 		? previewTiming(exam)
 		: personalTiming(exam, exception);
-	if (examPhase(personal, now) === "closed") return false;
+	const phase = examPhase(personal, now);
+	if (phase !== "open" && phase !== "upcoming") return false;
 	const deadline = attemptDeadline(personal, attempt);
 	return !deadline || now <= deadline;
 }

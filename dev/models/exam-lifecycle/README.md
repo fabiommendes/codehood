@@ -51,7 +51,7 @@ TLA2TOOLS=~/.local/share/tla/tla2tools.jar JAVA=/usr/bin/java dev/models/exam-li
 ## Quint
 
 `ExamLifecycle.qnt` repete o modelo em Quint, para comparar as duas linguagens.
-O TLC chega aos mesmos 132 estados e 416 passos nos dois, e os diagramas saem
+O TLC chega aos mesmos 132 estados e 424 passos nos dois, e os diagramas saem
 iguais.
 
 ```sh

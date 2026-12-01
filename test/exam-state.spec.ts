@@ -1359,6 +1359,23 @@ test("canReopenAttempt: allowed exactly at the attempt's deadline, refused 1 ms 
 	expect(canReopenAttempt(exam, null, started, justAfter(at(135)))).toBe(false);
 });
 
+test("canReopenAttempt: allowed before a makeup starts, so the student carries on at its date", () => {
+	// The class handed in and the exam is COMPLETED; the makeup opens at +2000.
+	const exam = timed({ status: "COMPLETED" });
+	const handed = attempt({ acceptingSubmissions: false });
+	expect(canReopenAttempt(exam, makeup(2000), handed, at(1000))).toBe(true);
+	expect(canReopenAttempt(exam, null, handed, at(1000))).toBe(false);
+});
+
+test("canReopenAttempt: refused on a draft or archived exam, which takes no answers", () => {
+	const handed = attempt({ acceptingSubmissions: false });
+	for (const status of ["DRAFT", "ARCHIVED"] as const) {
+		const exam = timed({ status, scheduledAt: null });
+		expect(canReopenAttempt(exam, null, handed, at(30))).toBe(false);
+		expect(canReopenAttempt(exam, makeup(2000), handed, at(1000))).toBe(false);
+	}
+});
+
 test("isEmptyAttempt: an attempt the instructor created with no submissions listed is empty", () => {
 	expect(isEmptyAttempt({ createdBy: "teacher" })).toBe(true);
 	expect(isEmptyAttempt({ createdBy: "teacher", submissions: [] })).toBe(true);

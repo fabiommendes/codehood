@@ -54,8 +54,9 @@ Start == MyPhase = "open" /\ attempt = "none" /\ attempt' = "open"
          /\ UNCHANGED <<status, clock, makeup, mclock, released>>
 Submit == MyPhase = "open" /\ attempt = "open" /\ attempt' = "closed"
           /\ UNCHANGED <<status, clock, makeup, mclock, released>>
-\* response.update with acceptingSubmissions: true, allowed while the personal window is open.
-ReopenAttempt == MyPhase = "open" /\ attempt = "closed" /\ attempt' = "open"
+\* response.update with acceptingSubmissions: true, allowed while the personal window is open or
+\* upcoming (a makeup not started yet: the student carries on at its date).
+ReopenAttempt == MyPhase \in {"open", "upcoming"} /\ attempt = "closed" /\ attempt' = "open"
                  /\ UNCHANGED <<status, clock, makeup, mclock, released>>
 \* releaseGrades(): the class phase is closed and no makeup window is upcoming or open.
 Release == ~released /\ ClassPhase = "closed"
