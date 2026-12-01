@@ -29,7 +29,6 @@ uma operação e gravam ou apagam o cookie.
 | `PasswordChangeEndsOldSessions` | Senha nova encerra toda sessão aberta com a senha anterior.               | Sim   |
 | `PasswordChangeEndsOldKeys`     | Senha nova encerra toda chave de API emitida com a senha anterior.        | Não   |
 | `OnlyTheOwnerIssuesKeys`        | Só o dono emite uma chave que age como a conta.                           | Sim   |
-| `LogoutEndsTheLoginKey`         | Quando o navegador que fez o login pela API sai, a chave desse login vai junto. | Não |
 | `LogoutIsLocal`                 | Sair encerra só a credencial que fez o pedido: a chave do CLI ou a sessão do navegador. | Sim |
 | `DeletedUserHasNoCredentials`   | Conta apagada não tem sessão nem chave.                                   | Sim   |
 
@@ -46,9 +45,9 @@ não habilita:
 
 ### Caminhos que quebram cada regra
 
-Os caminhos são os mais curtos que o TLC acha. Todos foram repetidos contra o
-código: os de serviço pelo teste de caminhos, os três que passam pela API REST
-por um teste e2e de uma vez só.
+Os caminhos são os mais curtos que o TLC acha, e foram repetidos contra o
+código quando achados. Das cinco regras quebradas, só a primeira continua
+quebrada: as outras estão corrigidas ou retiradas, e o item diz como.
 
 1. **`PasswordChangeEndsOldKeys`.** `ApiLogin` → `ChangePassword`: a chave do
    login continua valendo depois da troca. O mesmo vale para `ResetPassword`,
@@ -70,11 +69,19 @@ por um teste e2e de uma vez só.
    `api-key.create`, que só o dono tem (e o SYSTEM, para seeds e testes). O
    admin continua lendo e revogando a chave de outra pessoa
    (`api-key.manage`). A ação `AdminCreatesApiKey` saiu do modelo.
-4. **`LogoutEndsTheLoginKey`.** `ApiLogin` → `Logout`: `POST /api/auth/login`
-   emite uma chave e um cookie de sessão (`src/api/auth.ts:90` e `:99`). Quem
-   entrou pelo navegador (Swagger) e sai pelo cookie deixa a chave "Login
-   token" viva, sem prazo; o logout só revoga a chave que veio no próprio
-   pedido. Cada login deixa mais uma.
+4. **`LogoutEndsTheLoginKey`** (regra retirada). `ApiLogin` → `Logout`:
+   `POST /api/auth/login` emitia uma chave e um cookie de sessão. Quem
+   entrava pelo navegador (Swagger) e saía pelo cookie deixava a chave "Login
+   token" viva, e cada login deixava mais uma. Hoje o login da API emite só a
+   chave (`db.auth.apiLogin`): não há sessão nascida desse login, então a
+   regra, que falava do navegador que fez o login pela API, ficou sem
+   assunto e saiu do modelo. Quem usa o Swagger cola o token em "Authorize"
+   ou já está autenticado pelo cookie do login da web. A chave do login
+   termina com `POST /api/auth/logout` enviado com ela (`LogoutByKey`) ou
+   revogada; continua sem prazo
+   (`dev/issues/chaves-de-api-nunca-revogadas.md`). As duas sessões do
+   modelo passaram a ser dois navegadores (`laptop` e `phone`), os dois pelo
+   formulário.
 5. **`LogoutIsLocal`** (corrigida). `WebLogin` → `ApiLogin` →
    `ApiLogoutByKey`: `POST /api/auth/logout` apagava todas as sessões do
    usuário, então sair do CLI deslogava o navegador, e com cookie o mesmo
@@ -288,14 +295,14 @@ stateDiagram-v2
   s2: Conta apagada
   s3: Duas sessões
   [*] --> s0
-  s0 --> s1: o dono entra pela API or o dono entra pelo formulário
+  s0 --> s1: o dono entra pelo formulário
   s0 --> s2: a conta é apagada
+  s1 --> s0: o dono troca a senha pela API or um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   s1 --> s2: a conta é apagada
-  s1 --> s3: o dono entra pelo formulário or o dono entra pela API
-  s1 --> s0: um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
-  s3 --> s1: o dono sai neste navegador or o dono troca a senha no perfil or passam 16 dias sem uso
+  s1 --> s3: o dono entra pelo formulário
+  s3 --> s0: o dono troca a senha pela API or um admin encerra as sessões or o dono sai de todos os navegadores or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
+  s3 --> s1: o dono troca a senha no perfil or o dono sai neste navegador or passam 16 dias sem uso
   s3 --> s2: a conta é apagada
-  s3 --> s0: um admin encerra as sessões or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   class s0 blue
   class s1 blue
   class s2 tan
@@ -316,7 +323,7 @@ stateDiagram-v2
     lg1: antiga
     lg2: apagada
     lg3: Breaks PasswordChangeEndsOldKeys
-    lg4: Path to the LogoutEndsTheLoginKey or PasswordChangeEndsOldKeys bug
+    lg4: Path to the PasswordChangeEndsOldKeys bug
   }
   class lg0 blue
   class lg1 orange
@@ -332,16 +339,15 @@ stateDiagram-v2
   [*] --> s0
   s0 --> s1: o dono entra pela API
   s0 --> s2: a conta é apagada
+  s1 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or a chave é revogada or o dono revoga todas as chaves
   s1 --> s2: a conta é apagada
-  s1 --> s4: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
-  s1 --> s1: o dono sai neste navegador
-  s1 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
+  s1 --> s4: o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or o dono troca a senha no perfil
   s0 --> s3: o dono cria uma chave
   s3 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s3 --> s2: a conta é apagada
   s3 --> s5: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
+  s4 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or a chave é revogada or o dono revoga todas as chaves
   s4 --> s2: a conta é apagada
-  s4 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s5 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s5 --> s2: a conta é apagada
   classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834

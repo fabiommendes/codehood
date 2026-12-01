@@ -4,13 +4,14 @@ export const state = (v) => sessions(v);
 export const group = (v) =>
 	v.user === "deleted"
 		? "apagada"
-		: v.old.web || v.old.api
+		: v.old.laptop || v.old.phone
 			? "antiga"
 			: "normal";
 export const colors = { normal: "blue", antiga: "orange", apagada: "tan" };
 // Steps on the API key never move this chart.
 const hidden = new Set([
 	"UseKey",
+	"ApiLogin",
 	"CreateApiKey",
 	"RevokeApiKey",
 	"LogoutByKey",

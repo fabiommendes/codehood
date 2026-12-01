@@ -18,7 +18,7 @@ import { userFactory } from "@/fixtures/user.factory";
 import { DAY, type TestClock } from "./clock";
 import { type ActionEntry, attempt, type Scenario } from "./replay";
 
-const SLOTS = ["web", "api"] as const;
+const SLOTS = ["laptop", "phone"] as const;
 type Slot = (typeof SLOTS)[number];
 
 /// The state of `AuthLifecycle`, without its ghost variables.
@@ -132,7 +132,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 	/// a live session or a key of the account that no browser or CLI holds.
 	async function state(): Promise<AuthState & { unheld?: string[] }> {
 		const user = await prisma.user.findUnique({ where: { username } });
-		const sess: AuthState["sess"] = { web: "none", api: "none" };
+		const sess: AuthState["sess"] = { laptop: "none", phone: "none" };
 		const unheld: string[] = [];
 		const now = Date.now();
 		for (const row of await prisma.session.findMany({ where: { username } })) {
@@ -163,26 +163,19 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 		};
 	}
 
-	/// `auth.login`, with `tried` as the password typed.
-	async function webLogin(tried: string) {
+	/// `auth.login` on the browser `slot`, with `tried` as the password typed.
+	async function webLogin(slot: Slot, tried: string) {
 		const { session } = await db.auth.login({
 			login: username,
 			password: tried,
 		});
-		cookies.web = session.token;
+		cookies[slot] = session.token;
 	}
 
 	/// `POST /api/auth/login`, with `tried` as the password sent.
 	async function apiLogin(tried: string) {
-		const signedIn = await db.auth.apiLogin({
-			login: username,
-			password: tried,
-		});
-		key = {
-			token: signedIn.key.token as string,
-			publicId: signedIn.key.publicId,
-		};
-		cookies.api = signedIn.session.token;
+		const issued = await db.auth.apiLogin({ login: username, password: tried });
+		key = { token: issued.key.token as string, publicId: issued.key.publicId };
 	}
 
 	/// What a password change sends, with a new password.
@@ -193,7 +186,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 
 	const actions: Record<string, ActionEntry> = {
 		WebLogin: {
-			run: () => attempt(() => webLogin(password)),
+			run: (slot) => attempt(() => webLogin(slot as Slot, password)),
 			// The model has one browser on the form; the code would open a second session.
 			whenDisabled: (s: AuthState) => (s.user === "active" ? "skip" : "refuse"),
 		},
@@ -204,7 +197,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 		LoginWithWrongPassword: {
 			run: async () => {
 				const tried = previousPassword ?? "not-the-password";
-				const web = await attempt(() => webLogin(tried));
+				const web = await attempt(() => webLogin("laptop", tried));
 				return web === "refused" ? attempt(() => apiLogin(tried)) : web;
 			},
 		},
@@ -336,8 +329,8 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 			run: () =>
 				attempt(async () => {
 					const actor =
-						(await actorOfSession(cookies.web)) ??
-						(await actorOfSession(cookies.api)) ??
+						(await actorOfSession(cookies.laptop)) ??
+						(await actorOfSession(cookies.phone)) ??
 						(await actorOfKey(key?.token))?.actor;
 					if (!actor) return null;
 					const input = passwordChange(password);

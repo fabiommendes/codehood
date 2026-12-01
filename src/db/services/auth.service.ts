@@ -348,11 +348,11 @@ function credentialOperations(client: PrismaClient) {
 	}
 
 	/**
-	 * Issues a CLI API key and opens a session for the account `credentials`
-	 * name, as `POST /api/auth/login` does.
+	 * Issues a CLI API key for the account `credentials` name, as `POST /api/auth/login` does.
 	 *
-	 * The key is for the CLI and the session for a browser client such as
-	 * Swagger UI. The key carries its raw token, shown only here.
+	 * The key carries its raw token, shown only here. No session is opened: a
+	 * browser signs in through `login`, and the key ends when its holder logs
+	 * out with it (`logoutByKey`) or revokes it.
 	 *
 	 * @throws NotAllowed (401) when the login or the password is wrong.
 	 * @model AuthLifecycle.ApiLogin
@@ -360,18 +360,14 @@ function credentialOperations(client: PrismaClient) {
 	 */
 	async function apiLogin(
 		credentials: Credentials,
-	): Promise<SignedIn & { key: ApiKey }> {
+	): Promise<{ user: User; key: ApiKey }> {
 		const user = await authenticate(credentials);
 		const { username, name } = user;
-		return client.$transaction(async (tx) => {
-			const opts = { actor: user, tx };
-			const key = await apiKeys.create(
-				{ createdBy: { username, name }, name: "Login token", kind: "CLI" },
-				opts,
-			);
-			const session = await sessions.create({ username }, opts);
-			return { user, key, session };
-		});
+		const key = await apiKeys.create(
+			{ createdBy: { username, name }, name: "Login token", kind: "CLI" },
+			{ actor: user },
+		);
+		return { user, key };
 	}
 
 	/**

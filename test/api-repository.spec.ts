@@ -42,8 +42,8 @@ async function makeUser(role: "INSTRUCTOR" | "STUDENT"): Promise<User> {
 const contexts: APIRequestContext[] = [];
 
 /// A request context of its own, so one user's session cookie never outranks
-/// another's bearer key. Logs in when `bearer` is set; the cookie the login
-/// leaves behind is what the zip route reads.
+/// another's bearer key. Without `bearer` it logs in through the web form,
+/// whose cookie is what the zip route reads; with it, through the API.
 async function contextFor(
 	playwright: PlaywrightWorkerArgs["playwright"],
 	username: string | null,
@@ -54,11 +54,18 @@ async function contextFor(
 	});
 	contexts.push(context);
 	if (!username) return context;
+	if (!bearer) {
+		const login = await context.post("/_actions/auth.login", {
+			headers: { Origin: TEST_BASE_URL },
+			form: { login: username, password: PASSWORD },
+		});
+		expect(login.ok()).toBe(true);
+		return context;
+	}
 	const login = await context.post("/api/auth/login", {
 		data: { login: username, password: PASSWORD },
 	});
 	expect(login.ok()).toBe(true);
-	if (!bearer) return context;
 	const { token } = await login.json();
 	const withBearer = await playwright.request.newContext({
 		baseURL: TEST_BASE_URL,

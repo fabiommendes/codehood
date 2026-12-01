@@ -143,8 +143,9 @@ test.describe("server", () => {
 		const user = userFactory.build({ role: "STUDENT" });
 		await db.user.create(user, FULL_ACCESS);
 		const app = await playwright.request.newContext({ baseURL: TEST_BASE_URL });
-		const res = await app.post("/api/auth/login", {
-			data: { login: user.username, password: user.password },
+		const res = await app.post("/_actions/auth.login", {
+			headers: { Origin: TEST_BASE_URL },
+			form: { login: user.username, password: user.password },
 		});
 		expect(res.status()).toBe(200);
 		const { cookies } = await app.storageState();

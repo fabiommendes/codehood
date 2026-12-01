@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { clearSessionCookie, setSessionCookie } from "@/auth/session-cookie";
+import { clearSessionCookie } from "@/auth/session-cookie";
 import { SESSION_COOKIE } from "@/config/instance";
 import { username } from "@/core/schemas/base";
 import { usernameOrEmail } from "@/core/schemas/user";
@@ -98,9 +98,10 @@ export const revokeApiKeys = POST("/api/auth/revoke-api-keys", {
 
 /**
  * POST /api/auth/login — exchanges email/password for a CLI API key, and
- * also sets a session cookie so a browser client (e.g. Swagger UI's "Try it
- * out") is authenticated for subsequent same-origin requests without having
- * to paste the token into the Bearer auth dialog.
+ * nothing else: no session cookie is set.
+ *
+ * A browser client such as Swagger UI pastes the token into "Authorize", or
+ * is already authenticated by the session cookie of the web login.
  */
 export const login = POST("/api/auth/login", {
 	isPublic: true,
@@ -118,6 +119,9 @@ export const login = POST("/api/auth/login", {
 			}),
 		})
 		.openapi("LoginResponse"),
+	summary: "Exchanges a login and password for an API key.",
+	description:
+		'Issues a CLI API key named "Login token" and answers its raw token, to send as `Authorization: Bearer <token>`. No session cookie is set. In Swagger UI, paste the token into "Authorize"; a browser already signed in to the web app is authenticated by its session cookie and needs no token (sending both is refused). `POST /api/auth/logout` with the token revokes it.',
 	tags: ["Authentication"],
 	operationId: "login",
 	errors: {
@@ -126,9 +130,8 @@ export const login = POST("/api/auth/login", {
 			schema: invalidCredentials,
 		},
 	},
-	handler: async ({ body, cookies }) => {
-		const { key, session } = await db.auth.apiLogin(body);
-		setSessionCookie(cookies, session);
+	handler: async ({ body }) => {
+		const { key } = await db.auth.apiLogin(body);
 		return { token: key.token as string };
 	},
 });

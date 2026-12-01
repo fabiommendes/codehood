@@ -6,7 +6,7 @@ const live = (v, s) => v.sess[s] === "fresh" || v.sess[s] === "aging";
 
 export const sessions = (v) => {
 	if (v.user === "deleted") return "Conta apagada";
-	const open = ["web", "api"].filter((s) => live(v, s));
+	const open = ["laptop", "phone"].filter((s) => live(v, s));
 	if (open.length === 0) return "Sem sessão";
 	if (open.some((s) => v.old[s])) return "Sessão de antes da senha nova";
 	return open.length === 1 ? "Uma sessão" : "Duas sessões";

@@ -21,8 +21,9 @@ test("a student on a path that only starts with the letters 'admin' is not sent 
 	request,
 }) => {
 	const student = await seedUser({ role: "STUDENT" });
-	const login = await request.post("/api/auth/login", {
-		data: { login: student.username, password: student.password },
+	// The web login: it is the one that leaves a session cookie on `request`.
+	const login = await request.post("/_actions/auth.login", {
+		form: { login: student.username, password: student.password },
 	});
 	expect(login.ok()).toBe(true);
 

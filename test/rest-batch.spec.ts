@@ -245,8 +245,10 @@ test("REST and its bridge share session and origin protection, and allow isolate
 		extraHTTPHeaders: {},
 	});
 	const { user, headers } = await credentials();
-	const login = await request.post("/api/auth/login", {
-		data: { login: user.username, password: "correct-horse-battery-staple" },
+	// The web login: the API login issues a key and no session cookie.
+	const login = await request.post("/_actions/auth.login", {
+		headers: { Origin: TEST_BASE_URL },
+		form: { login: user.username, password: "correct-horse-battery-staple" },
 	});
 	expect(login.status()).toBe(200);
 	const sameUserConflict = await request.get("/api/user/me", {

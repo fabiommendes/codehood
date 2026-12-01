@@ -8,8 +8,8 @@
 VARIABLES user, sess, key, old, issuer, keyOld
 vars == <<user, sess, key, old, issuer, keyOld>>
 
-\* "web" entered through the login form, "api" through POST /api/auth/login (Swagger, or the CLI).
-Sessions == {"web", "api"}
+\* Two browsers of the owner, each with its own session cookie. The CLI holds the API key.
+Sessions == {"laptop", "phone"}
 
 \* user: "active" or "deleted".
 \* sess[s]: "none", "fresh" (over 15 days left), "aging" (under 15: the next use renews it)
@@ -29,13 +29,12 @@ Init == user = "active" /\ sess = NoSessions /\ key = "none"
         /\ old = NoneOld /\ issuer = "none" /\ keyOld = FALSE
 
 \* db.auth.login (the login form): verifyPassword(), then session.create(). The token is always new.
-WebLogin == user = "active" /\ sess["web"] = "none"
-            /\ sess' = [sess EXCEPT !["web"] = "fresh"]
-            /\ UNCHANGED <<user, key, old, issuer, keyOld>>
-\* db.auth.apiLogin (POST /api/auth/login): one call issues an API key and a session cookie.
-ApiLogin == user = "active" /\ sess["api"] = "none" /\ key = "none"
-            /\ sess' = [sess EXCEPT !["api"] = "fresh"] /\ key' = "live" /\ issuer' = "login"
-            /\ UNCHANGED <<user, old, keyOld>>
+WebLogin(s) == user = "active" /\ sess[s] = "none"
+               /\ sess' = [sess EXCEPT ![s] = "fresh"]
+               /\ UNCHANGED <<user, key, old, issuer, keyOld>>
+\* db.auth.apiLogin (POST /api/auth/login): issues an API key and no session.
+ApiLogin == user = "active" /\ key = "none" /\ key' = "live" /\ issuer' = "login"
+            /\ UNCHANGED <<user, sess, old, keyOld>>
 \* verifyPassword() refuses any password but the current one, the previous one included.
 LoginWithWrongPassword == FALSE /\ UNCHANGED vars
 \* validateSession(): a session that has not expired authenticates, and one under half its
@@ -109,7 +108,7 @@ ManageResetPassword == user = "active" /\ sess' = NoSessions /\ old' = NoneOld
 DeleteUser == user = "active" /\ user' = "deleted" /\ sess' = NoSessions /\ old' = NoneOld
               /\ key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE
 
-Next == \/ WebLogin
+Next == \/ \E s \in Sessions : WebLogin(s)
         \/ ApiLogin
         \/ LoginWithWrongPassword
         \/ \E s \in Sessions : UseSession(s)
@@ -145,7 +144,4 @@ LogoutIsLocal ==
   [][/\ (LogoutByKey => sess' = sess)
      /\ \A s \in Sessions :
           Logout(s) => key' = key /\ \A t \in Sessions \ {s} : sess'[t] = sess[t]]_vars
-\* When the browser that made the API login logs out, the key of that login goes too.
-LogoutEndsTheLoginKey ==
-  [][(Logout("api") \/ LogoutEverywhere("api")) /\ issuer = "login" => key' = "none"]_vars
 ====

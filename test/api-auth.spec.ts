@@ -1,6 +1,7 @@
 import { FULL_ACCESS } from "@/auth/actor";
 import { SESSION_COOKIE } from "@/config/instance";
 import { db } from "@/db";
+import { prisma } from "@/db/client";
 import { persistedUserFactory, userFactory } from "@/fixtures/user.factory";
 import { TEST_BASE_URL } from "./env";
 import { expect, test } from "./fixtures";
@@ -29,6 +30,26 @@ test("cli-login issues a bearer token that authenticates API-key middleware", as
 		headers: { Authorization: `Bearer ${token}`, Cookie: "" },
 	});
 	expect(authed.status()).toBe(200);
+});
+
+test("cli-login issues the key alone: no session cookie, no session", async ({
+	request,
+}) => {
+	const user = userFactory.build({ role: "STUDENT" });
+	await db.user.create(user, FULL_ACCESS);
+
+	const login = await request.post("/api/auth/login", {
+		data: { login: user.username, password: user.password },
+	});
+	expect(login.ok()).toBe(true);
+	expect(login.headers()["set-cookie"]).toBeUndefined();
+	expect(
+		await prisma.session.count({ where: { username: user.username } }),
+	).toBe(0);
+
+	// With no cookie on `request`, the next call is anonymous.
+	const me = await request.get("/api/user/me");
+	expect(me.status()).toBe(401);
 });
 
 test("cli-login accepts a username as well as an email", async ({
@@ -104,8 +125,11 @@ test("a bearer token and session cookie are rejected before credential validatio
 		return (await login.json()).token as string;
 	};
 	const firstToken = await tokenOf(first);
-	// Logging in again leaves `second`'s session cookie on `request`.
-	await tokenOf(second);
+	// The web login leaves `second`'s session cookie on `request`.
+	const web = await request.post("/_actions/auth.login", {
+		form: { login: second.username, password: second.password },
+	});
+	expect(web.ok()).toBe(true);
 
 	const me = await request.get("/api/user/me", {
 		headers: { Authorization: `Bearer ${firstToken}` },
@@ -174,8 +198,10 @@ test("REST and RPC share session and origin protection, and allow isolated Beare
 		extraHTTPHeaders: {},
 	});
 	const { user, headers } = await bearerCredentials();
-	const login = await request.post("/api/auth/login", {
-		data: { login: user.username, password: "correct-horse-battery-staple" },
+	// The web login: the API login issues a key and no session cookie.
+	const login = await request.post("/_actions/auth.login", {
+		headers: { Origin: TEST_BASE_URL },
+		form: { login: user.username, password: "correct-horse-battery-staple" },
 	});
 	expect(login.status()).toBe(200);
 	const sameUserConflict = await request.get("/api/user/me", {
