@@ -5,7 +5,7 @@
 import { ANSWER_HISTORY_LATE_MS, EXAM_ANSWER_GRACE_MS } from "@/core/constants";
 import type { Exam } from "@/db/services/exam.service";
 
-export { isHistoryField } from "./answer-edits/fields";
+export { isHistoryField } from "@/services/answer-edits/fields";
 
 /// What the rule needs from an exam. `answerHistory` is null until an
 /// instructor flips the switch on the exam page.

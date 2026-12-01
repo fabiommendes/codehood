@@ -1,5 +1,5 @@
 import { createMemo, createSignal, type JSX, Show } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import { m } from "@/i18n";
 import { adjustTotal, formatScore } from "@/services/exam-result";
 import type { RosterRow, RosterStatus } from "@/services/grading";

@@ -1,13 +1,8 @@
 import type { JSX } from "solid-js";
 import { createMemo, createSignal, Show } from "solid-js";
 import QuestionNumber from "@/components/exam/QuestionNumber";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import Table, { type ColumnConfig } from "@/components/ui/Table";
-import {
-	compareNullsLast,
-	type SortState,
-	toggleSortState,
-} from "@/components/ui/table-sort";
 import { locale, m } from "@/i18n";
 import { formatScore } from "@/services/exam-result";
 import {
@@ -15,6 +10,11 @@ import {
 	discriminationFlag,
 	type QuestionStats as Stats,
 } from "@/services/question-stats";
+import {
+	compareNullsLast,
+	type SortState,
+	toggleSortState,
+} from "@/ui/table-sort";
 import { type CourseRef, urls } from "@/urls";
 
 interface Props {

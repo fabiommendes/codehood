@@ -1,14 +1,14 @@
 import type { JSX } from "solid-js";
 import { createMemo, createSignal, Show } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import Table, { type ColumnConfig } from "@/components/ui/Table";
+import { m } from "@/i18n";
+import type { AttemptRow } from "@/services/grading";
 import {
 	compareNullsLast,
 	type SortState,
 	toggleSortState,
-} from "@/components/ui/table-sort";
-import { m } from "@/i18n";
-import type { AttemptRow } from "@/services/grading";
+} from "@/ui/table-sort";
 import { type CourseRef, courseSegments, urls } from "@/urls";
 import AdjustmentDialog from "./AdjustmentDialog";
 import { attemptTotalLabel } from "./attempt-total";

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Exam } from "@/db";
-import { groupExamsForStudent } from "@/db";
+import { groupExamsForStudent } from "@/services/exam-groups";
 
 let nextId = 1;
 

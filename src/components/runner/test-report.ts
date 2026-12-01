@@ -3,6 +3,7 @@
  * source, and turn the JSON a driver writes in `test` mode into report cases.
  */
 
+import { elmModule } from "@/mdq/elm-examples";
 import type { ReportCase } from "./run-tests";
 
 /// A string literal: its content, escapes included, in group 1.
@@ -110,12 +111,6 @@ export function elmCases(
 			...(c.actual === undefined ? {} : { actual: c.actual }),
 		};
 	});
-}
-
-/// The module a source declares, or null when it has no header.
-export function elmModule(text: string): string | null {
-	const match = /^(?:port\s+|effect\s+)?module\s+([A-Z][\w.]*)/m.exec(text);
-	return match?.[1] ?? null;
 }
 
 /**

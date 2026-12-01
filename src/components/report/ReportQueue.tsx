@@ -1,6 +1,6 @@
 import { actions } from "astro:actions";
 import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import {
 	type ReportKind,
 	type ReportStatus,

@@ -1,7 +1,7 @@
 import { For, type JSX, Show } from "solid-js";
+import { signedPercent } from "@/components/exam/AppliedItems";
 import { m } from "@/i18n";
 import type { GraderItem } from "@/ui/grader-state";
-import { signedPercent } from "./AppliedItems";
 import type { PanelUnit } from "./rubric-panel";
 
 export interface RubricPanelProps {

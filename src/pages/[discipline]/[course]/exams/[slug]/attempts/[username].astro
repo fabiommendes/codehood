@@ -1,5 +1,6 @@
 ---
 import CourseHeader from "@/components/CourseHeader.astro";
+import AppliedItems from "@/components/exam/AppliedItems";
 import type { AnswerPayload } from "@/components/exam/answer-payload";
 import { QuestionFrame } from "@/components/exam/QuestionFrame";
 import { pointsByPosition } from "@/components/exam/question-points";
@@ -7,7 +8,6 @@ import ReopenAttempt from "@/components/exam/ReopenAttempt";
 import AdjustmentActions from "@/components/grading/AdjustmentActions";
 import Answer from "@/components/grading/Answer.astro";
 import AnswerEditSummary from "@/components/grading/AnswerEditSummary.astro";
-import AppliedItems from "@/components/grading/AppliedItems";
 import AttemptActions from "@/components/grading/AttemptActions";
 import AttemptTelemetry from "@/components/grading/AttemptTelemetry.astro";
 import { attemptTotalLabel } from "@/components/grading/attempt-total";
@@ -21,8 +21,8 @@ import {
 	MARKS,
 	markLabel,
 } from "@/components/grading/question-mark";
-import Link from "@/components/Link.astro";
 import AttachmentList from "@/components/question/AttachmentList";
+import Link from "@/components/ui/Link.astro";
 import TitleNav from "@/components/ui/TitleNav";
 import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";

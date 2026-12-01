@@ -6,16 +6,16 @@
  */
 
 import type { z } from "zod";
-import {
-	applySortToParams,
-	type SortState,
-	sortStateFromParams,
-} from "@/components/ui/table-sort";
 import type {
 	QuestionSortField,
 	QuestionType,
 	questionStatus,
 } from "@/core/schemas/question";
+import {
+	applySortToParams,
+	type SortState,
+	sortStateFromParams,
+} from "@/ui/table-sort";
 import type { AssertEqual } from "@/utils/types";
 
 type QuestionStatus = z.infer<typeof questionStatus>;

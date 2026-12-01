@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fc from "fast-check";
-import { formatBytes, parseByteSize } from "@/utils/format-bytes";
+import { formatBytes, parseByteSize } from "@/core/format-bytes";
 import { extensionOf, mimeFor } from "@/utils/mime";
 
 test("extensionOf: named cases", () => {

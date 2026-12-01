@@ -5,6 +5,11 @@
  * Nothing here checks permissions: the callers do, before reaching for these.
  */
 import { InvalidData } from "@/core/error";
+import {
+	findGroupConflict,
+	parseInitialRubric,
+	rubricScore,
+} from "@/core/rubric";
 import type {
 	ExamId,
 	FeedbackId,
@@ -15,11 +20,6 @@ import type {
 } from "@/core/schemas/base";
 import { m } from "@/i18n";
 import { isNewerSubmission, newestPassesFirst } from "@/services/exam-result";
-import {
-	findGroupConflict,
-	parseInitialRubric,
-	rubricScore,
-} from "@/services/rubric";
 import type { PrismaTx } from "../client";
 import { guardedUpdate } from "../conditional-write";
 import { feedbackOfRealAttempts, realAttempt } from "../preview-filter";

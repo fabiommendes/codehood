@@ -12,10 +12,10 @@ import { runnerLanguage } from "@/runner/languages";
 import type { PretestSource } from "@/services/pretest-sources";
 import type { ReviewResult } from "@/services/review";
 import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import type { CodeSends } from "@/ui/code-sends";
 import type { AnswerPayload } from "./answer-payload";
 import { CodeAnswer } from "./CodeAnswer";
 import { CodeEssayAnswer, type CodeEssayAnswerProps } from "./CodeEssayAnswer";
-import type { CodeSends } from "./code-sends";
 import type { UploadContext } from "./upload-host";
 
 export interface AnswerFieldProps {

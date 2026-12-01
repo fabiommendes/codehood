@@ -1,6 +1,9 @@
 import { type CodeQuestion, fullRubric } from "mdq";
-import { elmModule } from "@/components/runner/test-report";
-import { ElmExamplesError, elmExamplesModule } from "@/services/elm-examples";
+import {
+	ElmExamplesError,
+	elmExamplesModule,
+	elmModule,
+} from "@/mdq/elm-examples";
 
 /// A test source as the browser runner takes it (`TestRun.tests`).
 export interface PretestSource {

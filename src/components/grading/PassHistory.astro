@@ -1,11 +1,11 @@
 ---
+import AppliedItems from "@/components/exam/AppliedItems";
 import { m } from "@/i18n";
 import { formatScore } from "@/services/exam-result";
 /**
  * The grading passes on one answer, newest first, each with its score, grader, rubric items and comments.
  */
 import type { GradingPass } from "@/services/grading";
-import AppliedItems from "./AppliedItems";
 
 interface Props {
 	passes: GradingPass[];

@@ -10,7 +10,7 @@
  * up with the content below it.
  */
 import { type JSX, Show } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import type { LinkTarget } from "@/urls";
 
 /// Where an arrow leads: a URL of the registry, or what to do on click.

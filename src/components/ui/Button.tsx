@@ -1,5 +1,5 @@
 import type { JSX, ParentProps } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import type { LinkTarget } from "@/urls";
 
 interface ButtonProps extends ParentProps {

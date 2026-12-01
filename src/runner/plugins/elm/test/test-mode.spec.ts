@@ -4,10 +4,10 @@ import { expect, test } from "@playwright/test";
 import { parseReport } from "mdq";
 import {
 	elmCases,
-	elmModule,
 	parseSuite,
 	stripAnsi,
 } from "../../../../components/runner/test-report";
+import { elmModule } from "../../../../mdq/elm-examples";
 
 /**
  * The Elm driver in `test` mode: the JSON of the suite, turned into an MDQ

@@ -16,6 +16,7 @@
 import type { z } from "zod";
 import { ensurePerm } from "@/auth/permissions";
 import { InvalidData } from "@/core/error";
+import { joinGroupPath, nextItemKey, parseGroupPath } from "@/core/rubric";
 import type {
 	ExamId,
 	QuestionRefId,
@@ -48,7 +49,6 @@ import {
 } from "@/db/conditional-write";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
-import { joinGroupPath, nextItemKey, parseGroupPath } from "@/services/rubric";
 import type { Prisma, PrismaTx } from "../client";
 import { courseRefWhere, valueOrNotFound } from "../utils";
 import { examReleaseSelect, releasedToStudents } from "./feedback.service";

@@ -1,7 +1,7 @@
 /**
- * Pure rubric rules, tested against `src/services/rubric.ts`.
+ * Pure rubric rules, tested against `src/core/rubric.ts`.
  *
- * API the tests expect from `@/services/rubric` (no database, no I/O):
+ * API the tests expect from `@/core/rubric` (no database, no I/O):
  *
  *   parseGroupPath(text: string): string[] | null
  *     Splits a group path on "/", trims each segment. `null` when a segment is
@@ -51,7 +51,7 @@ import {
 	parseInitialRubric,
 	rubricScore,
 	topLevelGroup,
-} from "@/services/rubric";
+} from "@/core/rubric";
 
 /// Applied items carrying only a value, the shape `rubricScore` needs.
 function values(...list: string[]) {

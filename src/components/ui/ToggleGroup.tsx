@@ -1,6 +1,6 @@
 import type { JSX } from "solid-js";
 import { For } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import type { Href } from "@/urls";
 
 /// One choice of a toggle group.

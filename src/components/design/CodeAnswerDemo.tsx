@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import { CodeAnswer, type CodeAnswerProps } from "@/components/exam/CodeAnswer";
-import type { CodeSends } from "@/components/exam/code-sends";
 import type { RunnerReport } from "@/components/runner/run-tests";
+import type { CodeSends } from "@/ui/code-sends";
 
 interface Props extends Pick<CodeAnswerProps, "question" | "pretests"> {
 	/// Shows the counter and the list of sends under the editor; the answer still has no submit button.

@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import QuestionPreview from "@/components/question/QuestionPreview";
+import QuestionPreview from "@/components/exam/QuestionPreview";
 import type { QuestionDocument } from "@/mdq";
 import type { CodeBlocksHtml } from "@/ui/code-blocks";
 

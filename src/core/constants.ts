@@ -5,9 +5,9 @@
 
 import config from "codehood:config";
 import { resolveRunnerOrigin } from "@codehood/runner/server/config";
+import { parseByteSize } from "@/core/format-bytes";
 import type { Role } from "@/db/client";
 import type { ArrayToUnion } from "@/typing";
-import { parseByteSize } from "@/utils/format-bytes";
 
 /**
  * Reads an environment variable as a string, falling back to `defaultValue`.
@@ -295,5 +295,3 @@ export const MAX_ATTEMPT_EVENTS = 20_000;
 
 /// Most bytes the event batches of one attempt may add up to.
 export const MAX_ATTEMPT_EVENT_BYTES = 1024 * 1024;
-
-export { MAX_ATTEMPT_EVENTS_PER_BATCH } from "./schemas/attempt-event";

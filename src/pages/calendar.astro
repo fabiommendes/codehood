@@ -1,5 +1,4 @@
 ---
-import Link from "@/components/Link.astro";
 // The viewer's own schedule, aggregated across every course they take or
 // teach: what comes up next, then a month grid navigated with
 // ?month=YYYY-MM and the month's meetings and dated exams listed by day, so a
@@ -10,6 +9,7 @@ import ListRow from "@/components/ListRow.astro";
 import PageKicker from "@/components/PageKicker.astro";
 import SectionHeader from "@/components/SectionHeader.astro";
 import Alert from "@/components/ui/Alert";
+import Link from "@/components/ui/Link.astro";
 import { db } from "@/db";
 import { locale, m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";

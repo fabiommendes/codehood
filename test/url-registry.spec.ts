@@ -108,8 +108,8 @@ test("no code outside src/urls appends a course page's segment to an interpolati
 
 /// The components that render `<a>`; everything else renders them.
 const LINK_COMPONENTS = [
-	path.join("src", "components", "Link.astro"),
-	path.join("src", "components", "Link.tsx"),
+	path.join("src", "components", "ui", "Link.astro"),
+	path.join("src", "components", "ui", "Link.tsx"),
 ];
 
 test("no markup outside the Link components writes an <a>", () => {

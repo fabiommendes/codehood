@@ -20,7 +20,6 @@ import {
 	MAX_ANSWER_HISTORY_TEXT_BYTES,
 	MAX_ATTEMPT_EVENT_BYTES,
 	MAX_ATTEMPT_EVENTS,
-	MAX_ATTEMPT_EVENTS_PER_BATCH,
 } from "@/core/constants";
 import { InvalidData, NotAllowed, NotFound } from "@/core/error";
 import {
@@ -60,6 +59,7 @@ import {
 import {
 	type AttemptEventTuple,
 	attemptEventBatchInput,
+	MAX_ATTEMPT_EVENTS_PER_BATCH,
 } from "@/core/schemas/attempt-event";
 import type {
 	AnswerEditFieldId,

@@ -4,13 +4,14 @@
  */
 
 import { CONFIG } from "./config";
-import { proposedRules } from "./rules";
+import { enforcedRules, proposedRules } from "./rules";
 import type {
 	Analysis,
 	FileGraph,
 	Group,
 	ImportRef,
 	ModuleGraph,
+	RuleViolation,
 } from "./types";
 
 const MAX_IMPORTS = 6;
@@ -300,6 +301,36 @@ function upward(analysis: Analysis): string {
 	return out.join("\n");
 }
 
+function enforcedSection(
+	enforced: RuleViolation[],
+	analysis: Analysis,
+): string {
+	const rules = enforcedRules("").forbidden ?? [];
+	const out = [
+		"## Regras em vigor",
+		"",
+		"`scripts/deps/rules.ts` (`enforcedRules`). `pnpm run deps --check`, parte",
+		"de `pnpm run lint`, falha com qualquer violação delas ou com qualquer",
+		"ciclo entre módulos.",
+		"",
+		"| Regra | O que proíbe | Violações |",
+		"| :-- | :-- | --: |",
+		...rules.map(
+			(rule) =>
+				`| \`${rule.name}\` | ${rule.comment ?? ""} | ${enforced.filter((v) => v.rule === rule.name).length} |`,
+		),
+		`| ciclos entre módulos | Um ciclo de imports de execução entre módulos. | ${analysis.cycles.length} |`,
+		"",
+	];
+	for (const violation of enforced) {
+		out.push(
+			`- \`${violation.rule}\`: \`${violation.from}\` → \`${violation.to}\``,
+		);
+	}
+	if (enforced.length > 0) out.push("");
+	return out.join("\n");
+}
+
 function proposal(ruleViolations: Record<string, number>): string {
 	const rules = proposedRules(CONFIG.tiers, `${CONFIG.shadowDir}/`);
 	const rows = (rules.forbidden ?? []).map(
@@ -333,8 +364,8 @@ function proposal(ruleViolations: Record<string, number>): string {
 		"   falhar só com violações novas). A baseline encolhe a cada correção.",
 		"3. Ciclos entre *módulos* não têm regra direta no dependency-cruiser (ele",
 		"   detecta ciclos entre arquivos). As regras de camada cobrem o mesmo",
-		"   terreno; para o resto, um `pnpm run deps --check` poderia comparar as",
-		"   arestas de retorno com uma lista aceita. Não implementado.",
+		"   terreno; `pnpm run deps --check` falha com qualquer ciclo entre",
+		'   módulos (ver "Regras em vigor").',
 		"4. Pré-requisitos, enquanto o projeto estiver em TypeScript 7.0: rodar o",
 		"   cruiser pelo `tsx` com `scripts/deps/ts-redirect.ts` (o binário",
 		"   `depcruise` sozinho ignora todo `.ts`) e sobre a árvore-sombra dos",
@@ -349,6 +380,7 @@ export function report(
 	modules: ModuleGraph,
 	analysis: Analysis,
 	ruleViolations: Record<string, number>,
+	enforced: RuleViolation[],
 ): string {
 	return [
 		"# Dependências internas do Codehood",
@@ -363,6 +395,7 @@ export function report(
 		cycles(analysis),
 		fileCycles(analysis),
 		upward(analysis),
+		enforcedSection(enforced, analysis),
 		proposal(ruleViolations),
 	].join("\n");
 }

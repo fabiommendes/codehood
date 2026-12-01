@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
 	elmCases,
-	elmModule,
 	locateElmCase,
 	parseSuite,
 } from "@/components/runner/test-report";
+import { elmModule } from "@/mdq/elm-examples";
 
 const PRE = `module Pre exposing (tests)
 

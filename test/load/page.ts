@@ -8,11 +8,6 @@
  */
 
 import { createActionTransport } from "@/components/exam/answer-edit-session";
-import {
-	type CodeSends,
-	hasPendingSend,
-	sendsOf,
-} from "@/components/exam/code-sends";
 import { retryDelay } from "@/components/exam/save-retry";
 import { AnswerEditAdapter } from "@/services/answer-edits/adapter";
 import type { InputKind } from "@/services/answer-edits/codec";
@@ -26,6 +21,7 @@ import type {
 	LocalEditRecord,
 } from "@/services/answer-edits/storage";
 import { isHistoryField } from "@/services/answer-history";
+import { type CodeSends, hasPendingSend, sendsOf } from "@/ui/code-sends";
 import type { StudentHttp } from "./http";
 import type { ClientRhythm } from "./rhythm";
 

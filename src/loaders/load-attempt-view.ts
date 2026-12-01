@@ -1,6 +1,5 @@
 import type { UserActor } from "@/auth/actor";
 import type { AnswerPayload } from "@/components/exam/answer-payload";
-import { type CodeSends, sendsOf } from "@/components/exam/code-sends";
 import type { QuestionRegrade } from "@/components/exam/RegradeControls";
 import type { CourseId } from "@/core/schemas/base";
 import { db, type Exam, type Response } from "@/db";
@@ -20,6 +19,7 @@ import type { PretestSource } from "@/services/pretest-sources";
 import { regradeBlocker } from "@/services/regrade";
 import type { ReviewResult } from "@/services/review";
 import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import { type CodeSends, sendsOf } from "@/ui/code-sends";
 import {
 	answerSnippets,
 	highlightQuestionCodeBlocks,

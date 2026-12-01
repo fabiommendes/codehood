@@ -160,11 +160,9 @@ export type {
 	ExamCreate,
 	ExamFilter,
 	ExamFilterByCourses,
-	ExamGroup,
 	ExamPK,
 	ExamUpdate,
 } from "./services/exam.service";
-export { groupExamsForStudent } from "./services/exam.service";
 export type {
 	ExamAdjustment,
 	ExamAdjustmentCreate,

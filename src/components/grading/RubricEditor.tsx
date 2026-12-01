@@ -2,9 +2,9 @@ import { actions } from "astro:actions";
 import { createSignal, For, type JSX, Show } from "solid-js";
 import FormAlert from "@/components/form/FormAlert";
 import Alert from "@/components/ui/Alert";
+import { isNumberInRange } from "@/core/rubric";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
-import { isNumberInRange } from "@/services/rubric";
 import type { GraderItem } from "@/ui/grader-state";
 import type { GradingTarget } from "./grading-target";
 

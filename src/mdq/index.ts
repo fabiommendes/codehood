@@ -19,12 +19,12 @@ import {
 	scoreResponse,
 } from "mdq";
 import { z } from "zod";
-import { elmModule } from "@/components/runner/test-report";
 import {
 	ElmExamplesError,
 	elmAnswerModule,
 	elmExampleCases,
-} from "@/services/elm-examples";
+	elmModule,
+} from "./elm-examples";
 
 export type {
 	BlankScore,

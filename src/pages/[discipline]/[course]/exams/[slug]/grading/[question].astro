@@ -1,12 +1,12 @@
 ---
 import CourseHeader from "@/components/CourseHeader.astro";
+import AppliedItems from "@/components/exam/AppliedItems";
 import type { AnswerPayload } from "@/components/exam/answer-payload";
 import QuestionNumber from "@/components/exam/QuestionNumber.astro";
 import { pointsByPosition } from "@/components/exam/question-points";
 import Answer from "@/components/grading/Answer.astro";
 import AnswerControls from "@/components/grading/AnswerControls";
 import AnswerKey from "@/components/grading/AnswerKey";
-import AppliedItems from "@/components/grading/AppliedItems";
 import CodeAnswerKey from "@/components/grading/CodeAnswerKey.astro";
 import CodeQueue from "@/components/grading/CodeQueue.astro";
 import CodeSends from "@/components/grading/CodeSends.astro";
@@ -15,7 +15,7 @@ import ObjectiveReview from "@/components/grading/ObjectiveReview.astro";
 import PassHistory from "@/components/grading/PassHistory.astro";
 import QuestionStatement from "@/components/grading/QuestionStatement.astro";
 import RubricGrader from "@/components/grading/RubricGrader";
-import Link from "@/components/Link.astro";
+import Link from "@/components/ui/Link.astro";
 import TitleNav from "@/components/ui/TitleNav";
 import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";

@@ -4,12 +4,8 @@
  */
 
 import { RunnerHost, RunnerUnavailable } from "@codehood/runner/host";
-import {
-	elmCases,
-	elmModule,
-	parseSuite,
-	withModuleHeader,
-} from "./test-report";
+import { elmModule } from "@/mdq/elm-examples";
+import { elmCases, parseSuite, withModuleHeader } from "./test-report";
 
 /// One verdict of the report; only `pass` passes.
 export type Verdict =

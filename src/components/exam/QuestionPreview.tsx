@@ -9,8 +9,17 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import { isAnswered } from "@/components/exam/answer-payload";
-import { CodeAnswer } from "@/components/exam/CodeAnswer";
+import {
+	AttachmentList,
+	type AttachmentListProps,
+} from "@/components/question/AttachmentList";
+import { CodeBlocks } from "@/components/question/CodeBlocks";
+import { ResetIcon, SubmitIcon } from "@/components/question/icons";
+import {
+	AnyQuestionView,
+	type AnyQuestionViewProps,
+	mdqMessages,
+} from "@/components/question/mdq";
 import { m } from "@/i18n";
 import {
 	correctResponses,
@@ -26,10 +35,8 @@ import { pretestSources } from "@/services/pretest-sources";
 import type { CodeBlocksHtml } from "@/ui/code-blocks";
 import { withViewTransition } from "@/ui/view-transition";
 import type { Href } from "@/urls";
-import { AttachmentList, type AttachmentListProps } from "./AttachmentList";
-import { CodeBlocks } from "./CodeBlocks";
-import { ResetIcon, SubmitIcon } from "./icons";
-import { AnyQuestionView, type AnyQuestionViewProps, mdqMessages } from "./mdq";
+import { isAnswered } from "./answer-payload";
+import { CodeAnswer } from "./CodeAnswer";
 
 export interface QuestionPreviewProps {
 	/** The full authored document, answer key included. */

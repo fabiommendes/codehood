@@ -10,8 +10,8 @@ import {
 	MAX_ANSWER_HISTORY_REQUEST_BYTES,
 	MAX_ATTEMPT_EVENT_BYTES,
 	MAX_ATTEMPT_EVENTS,
-	MAX_ATTEMPT_EVENTS_PER_BATCH,
 } from "@/core/constants";
+import { MAX_ATTEMPT_EVENTS_PER_BATCH } from "@/core/schemas/attempt-event";
 import { prisma } from "@/db/client";
 import {
 	appendBatch,

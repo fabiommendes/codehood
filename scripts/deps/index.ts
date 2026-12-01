@@ -2,6 +2,9 @@
  * `pnpm run deps`: extracts the import graph, collapses it into modules,
  * computes layers and cycles, and writes `tmp/deps/{graph.json,modules.json,
  * report.md,index.html}`.
+ *
+ * `pnpm run deps --check` writes nothing and exits with 1 when an enforced
+ * rule (`rules.ts`) is broken or a module cycle exists.
  */
 
 import fs from "node:fs";
@@ -15,6 +18,7 @@ import { buildPage } from "./page";
 import { report } from "./report";
 import type { DepsData } from "./types";
 
+const check = process.argv.includes("--check");
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), "../../..");
 const outDir = path.join(repoRoot, CONFIG.outDir);
 fs.mkdirSync(outDir, { recursive: true });
@@ -24,9 +28,25 @@ const write = (name: string, content: string) => {
 	console.info(`deps: wrote ${path.join(CONFIG.outDir, name)}`);
 };
 
-const { graph, ruleViolations } = await extract(repoRoot);
+const { graph, ruleViolations, enforced } = await extract(repoRoot);
 const modules = collapse(graph);
 const analysis = analyze(graph, modules);
+
+for (const violation of enforced) {
+	console.error(
+		`deps: ${violation.rule}: ${violation.from} -> ${violation.to}`,
+	);
+}
+for (const cycle of analysis.cycles) {
+	console.error(`deps: module cycle: ${cycle.members.join(", ")}`);
+}
+if (check) {
+	const failed = enforced.length > 0 || analysis.cycles.length > 0;
+	console.info(
+		`deps: ${enforced.length} rule violation(s), ${analysis.cycles.length} module cycle(s)`,
+	);
+	process.exit(failed ? 1 : 0);
+}
 const data: DepsData = {
 	tiers: CONFIG.tiers.map((tier) => tier.name),
 	graph,
@@ -36,12 +56,13 @@ const data: DepsData = {
 
 write("graph.json", JSON.stringify(graph, null, "\t"));
 write("modules.json", JSON.stringify({ modules, analysis }, null, "\t"));
-write("report.md", report(graph, modules, analysis, ruleViolations));
+write("report.md", report(graph, modules, analysis, ruleViolations, enforced));
 write("index.html", await buildPage(data));
 
 const cuts = analysis.cycles.flatMap((cycle) => cycle.cuts);
 console.info(
 	`deps: ${graph.files.length} files, ${graph.edges.length} imports, ` +
 		`${modules.modules.length} modules, ${analysis.layers.length} layers, ` +
-		`${analysis.cycles.length} module cycle(s) cut by ${cuts.length} edges`,
+		`${analysis.cycles.length} module cycle(s) cut by ${cuts.length} edges, ` +
+		`${enforced.length} rule violation(s)`,
 );

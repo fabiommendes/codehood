@@ -18,6 +18,7 @@ import {
 	NotAllowed,
 	NotFound,
 } from "@/core/error";
+import { needsReview } from "@/core/rubric";
 import type { FeedbackId, RubricId, RubricItemId } from "@/core/schemas/base";
 import type { CourseRef } from "@/core/schemas/course";
 import {
@@ -39,7 +40,6 @@ import { enrollmentsOf } from "@/db/course-access";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
 import { released } from "@/services/exam-state";
-import { needsReview } from "@/services/rubric";
 import { DbNull, type Prisma, type PrismaTx } from "../client";
 import {
 	courseRefMatch,

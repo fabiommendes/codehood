@@ -59,6 +59,13 @@ export type ModuleGraph = {
 	edges: ModuleEdge[];
 };
 
+/** One import that breaks an enforced dependency rule (`rules.ts`). */
+export type RuleViolation = {
+	rule: string;
+	from: string;
+	to: string;
+};
+
 /** One import a cycle goes through, at file level. */
 export type ImportRef = {
 	from: string;

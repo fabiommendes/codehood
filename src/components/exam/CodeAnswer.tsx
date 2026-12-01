@@ -25,6 +25,7 @@ import { m } from "@/i18n";
 import { languageLabel } from "@/runner/languages";
 import { blankAnswerOf } from "@/services/answer-edits/blank";
 import type { PretestSource } from "@/services/pretest-sources";
+import { type CodeSends, nextSendWorth, type SentView } from "@/ui/code-sends";
 import { AnsiText } from "../runner/AnsiText";
 import EditorWindow from "../runner/EditorWindow";
 import { createEditor, type RunnerEditor } from "../runner/editor";
@@ -40,7 +41,6 @@ import {
 	pretestOffReason,
 	summarizeReport,
 } from "./code-pretest";
-import { type CodeSends, nextSendWorth, type SentView } from "./code-sends";
 
 export interface CodeAnswerProps {
 	/// The public form: the stem, the `template`, the `language`, the `file`

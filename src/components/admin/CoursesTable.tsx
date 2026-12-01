@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import PaginatedTable from "@/components/ui/PaginatedTable";
 import type { CursorPage } from "@/components/ui/Pagination";
 import type { ColumnConfig } from "@/components/ui/Table";

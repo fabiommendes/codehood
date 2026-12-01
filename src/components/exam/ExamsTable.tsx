@@ -6,19 +6,12 @@ import {
 	type JSX,
 	onMount,
 } from "solid-js";
-import Link from "@/components/Link";
 import Badge from "@/components/ui/Badge";
+import Link from "@/components/ui/Link";
 import Table, {
 	type ColumnConfig,
 	type TableSort,
 } from "@/components/ui/Table";
-import {
-	applySortToParams,
-	compareNullsLast,
-	type SortState,
-	sortStateFromParams,
-	toggleSortState,
-} from "@/components/ui/table-sort";
 import type { Exam } from "@/db";
 import { m } from "@/i18n";
 import {
@@ -28,6 +21,13 @@ import {
 	examTypeLabels,
 } from "@/services/exam-state";
 import { examPhaseBadgeClass, formatDuration } from "@/ui/exam-display";
+import {
+	applySortToParams,
+	compareNullsLast,
+	type SortState,
+	sortStateFromParams,
+	toggleSortState,
+} from "@/ui/table-sort";
 import { type CourseRef, urls } from "@/urls";
 import { durationToMinutes, formatDateTime } from "@/utils/schedule-time";
 

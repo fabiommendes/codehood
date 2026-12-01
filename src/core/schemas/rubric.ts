@@ -1,10 +1,6 @@
 import { z } from "zod";
+import { isNumberInRange, joinGroupPath, parseGroupPath } from "@/core/rubric";
 import { m } from "@/i18n";
-import {
-	isNumberInRange,
-	joinGroupPath,
-	parseGroupPath,
-} from "@/services/rubric";
 import { slug } from "./base";
 import { courseRef } from "./course";
 import { score } from "./feedback";

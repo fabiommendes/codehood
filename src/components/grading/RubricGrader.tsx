@@ -11,12 +11,12 @@ import {
 	untrack,
 } from "solid-js";
 import FormAlert from "@/components/form/FormAlert";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
+import { isNumberInRange, rubricScore } from "@/core/rubric";
 import { scoreValue } from "@/core/score";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
 import { formatScore } from "@/services/exam-result";
-import { isNumberInRange, rubricScore } from "@/services/rubric";
 import type { GraderItem, GraderState } from "@/ui/grader-state";
 import type { Href } from "@/urls";
 import type { GradingTarget } from "./grading-target";

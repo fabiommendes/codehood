@@ -58,7 +58,6 @@ import {
 	filesColumn,
 	resolveFiles,
 	sameFiles,
-	serveAttachmentFile,
 } from "@/services/attachment-files";
 import { writable } from "@/services/question-status";
 import type { JSONValue } from "@/typing/concrete-types";
@@ -80,6 +79,7 @@ import {
 } from "../client";
 import { courseRefWhere, valueOrNotAllowed, valueOrNotFound } from "../utils";
 import type { AttachmentService } from "./attachment.service";
+import { serveAttachmentFile } from "./attachment-files";
 import type { BlobService } from "./blob.service";
 
 export { questionStatus, questionType } from "@/core/schemas/question";

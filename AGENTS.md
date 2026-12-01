@@ -143,11 +143,12 @@ runs (`.github/workflows/ci.yml`), so a task is not finished while it fails.
 Checking only the files you touched is not enough — CI lints the whole project,
 so run it project-wide.
 
-`pnpm run lint` is three checks, and Biome is only the first:
+`pnpm run lint` is four checks, and Biome is only the first:
 
 ```
 biome ci .                # style and lint rules
 pnpm run typecheck        # tsc --noEmit, then scripts/astro-check.ts for .astro
+pnpm run deps --check     # layer rules of scripts/deps/rules.ts, no module cycles
 pnpm run stories --check  # story catalogue against test names
 ```
 

@@ -1,12 +1,12 @@
 import { createSignal, createUniqueId, type JSX } from "solid-js";
-import { QuestionFrame } from "@/components/exam/QuestionFrame";
-import { pointsByPosition } from "@/components/exam/question-points";
 import { withViewTransition } from "@/ui/view-transition";
+import { QuestionFrame } from "./QuestionFrame";
 import QuestionPreview, {
 	PREVIEW_TABS,
 	type PreviewTab,
 	type QuestionPreviewProps,
 } from "./QuestionPreview";
+import { pointsByPosition } from "./question-points";
 
 /// The question stands alone, so it carries the whole exam as the first of one.
 const [WHOLE] = pointsByPosition([{ weight: 1 }]);

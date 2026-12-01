@@ -4,7 +4,7 @@ import Table, {
 	type TableProps,
 	type TableSort,
 } from "@/components/ui/Table";
-import { compareNullsLast } from "@/components/ui/table-sort";
+import { compareNullsLast } from "@/ui/table-sort";
 
 /// A column that sorts by the value `sortValue` reads off a row.
 export interface SortColumn<T> extends ColumnConfig<T> {

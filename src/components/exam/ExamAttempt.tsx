@@ -12,9 +12,9 @@ import {
 	Switch,
 } from "solid-js";
 import { isServer } from "solid-js/web";
+import AppliedItems from "@/components/exam/AppliedItems";
 import FormAlert from "@/components/form/FormAlert";
-import AppliedItems from "@/components/grading/AppliedItems";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import type { Exam, QuestionPublic } from "@/db";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
@@ -40,6 +40,7 @@ import type { PretestSource } from "@/services/pretest-sources";
 import type { ReviewResult } from "@/services/review";
 import { adjustmentLabel } from "@/ui/adjustment-label";
 import type { CodeBlocksHtml } from "@/ui/code-blocks";
+import { type CodeSends, hasPendingSend, sendsOf } from "@/ui/code-sends";
 import { formatRelative } from "@/ui/relative-time";
 import {
 	anchor,
@@ -71,7 +72,6 @@ import {
 	compareDraft,
 	measureClockOffset,
 } from "./code-draft";
-import { type CodeSends, hasPendingSend, sendsOf } from "./code-sends";
 import { collectEarlyInput, replayEarlyInput } from "./early-input";
 import { InternalCopies } from "./internal-copies";
 import {

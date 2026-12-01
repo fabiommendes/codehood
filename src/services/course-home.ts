@@ -6,8 +6,8 @@
  */
 
 import type { Exam } from "@/db";
-import { groupExamsForStudent } from "@/db/services/exam.service";
 import { m } from "@/i18n";
+import { groupExamsForStudent } from "./exam-groups";
 import { type ExceptionTiming, examPhase, viewerTiming } from "./exam-state";
 
 /// One previewed exam, with the answers still waiting for a grade (0 for a student).

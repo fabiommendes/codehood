@@ -3,10 +3,10 @@ import { actions } from "astro:actions";
 import { readFile } from "node:fs/promises";
 import { hasPerm } from "@/auth/permissions";
 import CourseHeader from "@/components/CourseHeader.astro";
-import Link from "@/components/Link.astro";
 import CloneBox from "@/components/repository/CloneBox.astro";
 import DirListing from "@/components/repository/DirListing.astro";
 import RotateToken from "@/components/repository/RotateToken.astro";
+import Link from "@/components/ui/Link.astro";
 import { InvalidData } from "@/core/error";
 import {
 	type Attachment,

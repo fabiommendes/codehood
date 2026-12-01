@@ -1,6 +1,6 @@
 import type { JSX } from "solid-js";
 import { For, Show } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import { m } from "@/i18n";
 import type { Href } from "@/urls";
 

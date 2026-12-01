@@ -1,5 +1,5 @@
 import { For, type JSX } from "solid-js";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import { m } from "@/i18n";
 import type { AttentionRow } from "@/services/objective-review";
 import { type Href, withAnchor } from "@/urls";

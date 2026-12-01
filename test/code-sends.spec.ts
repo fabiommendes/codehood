@@ -1,9 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-	hasPendingSend,
-	nextSendWorth,
-	sendsOf,
-} from "@/components/exam/code-sends";
+import { hasPendingSend, nextSendWorth, sendsOf } from "@/ui/code-sends";
 
 const send = (
 	jobState: "QUEUED" | "CLAIMED" | "DONE" | "FAILED" | "CANCELLED" | null,

@@ -1,4 +1,4 @@
-import { topLevelGroup } from "@/services/rubric";
+import { topLevelGroup } from "@/core/rubric";
 import type { GraderItem } from "@/ui/grader-state";
 
 /// An item the grader may choose in the panel.

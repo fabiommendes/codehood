@@ -4,12 +4,13 @@ import CliSetupLink from "@/components/CliSetupLink.astro";
 import CourseHeader from "@/components/CourseHeader.astro";
 import ExamRow from "@/components/exam/ExamRow.astro";
 import ExamsTable from "@/components/exam/ExamsTable";
-import { db, groupExamsForStudent } from "@/db";
+import { db } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
 import { loadCourse } from "@/loaders/load-course";
 import { loadCourseExceptions } from "@/loaders/load-exam-exceptions";
+import { groupExamsForStudent } from "@/services/exam-groups";
 import {
 	adjustmentsByResponse,
 	examResult,

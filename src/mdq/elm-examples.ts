@@ -267,3 +267,9 @@ function literalEnd(text: string, start: number): number {
 function trim(text: string): string {
 	return text.replace(/^[ \t]+|[ \t]+$/g, "");
 }
+
+/// The module a source declares, or null when it has no header.
+export function elmModule(text: string): string | null {
+	const match = /^(?:port\s+|effect\s+)?module\s+([A-Z][\w.]*)/m.exec(text);
+	return match?.[1] ?? null;
+}

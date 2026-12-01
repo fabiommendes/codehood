@@ -9,13 +9,12 @@ import {
 	Show,
 } from "solid-js";
 import FormAlert from "@/components/form/FormAlert";
-import Link from "@/components/Link";
 import Badge from "@/components/ui/Badge";
+import Link from "@/components/ui/Link";
 import PaginatedTable from "@/components/ui/PaginatedTable";
 import type { CursorPage } from "@/components/ui/Pagination";
 import type { ColumnConfig } from "@/components/ui/Table";
 import ToggleGroup from "@/components/ui/ToggleGroup";
-import { toggleSortState } from "@/components/ui/table-sort";
 import type { Question } from "@/db/services/question.service";
 import { errorMessage } from "@/forms/field-errors";
 import { locale, m } from "@/i18n";
@@ -32,6 +31,7 @@ import {
 	type QuestionListSortField,
 	questionListSearch,
 } from "@/ui/question-list-query";
+import { toggleSortState } from "@/ui/table-sort";
 import { type CourseRef, type Href, urls, withSearch } from "@/urls";
 import { ArchiveIcon, DraftIcon, GoIcon, PublishIcon } from "./icons";
 

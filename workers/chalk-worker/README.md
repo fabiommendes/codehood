@@ -132,7 +132,7 @@ An invalid block fails the question (with the line number), never the
 student. An answer with no `module` header gets
 `module <Answer> exposing (..)` prepended, which shifts the line numbers of
 compiler errors by two. The format has a twin in TypeScript in codehood
-(`src/services/elm-examples.ts`); both run
+(`src/mdq/elm-examples.ts`); both run
 `tests/resources/elm-examples-cases.json`.
 
 Caches live in `$XDG_CACHE_HOME/chalk-worker`.

@@ -6,7 +6,7 @@ import {
 	elmAnswerModule,
 	elmExampleCases,
 	elmExamplesModule,
-} from "@/services/elm-examples";
+} from "@/mdq/elm-examples";
 
 /// One row of the case table shared with the chalk-worker.
 interface Entry {

@@ -54,8 +54,8 @@ and that no code outside `src/urls/` writes the path as a string literal
 rejects any interpolation followed by a static segment of a course page
 (`${x}/roster`, `${x}/exams`).
 
-Markup links through `<Link>` (`src/components/Link.astro`, or
-`src/components/Link` in an island), the only place that writes `<a>`. Its
+Markup links through `<Link>` (`src/components/ui/Link.astro`, or
+`src/components/ui/Link` in an island), the only place that writes `<a>`. Its
 `href` is a `LinkTarget`: an `Href`, an `external(url)` for another site or a
 `mailto:`, or an `anchor(id)` for a fragment of the same page. A message
 rendered with `set:html` takes its links from `linkHtml(href, text)`

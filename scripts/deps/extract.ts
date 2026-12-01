@@ -14,8 +14,15 @@ import { cruise, type IModule } from "dependency-cruiser";
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config";
 import { unshadow, writeShadowTree } from "./astro";
 import { CONFIG } from "./config";
-import { proposedRules } from "./rules";
-import type { FileEdge, FileGraph, FileNode, Group, ImportKind } from "./types";
+import { enforcedRules, proposedRules } from "./rules";
+import type {
+	FileEdge,
+	FileGraph,
+	FileNode,
+	Group,
+	ImportKind,
+	RuleViolation,
+} from "./types";
 
 const KIND_STRENGTH: Record<ImportKind, number> = {
 	type: 0,
@@ -50,6 +57,8 @@ export type Extraction = {
 	graph: FileGraph;
 	/** Violations of the proposed lint rules found by this run, per rule. */
 	ruleViolations: Record<string, number>;
+	/** Every violation of the enforced rules. */
+	enforced: RuleViolation[];
 };
 
 export async function extract(repoRoot: string): Promise<Extraction> {
@@ -66,8 +75,14 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 			exclude: { path: CONFIG.exclude },
 			doNotFollow: { path: ["node_modules"] },
 			moduleSystems: ["es6", "cjs"],
-			// Evaluated only to size the proposal in the report.
-			ruleSet: proposedRules(CONFIG.tiers, `${CONFIG.shadowDir}/`),
+			// The proposed rules are evaluated only to size them in the report.
+			ruleSet: {
+				forbidden: [
+					...(enforcedRules(`${CONFIG.shadowDir}/`).forbidden ?? []),
+					...(proposedRules(CONFIG.tiers, `${CONFIG.shadowDir}/`).forbidden ??
+						[]),
+				],
+			},
 			validate: true,
 			enhancedResolveOptions: {
 				extensions: [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json"],
@@ -129,9 +144,21 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 		}
 	}
 
+	const enforcedNames = new Set(
+		(enforcedRules("").forbidden ?? []).map((rule) => rule.name),
+	);
 	const ruleViolations: Record<string, number> = {};
+	const enforced: RuleViolation[] = [];
 	for (const violation of result.output.summary.violations) {
 		const name = violation.rule.name;
+		if (enforcedNames.has(name)) {
+			enforced.push({
+				rule: name,
+				from: unshadow(violation.from, CONFIG.shadowDir),
+				to: unshadow(violation.to, CONFIG.shadowDir),
+			});
+			continue;
+		}
 		ruleViolations[name] = (ruleViolations[name] ?? 0) + 1;
 	}
 
@@ -145,7 +172,7 @@ export async function extract(repoRoot: string): Promise<Extraction> {
 			Object.entries(external).sort(([a], [b]) => a.localeCompare(b)),
 		),
 	};
-	return { graph, ruleViolations };
+	return { graph, ruleViolations, enforced };
 }
 
 function relativeSpec(repoRoot: string, from: string, absolute: string) {

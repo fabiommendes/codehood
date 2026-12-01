@@ -1,5 +1,5 @@
 import type { AssignmentRestrictions } from "@/core/schemas/assignment";
-import type { PushRules } from "./git/hook";
+import type { PushRules } from "@/services/git/hook";
 
 /// What a push needs to be ordered by time.
 type TimedPush = { id: number; createdAt: Date };

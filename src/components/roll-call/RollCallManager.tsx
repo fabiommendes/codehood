@@ -8,7 +8,7 @@ import {
 	Show,
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
-import Link from "@/components/Link";
+import Link from "@/components/ui/Link";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
 import type { Href } from "@/urls";

@@ -49,7 +49,7 @@
 		"load": "ENVIRONMENT=prod tsx test/load/run.ts",
 		"ui-report": "playwright show-report",
 		"lint:fix": "biome check --write .",
-		"lint": "biome ci . && tsx scripts/i18n-check.ts && pnpm run check:versions && pnpm run check:branding && pnpm run check:siblings && pnpm run typecheck && pnpm run stories --check",
+		"lint": "biome ci . && tsx scripts/i18n-check.ts && pnpm run check:versions && pnpm run check:branding && pnpm run check:siblings && pnpm run typecheck && pnpm run deps --check && pnpm run stories --check",
 		"typecheck": "tsx scripts/compile-messages.ts && astro sync && tsc --noEmit && NODE_OPTIONS=--max-old-space-size=4096 tsx scripts/astro-check.ts",
 		"stories": "tsx scripts/story-coverage.ts",
 		"deps": "tsx scripts/deps/index.ts",

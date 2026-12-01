@@ -1,7 +1,9 @@
 /**
- * The dependency-cruiser rules proposed in the report, built from the tiers
- * declared in `config.ts`. They are not part of `pnpm run lint`: the pipeline
- * only evaluates them to say how many violations exist today.
+ * dependency-cruiser rules. `enforcedRules` hold the layer rules of AGENTS.md
+ * that the code already follows: `pnpm run deps` lists their violations and
+ * `pnpm run deps --check` (part of `pnpm run lint`) fails on any. The rules
+ * `proposedRules` builds from the tiers of `config.ts` are only evaluated, to
+ * say in the report how many violations exist today.
  */
 
 import type { IFlattenedRuleSet } from "dependency-cruiser";
@@ -48,6 +50,57 @@ export function proposedRules(
 				},
 			},
 			...upward,
+		],
+	};
+}
+
+/// A regular expression source matching the files under `folders` of `src/`.
+function srcPath(folders: string[], shadowPrefix: string): string {
+	return `^(${escapeRegex(shadowPrefix)})?src/(${folders.join("|")})/`;
+}
+
+export function enforcedRules(shadowPrefix: string): IFlattenedRuleSet {
+	const runtime = { dependencyTypesNot: ["type-only" as const] };
+	return {
+		forbidden: [
+			{
+				name: "utils-stay-generic",
+				comment:
+					"`src/utils` imports only `core`, `i18n` and `typing` at runtime (and `codehood:build`).",
+				severity: "error",
+				from: { path: srcPath(["utils"], shadowPrefix) },
+				to: {
+					path: `^(${escapeRegex(shadowPrefix)})?src/`,
+					pathNot: [
+						srcPath(["utils", "core", "i18n", "typing"], shadowPrefix),
+						// The Node stand-in for the virtual `codehood:build`.
+						"^src/config/build-node\\.ts$",
+					],
+					...runtime,
+				},
+			},
+			{
+				name: "services-no-db",
+				comment: "`src/services` never reaches the database at runtime.",
+				severity: "error",
+				from: { path: srcPath(["services"], shadowPrefix) },
+				to: { path: srcPath(["db"], shadowPrefix), ...runtime },
+			},
+			{
+				name: "core-no-services",
+				comment: "`src/core` does not import `src/services`.",
+				severity: "error",
+				from: { path: srcPath(["core"], shadowPrefix) },
+				to: { path: srcPath(["services"], shadowPrefix) },
+			},
+			{
+				name: "mdq-no-components-or-services",
+				comment:
+					"`src/mdq` does not import `src/components` or `src/services`.",
+				severity: "error",
+				from: { path: srcPath(["mdq"], shadowPrefix) },
+				to: { path: srcPath(["components", "services"], shadowPrefix) },
+			},
 		],
 	};
 }

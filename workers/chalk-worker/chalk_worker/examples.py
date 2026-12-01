@@ -3,7 +3,7 @@ Elm tests written as examples, one `expr ==> value` or `expr ~= value` per line.
 
 A fenced test source of an Elm question that has no `module` header is an
 examples block, turned into an elm-test module. The format has a twin in
-TypeScript (`src/services/elm-examples.ts` of codehood), and both run the
+TypeScript (`src/mdq/elm-examples.ts` of codehood), and both run the
 table `tests/resources/elm-examples-cases.json`.
 """
 

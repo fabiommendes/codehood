@@ -1,8 +1,8 @@
 import { For, type JSX } from "solid-js";
 import { m } from "@/i18n";
 import type { CodeAttemptOutcome } from "@/services/exam-result";
+import type { CodeSends } from "@/ui/code-sends";
 import { SendRow } from "./CodeAnswer";
-import type { CodeSends } from "./code-sends";
 
 /**
  * The sends of a code question in the exam's review: the state, the cases and
