@@ -83,8 +83,9 @@ InviteExpires == inv = "live" /\ ~expired /\ expired' = TRUE
 \* invite.update({ expiresAt }): a later date also revives an expired invite.
 ExtendExpiry == inv = "live" /\ expired' = FALSE
                 /\ UNCHANGED <<inv, creator, kind, irole, cap, acct, strangerHasE, redeemed, slip>>
-\* invite.update({ maxUses }): inviteUpdate does not look at the kind, or at the uses so far.
-SetMaxUses(m) == inv = "live" /\ cap' = m
+\* invite.update({ maxUses }): a personal invite takes no value but 1. The uses so far are not
+\* looked at.
+SetMaxUses(m) == inv = "live" /\ (kind = "PERSONAL" => m = "one") /\ cap' = m
                  /\ UNCHANGED <<inv, creator, kind, irole, expired, acct, strangerHasE, redeemed, slip>>
 \* invite.delete(): the redemptions cascade, the accounts stay. The row is gone, so its
 \* fields go back to the placeholders of Init.

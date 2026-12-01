@@ -2,7 +2,7 @@ import type { z } from "zod";
 import { type Actor, SYSTEM } from "@/auth/actor";
 import { ensurePerm, hasPerm } from "@/auth/permissions";
 import { generateToken, hashToken } from "@/auth/token";
-import { InvalidData, NotAllowed, NotFound } from "@/core/error";
+import { FieldError, InvalidData, NotAllowed, NotFound } from "@/core/error";
 import {
 	inviteCreate,
 	inviteFilter,
@@ -236,7 +236,11 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 *
 	 * Lowering `maxUses` below the redemptions already made is allowed and
 	 * simply exhausts the invite; it never revokes an account that was
-	 * already created.
+	 * already created. A personal invite stays single-use, as `create`
+	 * requires: its `maxUses` takes no value but 1.
+	 *
+	 * @throws NotAllowed when there is no such invite or the actor lacks `invite.update`.
+	 * @throws FieldError (on `maxUses`) when a personal invite gets a `maxUses` other than 1.
 	 * @model InviteLifecycle.ExtendExpiry
 	 * @model InviteLifecycle.SetMaxUses
 	 */
@@ -253,6 +257,10 @@ export const makeInviteService = defineService<InviteT>()(() => {
 
 			if (!invite || !hasPerm(opts.actor, "invite.update", invite)) {
 				throw new NotAllowed("invite.update");
+			}
+			const changesUses = fields.maxUses !== undefined && fields.maxUses !== 1;
+			if (invite.kind === "PERSONAL" && changesUses) {
+				throw new FieldError("maxUses", m.errors_invite_personal_single_use());
 			}
 
 			const updated = await tx.invite.update({

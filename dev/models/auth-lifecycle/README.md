@@ -114,7 +114,7 @@ quebrada: as outras estão corrigidas ou retiradas, e o item diz como.
 | Regra                          | Em português                                                    | Vale? |
 | :----------------------------- | :-------------------------------------------------------------- | :---- |
 | `PersonalInviteOnlyForInvitee` | Convite pessoal só serve para a pessoa a quem foi enviado.      | Não   |
-| `PersonalInviteIsSingleUse`    | Convite pessoal é de uso único.                                 | Não   |
+| `PersonalInviteIsSingleUse`    | Convite pessoal é de uso único.                                 | Sim   |
 | `NoRedemptionPastMaxUses`      | Nenhum uso é aceito além de `maxUses`.                          | Sim   |
 | `NoRedemptionAfterExpiry`      | Nenhum uso é aceito depois de `expiresAt`.                      | Sim   |
 | `RedeemerHasInvitedRole`       | Quem usa o convite fica com o `invitedRole`; entrar numa turma pelo link não muda o papel. | Sim |
@@ -124,21 +124,24 @@ quebrada: as outras estão corrigidas ou retiradas, e o item diz como.
 ### Caminhos que quebram cada regra
 
 1. **`PersonalInviteOnlyForInvitee`.** `CreateInvite(ADMIN, PERSONAL,
-   INSTRUCTOR)` → `AcceptInvite(stranger, E)`: `auth.acceptInvite` compara o
-   email do convite com o email digitado no formulário
-   (`src/actions/auth.ts:85`, `invite.service.ts:354`). Nada prova que quem
+   INSTRUCTOR)` → `AcceptInvite(stranger, E)`: `db.auth.acceptInvite` compara o
+   email do convite com o email digitado no formulário (`checkRedeemable` em
+   `invite.service.ts`). Nada prova que quem
    digita é dono do endereço, então qualquer pessoa com o link vira
    professor, e o convidado de verdade perde o convite (uso único, email já
    ocupado). No caminho de `joinWithInvite` o email é o da conta, que o
    próprio usuário edita sem verificação (`user.update`).
-2. **`PersonalInviteIsSingleUse`.** `CreateInvite(.., PERSONAL, ..)` →
-   `SetMaxUses(many)`: `inviteCreate` exige `maxUses: 1` para `PERSONAL`, mas
-   `inviteUpdate` (`src/core/schemas/invite.ts:79`) aceita qualquer valor e
-   `invite.update` (`invite.service.ts:260`) não olha o tipo.
+2. **`PersonalInviteIsSingleUse`** (corrigida). `CreateInvite(.., PERSONAL,
+   ..)` → `SetMaxUses(many)`: `inviteCreate` exige `maxUses: 1` para
+   `PERSONAL`, mas `invite.update` aceitava qualquer valor sem olhar o tipo,
+   e `PATCH /api/invite/{publicId}` com `{"maxUses": null}` deixava o convite
+   sem limite. Hoje o serviço recusa, num convite pessoal, todo `maxUses`
+   diferente de 1, com erro no campo; mudar o `expiresAt` continua valendo.
 
-`invite.update` também pode baixar `maxUses` para menos que os usos já feitos
-e estender o prazo de um convite expirado. As duas coisas estão no modelo
-(`SetMaxUses`, `ExtendExpiry`) e são decisão documentada do serviço.
+`invite.update` também pode baixar o `maxUses` de um convite de turma para
+menos que os usos já feitos e estender o prazo de um convite expirado. As duas
+coisas estão no modelo (`SetMaxUses`, `ExtendExpiry`) e são decisão
+documentada do serviço.
 
 ## O que o código faz certo e o modelo não precisa provar
 
@@ -371,46 +374,22 @@ stateDiagram-v2
 title: "Convite: validade"
 ---
 stateDiagram-v2
-  state "Legend" as legend {
-    lg0: Breaks PersonalInviteIsSingleUse
-    lg1: Path to the PersonalInviteIsSingleUse bug
-  }
-  class lg0 breaks
-  class lg1 bugPath
   s0: Sem convite
   s1: Válido
-  s2: Pessoal sem limite
-  s3: Esgotado
-  s4: Expirado
-  s5: Revogado
-  s6: Pessoal sem limite, expirado
+  s2: Esgotado
+  s3: Expirado
+  s4: Revogado
   [*] --> s0
   s0 --> s1: um admin ou professor cria o convite
-  s1 --> s2: o criador muda o limite de usos
-  s1 --> s3: alguém cria a conta pelo link or o criador muda o limite de usos or um aluno entra na turma pelo link
-  s1 --> s4: o prazo vence
-  s1 --> s5: o criador revoga o convite
+  s1 --> s2: alguém cria a conta pelo link or o criador muda o limite de usos or um aluno entra na turma pelo link
+  s1 --> s3: o prazo vence
+  s1 --> s4: o criador revoga o convite
+  s2 --> s3: o prazo vence
+  s2 --> s4: o criador revoga o convite
+  s3 --> s1: o criador estende o prazo
+  s3 --> s4: o criador revoga o convite
   s2 --> s1: o criador muda o limite de usos
-  s2 --> s5: o criador revoga o convite
-  s2 --> s6: o prazo vence
-  s3 --> s2: o criador muda o limite de usos
-  s3 --> s4: o prazo vence
-  s3 --> s5: o criador revoga o convite
-  s4 --> s1: o criador estende o prazo
-  s4 --> s5: o criador revoga o convite
-  s4 --> s6: o criador muda o limite de usos
-  s3 --> s1: o criador muda o limite de usos
-  s2 --> s3: o criador muda o limite de usos
-  s6 --> s2: o criador estende o prazo
-  s6 --> s4: o criador muda o limite de usos
-  s6 --> s5: o criador revoga o convite
-  s4 --> s3: o criador estende o prazo
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  class s0 bugPath
-  class s1 bugPath
-  class s2 breaks
-  class s2 bugPath
-  class s6 breaks
+  s3 --> s2: o criador estende o prazo
 ```
 
 O diagrama esconde as contas criadas fora do convite.

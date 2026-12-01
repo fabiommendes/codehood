@@ -364,6 +364,40 @@ test("update() extends an expiry and adjusts maxUses, and refuses another instru
 	expect(updated.maxUses).toBeNull();
 });
 
+test("update() keeps a personal invite single-use, and still moves its expiry", async () => {
+	const admin = await makeAdmin("single-use-admin@test.com");
+	const actor = actorOf(admin.username, "ADMIN");
+	const invite = await db.invite.create(
+		{
+			kind: "PERSONAL",
+			invitedRole: "INSTRUCTOR",
+			email: "single-use-invitee@test.com",
+			maxUses: 1,
+		},
+		{ actor },
+	);
+
+	for (const maxUses of [null, 5]) {
+		await expect(
+			db.invite.update({ id: invite.id }, { maxUses }, { actor }),
+			`maxUses: ${maxUses}`,
+		).rejects.toMatchObject({ name: "FieldError", field: "maxUses" });
+	}
+	// SYSTEM is refused too: this is a rule of the invite, not a permission.
+	await expect(
+		db.invite.update({ id: invite.id }, { maxUses: null }, FULL_ACCESS),
+	).rejects.toMatchObject({ name: "FieldError", field: "maxUses" });
+
+	const later = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+	const updated = await db.invite.update(
+		{ id: invite.id },
+		{ expiresAt: later, maxUses: 1 },
+		{ actor },
+	);
+	expect(updated.expiresAt).toEqual(later);
+	expect(updated.maxUses).toBe(1);
+});
+
 test("delete() refuses a stranger, and succeeds for the creator and for an admin", async () => {
 	const owner = await makeInstructor("delete-owner");
 	const other = await makeInstructor("delete-other");

@@ -51,8 +51,6 @@ const kinds = { PERSONAL: "Convite pessoal", CLASSROOM: "Convite de turma" };
 export const invite = (v) => {
 	if (v.inv === "none") return "Sem convite";
 	if (v.inv === "revoked") return "Revogado";
-	if (v.kind === "PERSONAL" && v.cap === "many")
-		return v.expired ? "Pessoal sem limite, expirado" : "Pessoal sem limite";
 	if (v.expired) return "Expirado";
 	if (v.cap === "one" && v.redeemed.length > 0) return "Esgotado";
 	return "Válido";

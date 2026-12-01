@@ -147,7 +147,7 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
 | 4  | Média     | `LogoutEndsTheLoginKey` (corrigida; regra retirada) | `ApiLogin` → `Logout(api)`  | `src/api/auth.ts` (`login`), `db.auth.apiLogin` |
 | 5  | Média     | `PersonalInviteOnlyForInvitee`  | `CreateInvite(ADMIN, PERSONAL, INSTRUCTOR, one)` → `AcceptInvite(stranger, E)` | `src/actions/auth.ts:85`, `src/db/services/invite.service.ts:354` |
 | 6  | Baixa     | `LogoutIsLocal` (corrigida)     | `WebLogin` → `ApiLogin` → `ApiLogoutByKey`      | `src/api/auth.ts` (`logout`), `db.auth.logout` e `db.auth.logoutByKey` |
-| 7  | Baixa     | `PersonalInviteIsSingleUse`     | `CreateInvite(.., PERSONAL, ..)` → `SetMaxUses(many)` | `src/core/schemas/invite.ts:79`, `src/db/services/invite.service.ts:260` |
+| 7  | Baixa     | `PersonalInviteIsSingleUse` (corrigida) | `CreateInvite(.., PERSONAL, ..)` → `SetMaxUses(many)` | `src/db/services/invite.service.ts` (`update`) |
 
 1. Nenhuma operação revoga as chaves de API de uma conta: nem trocar a
    senha, nem o admin redefinir, nem "sair de todos os navegadores", nem o
@@ -172,7 +172,8 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
    credencial do pedido, na web e na API. "Encerrar as sessões"
    (`db.auth.revokeSessions`) e "revogar as chaves" (`db.auth.revokeApiKeys`,
    nova) são pedidos separados. A tabela completa está no README do modelo.
-7. `invite.update` aceita `maxUses` maior que 1 num convite pessoal.
+7. (Corrigida.) `invite.update` aceitava `maxUses` maior que 1, ou nulo, num
+   convite pessoal. Hoje recusa todo valor diferente de 1.
 
 Regras que valem: conta apagada não tem credencial; nenhum uso de convite
 depois de `expiresAt` ou além de `maxUses`; quem usa o convite fica com o
@@ -240,14 +241,15 @@ O que ela precisa fazer para o teste de caminhos virar rede de verdade:
 2. ~~Trocar cada linha das tabelas de `test/models/` por uma chamada a esse
    serviço e mover as âncoras.~~ Feito, com o teste verde sem tocar no
    modelo.
-3. Só então corrigir as lacunas, uma por commit, cada uma começando pelo
-   modelo: muda a ação, a regra passa no TLC, `pnpm run models:traces`, o
-   teste falha, o código é corrigido. Precisam de decisão humana antes:
-   revogar as chaves na troca de senha (ou só no reset do admin, ou oferecer
-   "revogar todas")? O logout REST encerra todas as sessões ou só a do
-   pedido? O login REST continua emitindo chave e cookie? O admin pode criar
-   chave em nome de outro?
-4. A lacuna 2 (`manage reset-password`) está corrigida: o comando chama `user.resetPassword`.
+3. Corrigir as lacunas, uma por commit, cada uma começando pelo modelo.
+   Feitas: 2 (`manage reset-password` chama `db.auth.resetPassword`), 3 (só
+   o dono emite a própria chave), 4 (o login REST emite só a chave), 6 (o
+   logout encerra só a credencial do pedido; "revogar todas as chaves" é
+   pedido à parte) e 7 (convite pessoal continua de uso único). Decidido e
+   mantido: trocar a senha não revoga as chaves, então
+   `PasswordChangeEndsOldKeys` segue quebrada
+   (`dev/issues/chaves-de-api-nunca-revogadas.md`). Falta a 5 (o email do
+   convite pessoal não é provado).
 
 ### 6. Teste de caminhos para o `exam-lifecycle`
 
