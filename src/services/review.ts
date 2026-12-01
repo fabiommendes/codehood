@@ -33,7 +33,7 @@ export interface StoredGrade {
 	/// The question score in `[-1, 1]`, or `null` while the answer waits for one.
 	score: number | null;
 	/// The instructor's grade of each pending blank, when they graded them one by one.
-	blanks?: Record<string, BlankGrade> | null;
+	blanks?: Record<string, BlankGrade> | null | undefined;
 }
 
 /**
@@ -51,15 +51,12 @@ export function reviewResult(
 	grade: StoredGrade,
 ): ReviewResult {
 	const marks = libraryMarks(question, response, grade.blanks ?? {});
+	const blanks = marks.blanks !== undefined && { blanks: marks.blanks };
 	if (grade.score !== null) {
-		return {
-			score: grade.score,
-			feedback: marks.feedback,
-			blanks: marks.blanks,
-		};
+		return { score: grade.score, feedback: marks.feedback, ...blanks };
 	}
-	if (marks.score === undefined) return { pending: true, blanks: marks.blanks };
-	return { score: marks.score, feedback: marks.feedback, blanks: marks.blanks };
+	if (marks.score === undefined) return { pending: true, ...blanks };
+	return { score: marks.score, feedback: marks.feedback, ...blanks };
 }
 
 /**
@@ -117,7 +114,7 @@ function libraryMarks(
 		return {
 			score: scored.score,
 			feedback: scored.feedback,
-			blanks: scored.blanks,
+			...(scored.blanks !== undefined && { blanks: scored.blanks }),
 		};
 	} catch (error) {
 		if (error instanceof ResponseError) return { score: 0, feedback: [] };

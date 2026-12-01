@@ -58,9 +58,9 @@ export async function loadInstructorHome(
 				ref,
 				code: course.discipline.slug,
 				name: course.discipline.name,
-				edition: repeated.has(course.discipline.slug)
-					? course.edition.slug
-					: undefined,
+				...(repeated.has(course.discipline.slug) && {
+					edition: course.edition.slug,
+				}),
 			};
 			const [exams, exceptions] = await Promise.all([
 				db.exam.findMany({ course: course.id }, { actor }),
@@ -69,15 +69,18 @@ export async function loadInstructorHome(
 			const attemptsOf = new Map(
 				counted.exams.map(({ exam, attempts }) => [exam, attempts]),
 			);
-			const taughtExams: TaughtExam[] = exams.map((exam) => ({
-				course: home,
-				exam,
-				enrolled: counted.enrolled,
-				exceptions: exceptions.get(exam.slug),
-				attempts: (attemptsOf.get(exam.slug) ?? []).map(
-					({ pending, ...attempt }) => ({ attempt, result: { pending } }),
-				),
-			}));
+			const taughtExams: TaughtExam[] = exams.map((exam) => {
+				const examExceptions = exceptions.get(exam.slug);
+				return {
+					course: home,
+					exam,
+					enrolled: counted.enrolled,
+					...(examExceptions !== undefined && { exceptions: examExceptions }),
+					attempts: (attemptsOf.get(exam.slug) ?? []).map(
+						({ pending, ...attempt }) => ({ attempt, result: { pending } }),
+					),
+				};
+			});
 			const [rollCalls, openReports] = only
 				? [[], 0]
 				: await Promise.all([

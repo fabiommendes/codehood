@@ -24,15 +24,15 @@ interface Props {
 	question: QuestionPublic["question"];
 	payload: AnswerPayload | undefined;
 	/// The marks to show on the view, without a score of its own; read-only without it.
-	result?: ReviewResult;
+	result?: ReviewResult | undefined;
 	/// The public id of the answer's submission; a code answer runs only with it.
-	submission?: string;
+	submission?: string | undefined;
 	/// What the answer's card is called when moving between code answers; none hides it.
-	reviewLabel?: string;
+	reviewLabel?: string | undefined;
 	/// The highlighted fenced blocks of `question`, when the page already has them.
-	codeBlocks?: CodeBlocksHtml;
+	codeBlocks?: CodeBlocksHtml | undefined;
 	/// The answer key of an `upload` question, for a page that may show it.
-	answerKey?: string | null;
+	answerKey?: string | null | undefined;
 }
 
 const {

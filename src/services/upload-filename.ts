@@ -14,7 +14,7 @@ const MAX_BYTES = 255;
  */
 export function uploadFilename(
 	name: string,
-	question: { extensions?: readonly string[] | null },
+	question: { extensions?: readonly string[] | null | undefined },
 ): string {
 	const { extensions } = question;
 	if (extensions === undefined || extensions === null) {

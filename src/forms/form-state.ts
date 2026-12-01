@@ -20,7 +20,10 @@ export type FieldView = FieldSpec & {
 };
 
 /// The shape of `Astro.getActionResult(...)` that `formState` reads.
-type ActionResult = { data?: unknown; error?: ActionError } | undefined;
+/// An Astro `SafeResult`, which spells the missing half as `undefined`.
+type ActionResult =
+	| { data?: unknown; error?: ActionError | undefined }
+	| undefined;
 
 /** The per-field views and the general error of one form on an Astro page. */
 export type FormState<S extends core.$ZodObject> = {

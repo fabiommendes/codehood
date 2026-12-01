@@ -173,7 +173,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 			const users = await tx.user.findMany({
 				where: listWhere(by, opts.actor),
 				orderBy: { createdAt: "desc" },
-				take: by.take,
+				...(by.take !== undefined && { take: by.take }),
 			});
 			for (const user of users) ensurePerm(opts.actor, "user.read", user);
 			return users.map(toUser);
@@ -266,16 +266,21 @@ export const makeUserService = defineService<UserT>()((client) => {
 			if (!target) throw new Error("user not found");
 			ensurePerm(opts.actor, "user.update", target);
 
-			const { githubId, schoolId, ...rest } = payload;
+			const { name, email, githubId, schoolId } = payload;
 			assertSchoolIdFormat(schoolId);
 
 			return toUser(
 				await tx.user.update({
 					where: { username: target.username },
 					data: {
-						...rest,
-						githubId: mask(githubId, target.username),
-						schoolId: mask(schoolId, target.username),
+						...(name !== undefined && { name }),
+						...(email !== undefined && { email }),
+						...(githubId !== undefined && {
+							githubId: mask(githubId, target.username),
+						}),
+						...(schoolId !== undefined && {
+							schoolId: mask(schoolId, target.username),
+						}),
 					},
 				}),
 			);
@@ -526,16 +531,11 @@ function unmask(value: string, username: string): string | null {
 }
 
 /**
- * Maps a cleared external id back onto the sentinel the NOT NULL column holds.
- *
- * `undefined` means "not saying" and is left for Prisma to skip; `null` means
- * "clear it" and becomes the sentinel.
+ * Maps a cleared external id back onto the sentinel the NOT NULL column holds:
+ * `null` means "clear it" and becomes the sentinel. A field the payload leaves
+ * out never gets here, so the update skips it.
  */
-function mask(
-	value: string | null | undefined,
-	username: string,
-): string | undefined {
-	if (value === undefined) return undefined;
+function mask(value: string | null, username: string): string {
 	return value ?? nullSentinel(username);
 }
 

@@ -11,15 +11,15 @@ export interface AnswerViewProps {
 	/// The public form of the question, as the student saw it.
 	question: QuestionPublic["question"];
 	/// The student's saved answer, or nothing to show the question alone.
-	payload?: AnswerPayload;
+	payload?: AnswerPayload | undefined;
 	/// The marks and feedback of the answer, shown in `review` mode without the view's own score badge.
-	result?: ReviewResult;
+	result?: ReviewResult | undefined;
 	/// The highlighted fenced blocks of `question`, from `highlightQuestionCodeBlocks`.
-	codeBlocks?: CodeBlocksHtml;
+	codeBlocks?: CodeBlocksHtml | undefined;
 	/// Where the files of an `upload` answer are downloaded from: the course segment, the exam and the answer's submission.
-	files?: { course: string; exam: string; submission: string };
+	files?: { course: string; exam: string; submission: string } | undefined;
 	/// The answer key of an `upload` question, as guidance for the grader.
-	answerKey?: string | null;
+	answerKey?: string | null | undefined;
 }
 
 /**

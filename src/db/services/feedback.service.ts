@@ -313,9 +313,10 @@ export const makeFeedbackService = defineService<FeedbackT>()(() => {
 			const owner = isCourseOwner(opts.actor, course);
 			const restrictTo = restrictToAuthor(opts.actor, owner, filter.author);
 
+			const author = restrictTo ?? filter.author;
 			const ids = await feedbackIdsOfCourse(tx, course.id, {
-				exam: filter.exam,
-				author: restrictTo ?? filter.author,
+				...(filter.exam !== undefined && { exam: filter.exam }),
+				...(author !== undefined && { author }),
 				preview: filter.preview ?? false,
 			});
 			const rows: Prisma.FeedbackGetPayload<{
@@ -617,7 +618,7 @@ export function isCourseOwner(
 
 /// The `where` matching whichever of a submission ref's primary keys `ref` carries, within its course if it names one.
 function submissionRefWhere(
-	ref: { id: number } | { publicId: string; course?: CourseRef },
+	ref: { id: number } | { publicId: string; course?: CourseRef | undefined },
 ): Prisma.SubmissionWhereInput {
 	if ("id" in ref) return { id: ref.id };
 	return {
@@ -712,7 +713,7 @@ function restrictToAuthor(
  */
 async function resolveGradableSubmission(
 	tx: PrismaTx,
-	ref: { id: number } | { publicId: string; course?: CourseRef },
+	ref: { id: number } | { publicId: string; course?: CourseRef | undefined },
 	actor: Actor,
 ): Promise<DbSubmission> {
 	const submission = valueOrNotFound(
@@ -771,7 +772,10 @@ export async function markGraded(
  * @throws {@link InvalidData} If neither or both of `grader`/`bot` are set.
  */
 function resolveGrader(
-	input: { grader?: string | null; bot?: string | null },
+	input: {
+		grader?: string | null | undefined;
+		bot?: string | null | undefined;
+	},
 	actor: Actor,
 ): { graderId: string | null; botId: string | null } {
 	if (actor !== SYSTEM && actor.bot !== undefined) {
@@ -903,10 +907,11 @@ function gradeData(grade: Grade) {
 }
 
 /// The fields of a write that decide the score.
+/// The grade fields of a parsed create or update input.
 interface GradeFields {
-	score?: string;
-	rubric?: string[];
-	adjustment?: string | null;
+	score?: string | undefined;
+	rubric?: string[] | undefined;
+	adjustment?: string | null | undefined;
 }
 
 /// Refuses a grade whose fields contradict each other, keyed on `field`.

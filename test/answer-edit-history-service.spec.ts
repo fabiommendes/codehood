@@ -85,8 +85,9 @@ test.describe("what is read", () => {
 		const world = await makeWorld();
 		const { text } = await seedNormalHistory(world);
 		const field = await storedField(world, world.slugs.text);
+		if (!field) throw new Error("No stored field");
 		const stored = await prisma.answerEditBatch.findMany({
-			where: { fieldId: field?.id },
+			where: { fieldId: field.id },
 			orderBy: { revision: "asc" },
 		});
 
@@ -206,13 +207,14 @@ test.describe("the server clock", () => {
 		const world = await makeWorld();
 		await seedGappedHistory(world);
 		const field = await storedField(world, world.slugs.text);
+		if (!field) throw new Error("No stored field");
 		// The page sent the first batch at its clock 5000 and the server saw it at GAPPED_AT.typed.
 		await prisma.answerEditBatch.updateMany({
-			where: { fieldId: field?.id, batchId: "gap-1" },
+			where: { fieldId: field.id, batchId: "gap-1" },
 			data: { pageId: "p1", sentPerfMs: 5000 },
 		});
 		await prisma.answerEditGap.updateMany({
-			where: { fieldId: field?.id },
+			where: { fieldId: field.id },
 			data: { pageId: "p1", sentPerfMs: 65_000 },
 		});
 
@@ -239,8 +241,9 @@ test.describe("the server clock", () => {
 		const world = await makeWorld();
 		await seedGappedHistory(world);
 		const field = await storedField(world, world.slugs.text);
+		if (!field) throw new Error("No stored field");
 		await prisma.answerEditBatch.updateMany({
-			where: { fieldId: field?.id, batchId: "gap-1" },
+			where: { fieldId: field.id, batchId: "gap-1" },
 			data: { pageId: "p1", sentPerfMs: 5000 },
 		});
 		const result = await historyOf(world);

@@ -12,8 +12,8 @@ import { courseTransitionName } from "@/utils/view-transition";
 interface Props {
 	course: { code: string; edition: string; href: Href };
 	/// The tab of the page, when it has one.
-	tab?: string;
-	nav?: MarkedNav;
+	tab?: string | undefined;
+	nav?: MarkedNav | undefined;
 }
 
 const { course, nav } = Astro.props;

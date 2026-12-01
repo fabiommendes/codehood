@@ -51,7 +51,12 @@ async function call(
 		return { ok: false, busy: true };
 	}
 	if (response.status === 429) {
-		return { ok: false, busy: true, retryAfterMs: retryAfterMs(response) };
+		const wait = retryAfterMs(response);
+		return {
+			ok: false,
+			busy: true,
+			...(wait !== undefined && { retryAfterMs: wait }),
+		};
 	}
 	if (response.status === 401) onSessionLost?.();
 	if (!response.ok) {
@@ -78,7 +83,7 @@ export function uploadContext(options: {
 	courseSegment: string;
 	exam: string;
 	question: string;
-	extensions?: readonly string[] | null;
+	extensions?: readonly string[] | null | undefined;
 	submission: () => string | undefined;
 	onStored: (submission: string, files: readonly UploadFile[] | null) => void;
 	/// Called when the server answers 401, because the session ended.

@@ -36,7 +36,7 @@ export interface CodeAnswerSaveState {
 export interface CodeEssayAnswerProps {
 	/// Stem and epilogue in Markdown, as in the public essay question.
 	stem: string;
-	epilogue?: string;
+	epilogue?: string | undefined;
 	language: LanguageId;
 	/// The server's saved answer; `""` when there is none.
 	value: string;
@@ -61,14 +61,14 @@ export interface CodeEssayAnswerProps {
 		conflict: { newer: "draft" | "server"; draftCode: string } | null,
 	) => void;
 	/// The files the question attaches, listed under the stem.
-	attachments?: AttachmentListProps["attachments"];
+	attachments?: AttachmentListProps["attachments"] | undefined;
 	/// The download URL of an attachment by name; null when the page has none.
-	attachmentUrl?: AttachmentListProps["url"];
+	attachmentUrl?: AttachmentListProps["url"] | undefined;
 	/// Code the editor starts with when there is no answer and no draft.
 	/// Reserved for starter code from the question; nothing sets it yet.
-	starterCode?: string;
+	starterCode?: string | undefined;
 	/// False keeps no local draft at all, for an answer that is never saved (the instructor's preview).
-	keepDraft?: boolean;
+	keepDraft?: boolean | undefined;
 }
 
 /**

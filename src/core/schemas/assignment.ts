@@ -31,14 +31,15 @@ export const assignmentCheckpoint = z.object({
 export type AssignmentCheckpoint = z.infer<typeof assignmentCheckpoint>;
 
 /// The dates and team sizes of an assignment, each one optional.
+/// Takes zod-parsed input, where an optional field may hold `undefined`.
 export type AssignmentRuleFields = {
-	teamMin?: number | null;
-	teamMax?: number | null;
-	opensAt?: Date | null;
+	teamMin?: number | null | undefined;
+	teamMax?: number | null | undefined;
+	opensAt?: Date | null | undefined;
 	dueAt: Date;
-	closesAt?: Date | null;
-	teamsLockAt?: Date | null;
-	checkpoints?: readonly { slug: string; at: Date }[] | null;
+	closesAt?: Date | null | undefined;
+	teamsLockAt?: Date | null | undefined;
+	checkpoints?: readonly { slug: string; at: Date }[] | null | undefined;
 };
 
 /// A rule an assignment breaks: the field to blame and why.

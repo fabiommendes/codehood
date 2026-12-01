@@ -60,9 +60,9 @@ export async function legacyLoadInstructorHome(
 				ref,
 				code: course.discipline.slug,
 				name: course.discipline.name,
-				edition: repeated.has(course.discipline.slug)
-					? course.edition.slug
-					: undefined,
+				...(repeated.has(course.discipline.slug) && {
+					edition: course.edition.slug,
+				}),
 			};
 			const [
 				exams,
@@ -88,24 +88,27 @@ export async function legacyLoadInstructorHome(
 			]);
 
 			const sanctionsOf = adjustmentsByResponse(sanctions);
-			const taughtExams: TaughtExam[] = exams.map((exam) => ({
-				course: home,
-				exam,
-				enrolled: course.enrollmentCount,
-				exceptions: exceptions.get(exam.slug),
-				attempts: attempts
-					.filter((attempt) => attempt.exam === exam.slug)
-					.map((attempt) => ({
-						attempt,
-						result: examResult(
-							exam.questions,
-							attempt.submissions,
-							feedback,
-							sanctionsOf.get(attempt.publicId) ?? [],
-							policyOf(exam),
-						),
-					})),
-			}));
+			const taughtExams: TaughtExam[] = exams.map((exam) => {
+				const examExceptions = exceptions.get(exam.slug);
+				return {
+					course: home,
+					exam,
+					enrolled: course.enrollmentCount,
+					...(examExceptions !== undefined && { exceptions: examExceptions }),
+					attempts: attempts
+						.filter((attempt) => attempt.exam === exam.slug)
+						.map((attempt) => ({
+							attempt,
+							result: examResult(
+								exam.questions,
+								attempt.submissions,
+								feedback,
+								sanctionsOf.get(attempt.publicId) ?? [],
+								policyOf(exam),
+							),
+						})),
+				};
+			});
 			const [rollCalls, openReports] = only
 				? [[], 0]
 				: await Promise.all([

@@ -8,8 +8,8 @@ export type ControlAttrs = JSX.InputHTMLAttributes<HTMLInputElement> &
 
 /// Props of a theme component: the field view plus the caller's extra classes and control attributes.
 export type ControlProps = FieldView & {
-	class?: string;
-	control?: ControlAttrs;
+	class?: string | undefined;
+	control?: ControlAttrs | undefined;
 };
 
 /// Keys of a theme: the field `kind`, or the `widget` that replaces the

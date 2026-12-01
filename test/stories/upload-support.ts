@@ -89,12 +89,11 @@ export async function storedFiles(
 		{ publicId: response.publicId },
 		FULL_ACCESS,
 	);
+	if (!full) throw new Error(`no response ${response.publicId}`);
 	const question = await prisma.questionRef.findFirstOrThrow({
-		where: { slug: questionSlug, courseId: full?.courseId },
+		where: { slug: questionSlug, courseId: full.courseId },
 	});
-	const mine = (full?.submissions ?? []).filter(
-		(s) => s.questionId === question.id,
-	);
+	const mine = full.submissions.filter((s) => s.questionId === question.id);
 	const payload = mine.at(-1)?.payload as
 		| { name: string; size: number }[]
 		| null

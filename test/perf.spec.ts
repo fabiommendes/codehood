@@ -79,7 +79,7 @@ function fakeContext(
 		routePattern: init.pattern ?? "/c/[course]",
 		request: new Request(`http://localhost${path}`, {
 			method: init.method ?? "GET",
-			headers: init.headers,
+			...(init.headers !== undefined && { headers: init.headers }),
 		}),
 		locals: init.locals ?? {},
 	} as unknown as APIContext;

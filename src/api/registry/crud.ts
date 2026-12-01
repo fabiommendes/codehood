@@ -357,9 +357,11 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 		);
 	}
 
+	/// The `errors` route option of `_method`, spread into its options.
 	errors(_method: string) {
 		// TODO: insert errors for different methods, if needed
-		return this.options.errors;
+		const { errors } = this.options;
+		return errors !== undefined ? { errors } : {};
 	}
 
 	/**
@@ -380,7 +382,7 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 					out: this.options.entity.openapi(this.name),
 					summary: `Creates a new ${this.name}.`,
 					tags: this.options.tags,
-					errors: this.errors("create"),
+					...this.errors("create"),
 					handler({ actor, body, params, files }) {
 						return self.createHandler({
 							actor,
@@ -394,11 +396,11 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 				this.has.findOne &&
 				GET(this.pathWithKey, {
 					operationId: this.operationId("read"),
-					in: this.options.findOneQuery ?? undefined,
+					...(this.options.findOneQuery && { in: this.options.findOneQuery }),
 					out: this.options.entity,
 					summary: `Find a single ${this.name}.`,
 					tags: this.options.tags,
-					errors: this.errors("read"),
+					...this.errors("read"),
 					versioned: this.versioned,
 					handler: async ({ actor, body, params }) => {
 						return self.findOneHandler({ actor, params, query: body });
@@ -409,11 +411,11 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 				this.options.filter &&
 				GET(this.path, {
 					operationId: this.operationId("list"),
-					in: this.querySchema ?? undefined,
+					...(this.querySchema && { in: this.querySchema }),
 					out: pageOf(this.options.entity),
 					summary: `Find multiple ${this.namePlural}.`,
 					tags: this.options.tags,
-					errors: this.errors("list"),
+					...this.errors("list"),
 					handler: async ({ actor, body, params }) => {
 						return self.findManyHandler({
 							actor,
@@ -432,7 +434,7 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 					out: this.options.entity,
 					summary: `Update a single ${this.name}.`,
 					tags: this.options.tags,
-					errors: this.errors("update"),
+					...this.errors("update"),
 					versioned: this.versioned,
 					handler: async ({ actor, body, params, files, precondition }) => {
 						return self.updateHandler({
@@ -453,7 +455,7 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 					out: this.options.entity,
 					summary: `Upsert a single ${this.name}. Creates if it does not exist, update otherwise.`,
 					tags: this.options.tags,
-					errors: this.errors("upsert"),
+					...this.errors("upsert"),
 					versioned: this.versioned,
 					handler: async ({ actor, body, params, files, precondition }) => {
 						return self.upsertHandler({
@@ -478,7 +480,7 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 						.openapi("Deleted"),
 					summary: `Delete a single ${this.name} by primary key.`,
 					tags: this.options.tags,
-					errors: this.errors("delete"),
+					...this.errors("delete"),
 					versioned: this.versioned,
 					handler: async ({ actor, params, precondition }) => {
 						return self.deleteHandler({ actor, params, precondition });
@@ -642,8 +644,8 @@ class CRUDApi<Entity, Create, Filter, Key, Update, Scope, CreateExtra> {
 	// Private helpers
 
 	/// `"json"` on the write routes when the options take files.
-	private get inMultipart(): "json" | undefined {
-		return this.options.withFiles ? "json" : undefined;
+	private get inMultipart(): "json" | false {
+		return this.options.withFiles ? "json" : false;
 	}
 
 	/// Runs the `withFiles` hook, if any, when the request sent files.

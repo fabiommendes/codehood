@@ -38,7 +38,7 @@ export interface CrumbLabels {
 	/// Username of the author of the attempt in `exams/<slug>/replay/<attempt>/<question>`.
 	author?: string;
 	/// Title of a page outside courses and admin.
-	page?: string;
+	page?: string | undefined;
 }
 
 /// Course tab labels by URL segment; shared with the tab strip.
@@ -122,7 +122,7 @@ function courseSteps(
 			label: `${discipline?.slug} \u00b7 ${edition?.slug}`,
 			href: home,
 			tile: home,
-			code: discipline?.slug,
+			...(discipline !== undefined && { code: discipline.slug }),
 		},
 	];
 	if (tab === undefined) return steps;

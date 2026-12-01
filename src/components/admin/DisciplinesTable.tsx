@@ -34,7 +34,7 @@ interface Props {
 	/// State of the edit form, as read from the action result of the page.
 	editForm: FormState<typeof disciplineEdit>;
 	/// The slug whose edit failed, so only that row shows the errors and the typed value.
-	failedSlug?: string;
+	failedSlug?: string | undefined;
 }
 
 /// The heading of the edit dialog split around the slug, which is rendered apart.

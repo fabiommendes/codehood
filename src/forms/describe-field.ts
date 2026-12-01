@@ -64,10 +64,13 @@ function unwrap(schema: core.$ZodType) {
 	for (;;) {
 		const found = core.globalRegistry.get(base);
 		if (found) {
+			const form = meta.form ?? found.form;
+			const title = meta.title ?? found.title;
+			const description = meta.description ?? found.description;
 			meta = {
-				form: meta.form ?? found.form,
-				title: meta.title ?? found.title,
-				description: meta.description ?? found.description,
+				...(form !== undefined && { form }),
+				...(title !== undefined && { title }),
+				...(description !== undefined && { description }),
 			};
 		}
 		if (

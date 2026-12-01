@@ -42,17 +42,17 @@ export interface QuestionPreviewProps {
 	 */
 	tab?: Accessor<PreviewTab>;
 	/** Leaves the score badge out of the key tab, where it only restates that the key is right. */
-	hideScore?: boolean;
+	hideScore?: boolean | undefined;
 	/** Origin of the runner iframe the pretests of a code question run in; null when the server has none. */
 	runnerOrigin?: string | null;
 	/** The highlighted HTML of the example tests of a code question, from `highlightExamples`. */
-	exampleHtml?: readonly string[];
+	exampleHtml?: readonly string[] | undefined;
 	/** The highlighted HTML of the model answer of a code question, from `highlightCode`. Trusted: never user HTML. */
-	keyHtml?: string;
+	keyHtml?: string | undefined;
 	/** The download URL of each attachment of the question by name, which an island can take as a prop; a name without one has no download link. */
 	attachmentUrls?: Readonly<Record<string, Href>>;
 	/** The highlighted fenced blocks of the question, from `highlightQuestionCodeBlocks`. */
-	codeBlocks?: CodeBlocksHtml;
+	codeBlocks?: CodeBlocksHtml | undefined;
 }
 
 /** Which of the two ways an instructor can look at the question is on screen. */
@@ -173,10 +173,10 @@ function SimulateControls(props: SimulateControlsProps): JSX.Element {
 interface TypePreviewProps {
 	question: QuestionDocument;
 	tab: Accessor<PreviewTab>;
-	hideScore?: boolean;
+	hideScore?: boolean | undefined;
 	runnerOrigin: string | null;
-	exampleHtml?: readonly string[];
-	keyHtml?: string;
+	exampleHtml?: readonly string[] | undefined;
+	keyHtml?: string | undefined;
 	attachmentUrl: AttachmentListProps["url"];
 }
 

@@ -24,10 +24,13 @@ export interface AnswerHistoryActions {
 	send(input: Record<string, unknown>): Promise<ActionOutcome>;
 }
 
-/// What an Astro action resolves to: the data or an error with a code.
+/// What an Astro action resolves to: the data or an error with a code. Astro's
+/// `SafeResult` spells the missing half as `undefined`.
 interface ActionOutcome {
 	readonly data?: unknown;
-	readonly error?: { readonly code?: string; readonly message?: string };
+	readonly error?:
+		| { readonly code?: string; readonly message?: string }
+		| undefined;
 }
 
 /// Error codes that would repeat for the same request, so the page stops asking.
@@ -133,7 +136,11 @@ export function createActionTransport(options: {
 				const named = { questionId: question, field };
 				switch (result.kind) {
 					case "accepted":
-						return { ...named, kind: "accepted", receipt: result.receipt };
+						return {
+							...named,
+							kind: "accepted",
+							...(result.receipt !== undefined && { receipt: result.receipt }),
+						};
 					case "retry":
 						return { ...named, kind: "retry" };
 					default:

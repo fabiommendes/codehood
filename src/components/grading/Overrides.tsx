@@ -15,7 +15,7 @@ import SortTable from "./SortTable";
 /// An override as the island takes it: dates as ISO text.
 export type OverrideItem = Omit<OverrideRow, "when" | "adjustment"> & {
 	when: string;
-	adjustment?: { publicId: string; updatedAt: string };
+	adjustment?: { publicId: string; updatedAt: string } | undefined;
 };
 
 interface Props {

@@ -18,7 +18,7 @@ export interface OpenRollCallDialogProps {
 	/// The opening button's text; "Roll call" by default.
 	label?: string;
 	/// Shown above the form, e.g. when the roll call would open outside the meeting.
-	warning?: string;
+	warning?: string | undefined;
 	/// Whether the meeting is marked as a holiday, which the dialog warns about.
 	holiday?: boolean;
 }

@@ -55,19 +55,19 @@ export interface CodeAnswerProps {
 	/// Called with the full code after each edit, and the editor's user event behind it when known.
 	onChange: (code: string, userEvent?: string) => void;
 	/// Origin of the runner frame (`RUNNER_ORIGIN`); null when the server has none.
-	runnerOrigin?: string | null;
+	runnerOrigin?: string | null | undefined;
 	/// The highlighted HTML of each example test, in the order of the `{example}` tests of `question.publicTests`, from `highlightExamples`. Trusted: never user HTML. Plain text shows without it.
-	exampleHtml?: readonly string[];
+	exampleHtml?: readonly string[] | undefined;
 	/// Sends the code to the grading queue, or rejects with the reason it was refused. Resolves with `"duplicate"` when that code was already sent and nothing was spent. The host passes it only for a question with a worker, and saves the answer first.
-	onSubmit?: (code: string) => Promise<"duplicate" | undefined>;
+	onSubmit?: ((code: string) => Promise<"duplicate" | undefined>) | undefined;
 	/// The counter and the list of sends shown under the editor, kept up to date by the host.
-	sends?: CodeSends;
+	sends?: CodeSends | undefined;
 	/// Runs the pretests; the browser runner by default. Tests inject their own.
-	runTests?: typeof runBrowserTests;
+	runTests?: typeof runBrowserTests | undefined;
 	/// The files the question attaches, listed under the stem.
-	attachments?: AttachmentListProps["attachments"];
+	attachments?: AttachmentListProps["attachments"] | undefined;
 	/// The download URL of an attachment by name; null when the page has none.
-	attachmentUrl?: AttachmentListProps["url"];
+	attachmentUrl?: AttachmentListProps["url"] | undefined;
 }
 
 /** The code the editor of `question` starts with while there is no answer: the first fenced block of its `template`, or nothing. */
@@ -526,7 +526,7 @@ export interface SendWeight {
 export function SendRow(props: {
 	sent: SentView;
 	n: number;
-	weight?: SendWeight;
+	weight?: SendWeight | undefined;
 }): JSX.Element {
 	const report = () => props.sent.report;
 	const score = () => props.weight?.score ?? report()?.score;

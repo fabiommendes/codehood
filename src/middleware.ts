@@ -124,7 +124,7 @@ export const apiKeyMiddleware = defineMiddleware(async (context, next) => {
 	const token = header?.match(/^Bearer\s+(.+)$/i)?.[1] ?? null;
 	if (!token) return next();
 
-	context.locals.actor = undefined;
+	delete context.locals.actor;
 	const apiKey = await db.apiKey.validate(token);
 	if (apiKey) {
 		context.locals.actor = {

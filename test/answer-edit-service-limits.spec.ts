@@ -520,8 +520,9 @@ test.describe("numbers the database cannot hold", () => {
 			{ question: world.slugs.text, field: "answer", gaps: [{ reason: "x" }] },
 		]);
 		const field = await storedField(world);
+		if (!field) throw new Error("No stored field");
 		await prisma.answerEditField.update({
-			where: { id: field?.id },
+			where: { id: field.id },
 			data: { nextSeq: 2_147_483_646 },
 		});
 		const batch = appendBatch("", "ab", {
@@ -544,8 +545,9 @@ test.describe("numbers the database cannot hold", () => {
 			{ question: world.slugs.text, field: "answer", gaps: [{ reason: "x" }] },
 		]);
 		const field = await storedField(world);
+		if (!field) throw new Error("No stored field");
 		await prisma.answerEditField.update({
-			where: { id: field?.id },
+			where: { id: field.id },
 			data: { revision: 2_147_483_647 },
 		});
 		const batch = appendBatch("", "a", {
@@ -592,6 +594,8 @@ test.describe("independence from the saved answer", () => {
 
 	test("accepting, conflicting and closing batches leave Response and Submission as they were", async () => {
 		const world = await answered();
+		const [extra] = world.slugs.extra;
+		if (!extra) throw new Error("No extra question");
 		const before = await answerRows(world);
 		expect(before[1]).toHaveLength(1);
 
@@ -603,9 +607,7 @@ test.describe("independence from the saved answer", () => {
 		await sendBatch(
 			world,
 			inserting(textOfBytes(MAX_ANSWER_HISTORY_TEXT_BYTES + 1)),
-			{
-				question: world.slugs.extra[0],
-			},
+			{ question: extra },
 		);
 		await send(world, [
 			{ question: world.slugs.text, field: "answer", gaps: [{ reason: "g" }] },

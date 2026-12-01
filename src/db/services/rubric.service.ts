@@ -642,7 +642,7 @@ function toItem(row: StoredItem, uses: number): RubricItem {
 function itemOrNotFound(
 	rubric: StoredRubric,
 	key: string,
-	expect: { expectedUpdatedAt?: Date | null } = {},
+	expect: { expectedUpdatedAt?: Date | null | undefined } = {},
 ): StoredItem {
 	const found = rubric.items.find((item) => item.key === key);
 	if (!found) checkExpectedUpdatedAt(null, expect.expectedUpdatedAt);

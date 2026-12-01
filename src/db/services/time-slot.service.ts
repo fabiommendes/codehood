@@ -101,7 +101,7 @@ export const makeTimeSlotService = defineService<TimeSlotT>()(() => {
 				data: {
 					courseId: course.id,
 					slug: input.slug,
-					title: input.title,
+					...(input.title !== undefined && { title: input.title }),
 					day: input.day,
 					startMin,
 					durationMin,

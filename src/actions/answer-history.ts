@@ -61,10 +61,14 @@ export const answerHistory = {
 					...attemptRef(input),
 					// The service checks each item itself; the type only describes a well-formed one.
 					fields: input.fields as AnswerEditFieldInput[],
-					pageId: input.pageId,
-					sentPerfMs: input.sentPerfMs,
-					sentWallMs: input.sentWallMs,
-					events: input.events,
+					...(input.pageId !== undefined && { pageId: input.pageId }),
+					...(input.sentPerfMs !== undefined && {
+						sentPerfMs: input.sentPerfMs,
+					}),
+					...(input.sentWallMs !== undefined && {
+						sentWallMs: input.sentWallMs,
+					}),
+					...(input.events !== undefined && { events: input.events }),
 				},
 				{ actor },
 			);

@@ -9,8 +9,16 @@ import {
 import {
 	AnswerEditMonitor,
 	type DocumentChange,
+	type InputToken,
 	type MonitorOptions,
 } from "@/services/answer-edits/monitor";
+
+/// The token `observeInput` gave the target at `index`.
+function tokenAt(tokens: readonly InputToken[], index: number): InputToken {
+	const token = tokens[index];
+	if (token === undefined) throw new Error(`No input token at ${index}`);
+	return token;
+}
 
 function monitor(initialText = "", options: Partial<MonitorOptions> = {}) {
 	return new AnswerEditMonitor({
@@ -93,14 +101,14 @@ test.describe("answer edit monitor input: atomic validation and replay", () => {
 				actual.recordChange({
 					atMs: 100,
 					kind: "typing",
-					input: tokens[0],
+					input: tokenAt(tokens, 0),
 					replacements,
 				}),
 			).toThrow();
 			for (const [index, target] of [actual, control].entries()) {
 				target.recordChange({
 					...change(20, [patch(7, 0, "h")]),
-					input: tokens[index],
+					input: tokenAt(tokens, index),
 				});
 			}
 			expect(collect(actual)).toEqual(collect(control));
@@ -157,14 +165,14 @@ test.describe("answer edit monitor input: atomic validation and replay", () => {
 					association === "different kind"
 						? ("delete" as const)
 						: ("typing" as const),
-				input: association === "unknown" ? "missing" : tokens[0],
+				input: association === "unknown" ? "missing" : tokenAt(tokens, 0),
 				replacements: [patch(0, 0, "bad")],
 			};
 			expect(() => actual.recordChange(invalid)).toThrow();
 			for (const [index, target] of [actual, control].entries())
 				target.recordChange({
 					...change(20, [patch(0, 0, "ok")]),
-					input: tokens[index],
+					input: tokenAt(tokens, index),
 				});
 			expect(collect(actual)).toEqual(collect(control));
 		});
@@ -391,7 +399,7 @@ test.describe("answer edit monitor input: intentions and timing", () => {
 		).toThrow();
 		target.recordChange({
 			...change(100, [patch(0, 0, "x")]),
-			input: tokens[0],
+			input: tokenAt(tokens, 0),
 		});
 		expect(target.getState().text).toBe("x");
 	});

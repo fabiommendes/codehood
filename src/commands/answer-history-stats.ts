@@ -80,7 +80,10 @@ export const answerHistoryStatsCommand = new Command("answer-history-stats")
 
 			try {
 				const report = await db.answerEdit.stats(
-					{ course: { discipline, ...segment }, exam },
+					{
+						course: { discipline, ...segment },
+						...(exam !== undefined && { exam }),
+					},
 					FULL_ACCESS,
 				);
 				console.log(

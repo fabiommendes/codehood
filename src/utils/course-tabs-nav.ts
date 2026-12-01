@@ -54,7 +54,10 @@ export function resourcesNav(
 			href: course.repositories(),
 			meta: repositories,
 		});
-	return { context: here.context, sections: [{ entries }] };
+	return {
+		...(here.context !== undefined && { context: here.context }),
+		sections: [{ entries }],
+	};
 }
 
 /**

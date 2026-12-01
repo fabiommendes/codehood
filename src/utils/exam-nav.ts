@@ -12,17 +12,17 @@ export interface ExamNavInput {
 	exam: ExamUrls;
 	title: string;
 	/// Sections of the exam page a student sees, in page order.
-	sections?: readonly { id: string; label: string }[];
+	sections?: readonly { id: string; label: string }[] | undefined;
 	/// The actor manages the course: the card gets its two sections of links.
 	manage: boolean;
 	/// Practice exams have no grading nor regrades pages.
-	practice?: boolean;
+	practice?: boolean | undefined;
 	/// Answers waiting for a grade.
-	pending?: number;
+	pending?: number | undefined;
 	/// Regrade requests still open.
-	regrades?: number;
+	regrades?: number | undefined;
 	/// Adjustments still active.
-	adjustments?: number;
+	adjustments?: number | undefined;
 }
 
 /**
@@ -66,18 +66,18 @@ export function examNav(input: ExamNavInput): CourseNav {
 			{
 				label: m.nav_crumb_grading(),
 				href: exam.grading(),
-				meta: input.pending || undefined,
+				...(input.pending ? { meta: input.pending } : {}),
 				under: [exam.grading()],
 			},
 			{
 				label: m.grades_regrade_page_title(),
 				href: exam.regrades(),
-				meta: input.regrades || undefined,
+				...(input.regrades ? { meta: input.regrades } : {}),
 			},
 			{
 				label: m.grades_adjustment_title(),
 				href: exam.adjustments(),
-				meta: input.adjustments || undefined,
+				...(input.adjustments ? { meta: input.adjustments } : {}),
 			},
 			{
 				label: m.grades_results_title(),

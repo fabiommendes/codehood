@@ -106,7 +106,7 @@ test("a logged-in session of another user does not change the response", async (
 	);
 	const anonymous = await request.get(`/calendar/${token}.ics`);
 	const signedIn = await playwright.request.newContext({
-		baseURL,
+		...(baseURL !== undefined && { baseURL }),
 		extraHTTPHeaders: { cookie: `${SESSION_COOKIE}=${session}` },
 	});
 
@@ -128,7 +128,7 @@ test("a session cookie alone, without a token, opens no feed", async ({
 		FULL_ACCESS,
 	);
 	const signedIn = await playwright.request.newContext({
-		baseURL,
+		...(baseURL !== undefined && { baseURL }),
 		extraHTTPHeaders: { cookie: `${SESSION_COOKIE}=${session}` },
 	});
 

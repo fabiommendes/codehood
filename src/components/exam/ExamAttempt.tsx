@@ -18,6 +18,7 @@ import Link from "@/components/Link";
 import type { Exam, QuestionPublic } from "@/db";
 import { errorMessage } from "@/forms/field-errors";
 import { m } from "@/i18n";
+import { asPublicQuestion } from "@/mdq/as-public";
 import type { AnswerEditAdapter } from "@/services/answer-edits/adapter";
 import { isHistoryField } from "@/services/answer-edits/fields";
 import {
@@ -106,45 +107,45 @@ export interface ExamAttemptProps {
 	/// The student's latest answer per question slug.
 	answers: Record<string, AnswerPayload>;
 	/// The graded outcome per question, present once the grades are released.
-	result?: ExamResult;
+	result?: ExamResult | undefined;
 	/// Whether the instructor created the attempt for a student who did not take the exam.
-	empty?: boolean;
+	empty?: boolean | undefined;
 	/// The marks and feedback of each answered question, by question slug, once the grades are released.
-	reviews?: Record<string, ReviewResult>;
+	reviews?: Record<string, ReviewResult> | undefined;
 	/// What the student may do about the regrade of each question's answer, by question slug.
-	regrades?: Record<string, QuestionRegrade>;
+	regrades?: Record<string, QuestionRegrade> | undefined;
 	/// Whether students may run code in this exam (`canRunCode`).
-	codeRun?: boolean;
+	codeRun?: boolean | undefined;
 	/// Origin of the runner iframe; null when the server has none.
-	runnerOrigin?: string | null;
+	runnerOrigin?: string | null | undefined;
 	/// The sources the browser runs as pretests of each code question, by question slug.
-	pretests?: Record<string, PretestSource[]>;
+	pretests?: Record<string, PretestSource[]> | undefined;
 	/// The highlighted HTML of each code question's example tests, by question slug.
-	exampleHtml?: Record<string, string[]>;
+	exampleHtml?: Record<string, string[]> | undefined;
 	/// The highlighted fenced blocks of every question, from `highlightQuestionCodeBlocks`.
-	codeBlocks?: CodeBlocksHtml;
+	codeBlocks?: CodeBlocksHtml | undefined;
 	/// The sends of each code question that goes to a worker, by question slug; a question without an entry has no submit button.
-	codeSends?: Record<string, CodeSends>;
+	codeSends?: Record<string, CodeSends> | undefined;
 	/// The viewing student, which keys their local code drafts.
-	username?: string;
+	username?: string | undefined;
 	/// When the server saved each answer, by question slug (ISO), for the draft conflict panel.
-	answeredAt?: Record<string, string>;
+	answeredAt?: Record<string, string> | undefined;
 	/// The public id of the newest submission of each question, which names the files of an upload answer.
-	submissions?: Record<string, string>;
+	submissions?: Record<string, string> | undefined;
 	/// How long after the deadline the server still accepts an answer, which the last resend uses.
-	graceMs?: number;
+	graceMs?: number | undefined;
 	/// The attempt's `publicId`, which keys its local edit history and names it to the history actions.
-	attempt?: string;
+	attempt?: string | undefined;
 	/// Whether the exam's edit-history switch is on, as the server computed it.
-	answerHistory?: boolean;
+	answerHistory?: boolean | undefined;
 	/// Whether the attempt is the instructor's simulation, which counts for no grade and can be restarted.
-	preview?: boolean;
+	preview?: boolean | undefined;
 	/// The longest a typed answer waits to be saved while the student keeps typing, in milliseconds.
-	saveIntervalMs?: number;
+	saveIntervalMs?: number | undefined;
 	/// What the student may not copy or paste in this exam; nothing is blocked without it.
-	clipboard?: ClipboardPolicy;
+	clipboard?: ClipboardPolicy | undefined;
 	/// The marker a copied statement carries, by question slug; a question without one is copied as it is.
-	copyMarkers?: Record<string, string>;
+	copyMarkers?: Record<string, string> | undefined;
 }
 
 /// How long the toast of a refused copy or paste stays.
@@ -195,7 +196,9 @@ const SESSION_KICK_MIN_MS = 5000;
 
 /// What the editor of `question` shows while it has no answer: the template of a code question, nothing otherwise.
 function blankAnswerOf(question: QuestionPublic["question"]): string {
-	return question.type === "code" ? codeTemplateOf(question) : "";
+	return question.type === "code"
+		? codeTemplateOf(asPublicQuestion(question))
+		: "";
 }
 
 /// How long the page waits for the history's last flush after a finished attempt, whatever the monitor does.
@@ -2107,7 +2110,7 @@ function Outcome(props: {
 	regrade: QuestionRegrade | undefined;
 	target: { discipline: string; course: string; exam: string };
 	/// In a simulation, where the question's answer key is: an answer nobody grades reads "manual grading" and links to it.
-	manualKey?: Href;
+	manualKey?: Href | undefined;
 }): JSX.Element {
 	return (
 		<Show when={props.outcome}>

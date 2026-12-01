@@ -67,10 +67,12 @@ export function METHOD<In, Out, IsPublic extends boolean = false>(
 	METHODS.set(name, {
 		name,
 		isPublic: options.isPublic ?? false,
-		in: options.in as ZodType<unknown> | undefined,
+		...(options.in !== undefined && { in: options.in as ZodType<unknown> }),
 		out: options.out as ZodType<unknown>,
-		summary: options.summary,
-		description: options.description,
+		...(options.summary !== undefined && { summary: options.summary }),
+		...(options.description !== undefined && {
+			description: options.description,
+		}),
 		tags: options.tags,
 		handler: options.handler as RpcMethod["handler"],
 	});
@@ -185,7 +187,10 @@ export async function dispatch(
 
 	try {
 		return respond({
-			result: await run(method, request.data.params, { actor, context }),
+			result: await run(method, request.data.params, {
+				actor,
+				...(context !== undefined && { context }),
+			}),
 		});
 	} catch (error) {
 		return respond({ error: errorObject(error) });

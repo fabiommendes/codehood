@@ -284,9 +284,9 @@ export const exportAutosavesCommand = new Command("export-autosaves")
 					? ["would copy", "would delete"]
 					: ["copied", "deleted"];
 				const report = await exportAutosaves({
-					course,
-					dryRun: options.dryRun,
-					vacuum: options.vacuum,
+					...(course !== undefined && { course }),
+					...(options.dryRun !== undefined && { dryRun: options.dryRun }),
+					...(options.vacuum !== undefined && { vacuum: options.vacuum }),
 				});
 				for (const e of report.exams) {
 					console.log(

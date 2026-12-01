@@ -18,7 +18,7 @@ export interface BlankGradeFormProps {
 	/// The ids of the blanks only an instructor can grade, in definition order.
 	blanks: string[];
 	/// When given, the form offers a Cancel button that calls it.
-	onCancel?: () => void;
+	onCancel?: (() => void) | undefined;
 }
 
 /**

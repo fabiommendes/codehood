@@ -6,8 +6,12 @@ import type { PrismaTx } from "./client";
  * Common set of options for service methods. `tx` is optional, but `actor` is required.
  */
 // r2: adr-0005
+// `tx` and `expectedUpdatedAt` admit an explicit `undefined`: options are
+// forwarded through layers from optional inputs, and `{ ...opts,
+// expectedUpdatedAt: undefined }` is how a service drops its caller's
+// condition before writing a different row. `undefined` reads as absent.
 export type ServiceOpts = {
-	tx?: PrismaTx;
+	tx?: PrismaTx | undefined;
 	actor: Actor;
 	validate?: "both" | "none" | "input" | "output";
 
@@ -17,11 +21,11 @@ export type ServiceOpts = {
 	 *
 	 * - `Date`: the row must exist with exactly this `updatedAt`;
 	 * - `null`: the row must not exist (only meaningful for `upsert`);
-	 * - absent: unconditional write.
+	 * - absent or `undefined`: unconditional write.
 	 *
 	 * A mismatch throws `PreconditionFailed` and writes nothing.
 	 */
-	expectedUpdatedAt?: Date | null;
+	expectedUpdatedAt?: Date | null | undefined;
 };
 export type ServiceOptsWithoutTx = Omit<ServiceOpts, "tx">;
 

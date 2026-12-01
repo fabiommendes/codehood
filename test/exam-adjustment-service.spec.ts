@@ -932,12 +932,13 @@ test("create: an unknown or missing operation, or a missing value, is refused", 
 		sanction(ctx, [ana.student.username], { op: "ADD" as "SET" }),
 	);
 	expect(unknown.errors).toHaveProperty("op");
+	// A malformed request, as the other invalid inputs here are typed.
 	const missing = await invalid(
-		sanction(ctx, [ana.student.username], { op: undefined }),
+		sanction(ctx, [ana.student.username], { op: undefined as never }),
 	);
 	expect(missing.errors).toHaveProperty("op");
 	const noValue = await invalid(
-		sanction(ctx, [ana.student.username], { value: undefined }),
+		sanction(ctx, [ana.student.username], { value: undefined as never }),
 	);
 	expect(noValue.errors).toHaveProperty("value");
 	expect(await stored(ctx)).toBe(0);

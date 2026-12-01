@@ -472,9 +472,11 @@ test("more deletable autosaves than a batch holds are all deleted, with no limit
 	const response = await prisma.response.findUniqueOrThrow({
 		where: { publicId: first.attempt.publicId },
 	});
+	const [question] = w.questions;
+	if (!question) throw new Error("no question");
 	const questionId = (
 		await prisma.questionRef.findFirstOrThrow({
-			where: { courseId: w.course.id, slug: w.questions[0]?.slug },
+			where: { courseId: w.course.id, slug: question.slug },
 		})
 	).id;
 	const total = 5002;

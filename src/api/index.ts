@@ -253,8 +253,8 @@ export const examAutosavesApi = GET(
 			);
 			return readAutosaveLog(AUTOSAVE_ROOT, examId, {
 				attempts,
-				author: body.author,
-				question: body.question,
+				...(body.author !== undefined && { author: body.author }),
+				...(body.question !== undefined && { question: body.question }),
 			});
 		},
 	},

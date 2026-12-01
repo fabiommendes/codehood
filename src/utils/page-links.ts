@@ -24,9 +24,11 @@ export function pageLinks(
 		query.set(param, cursor);
 		return withSearch(currentPage(url), query);
 	};
+	const prevHref = link("before", page.prev);
+	const nextHref = link("after", page.next);
 	return {
-		prevHref: link("before", page.prev),
-		nextHref: link("after", page.next),
+		...(prevHref !== undefined && { prevHref }),
+		...(nextHref !== undefined && { nextHref }),
 	};
 }
 
@@ -34,5 +36,6 @@ export function pageLinks(
 export function cursorParams(url: URL): { after?: string; before?: string } {
 	const after = url.searchParams.get("after") || undefined;
 	const before = url.searchParams.get("before") || undefined;
-	return before !== undefined ? { before } : { after };
+	if (before !== undefined) return { before };
+	return after !== undefined ? { after } : {};
 }

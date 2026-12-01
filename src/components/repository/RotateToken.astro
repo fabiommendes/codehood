@@ -15,7 +15,7 @@ interface Props {
 	confirming: boolean;
 	/// Page the button and the cancel link lead to.
 	href: Href;
-	error?: string;
+	error?: string | undefined;
 }
 
 const { discipline, course, slug, confirming, href, error } = Astro.props;

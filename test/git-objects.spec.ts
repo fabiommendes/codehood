@@ -596,11 +596,11 @@ test.describe("commit", () => {
 
 	test("a missing timezoneOffset is written as +0000", () => {
 		const root = commitVectors[0] as VectorCommit;
-		const body = serializeCommit({
-			...commitOf(root),
-			author: { ...signatureOf(root.author), timezoneOffset: undefined },
-			committer: { ...signatureOf(root.committer), timezoneOffset: undefined },
-		});
+		const { timezoneOffset: _author, ...author } = signatureOf(root.author);
+		const { timezoneOffset: _committer, ...committer } = signatureOf(
+			root.committer,
+		);
+		const body = serializeCommit({ ...commitOf(root), author, committer });
 
 		expect(body).toEqual(oracleBody("commit", root.sha));
 	});

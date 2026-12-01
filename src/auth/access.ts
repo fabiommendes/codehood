@@ -58,7 +58,7 @@ export function accessError(
 	access: Access,
 	needed: "read" | "write",
 	action: ActionCode,
-	opts?: { target?: unknown; expectedUpdatedAt?: Date | null },
+	opts?: { target?: unknown; expectedUpdatedAt?: Date | null | undefined },
 ): NotFound | NotAllowed | PreconditionFailed | undefined {
 	if (access === "none") {
 		if (opts?.expectedUpdatedAt instanceof Date) {
@@ -81,7 +81,7 @@ export function requireAccess(
 	access: Access,
 	needed: "read" | "write",
 	action: ActionCode,
-	opts?: { target?: unknown; expectedUpdatedAt?: Date | null },
+	opts?: { target?: unknown; expectedUpdatedAt?: Date | null | undefined },
 ): void {
 	const error = accessError(access, needed, action, opts);
 	if (error) throw error;

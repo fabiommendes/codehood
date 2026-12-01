@@ -7,6 +7,7 @@ import {
 import { CodeBlocks } from "@/components/question/CodeBlocks";
 import { AnyQuestionView, mdqMessages } from "@/components/question/mdq";
 import type { QuestionPublic } from "@/db";
+import { asPublicQuestion } from "@/mdq/as-public";
 import { runnerLanguage } from "@/runner/languages";
 import type { ReviewResult } from "@/services/review";
 import type { CodeBlocksHtml } from "@/utils/code-blocks";
@@ -22,29 +23,31 @@ export interface AnswerFieldProps {
 	payload: AnswerPayload | undefined;
 	readonly: boolean;
 	/// The answer's marks and feedback, shown in `review` mode; the score is the outcome's, below.
-	review?: ReviewResult;
+	review?: ReviewResult | undefined;
 	onChange: (payload: AnswerPayload, userEvent?: string) => void;
 	/// Set for a code question being answered: it gets the editor instead of the textarea.
-	code?: CodeAnswerContext;
+	code?: CodeAnswerContext | undefined;
 	/// The pretest sources of an MDQ `code` question, from the server.
-	pretests?: readonly PretestSource[];
+	pretests?: readonly PretestSource[] | undefined;
 	/// The highlighted example tests of an MDQ `code` question, from the server.
-	exampleHtml?: readonly string[];
+	exampleHtml?: readonly string[] | undefined;
 	/// The sends of a code question that goes to a worker; without it the question has no submit button.
-	sends?: CodeSends;
+	sends?: CodeSends | undefined;
 	/// Sends the code of the question to its worker.
-	onSubmit?: (code: string) => Promise<"duplicate" | undefined>;
+	onSubmit?: ((code: string) => Promise<"duplicate" | undefined>) | undefined;
 	/// Origin of the runner iframe the pretests run in.
-	runnerOrigin?: string | null;
+	runnerOrigin?: string | null | undefined;
 	/// The download URL of an attachment of the question by name; without it the list has no download links.
-	attachmentUrl?: AttachmentListProps["url"];
+	attachmentUrl?: AttachmentListProps["url"] | undefined;
 	/// The highlighted fenced blocks of the question, from `highlightQuestionCodeBlocks`.
-	codeBlocks?: CodeBlocksHtml;
+	codeBlocks?: CodeBlocksHtml | undefined;
 	/// What an `upload` question needs to send, remove and link files; without it the files are only listed.
-	files?: UploadContext & {
-		/// Hears the stored list, instead of `onChange`: the server already wrote the answer.
-		onFiles: (files: AnswerPayload) => void;
-	};
+	files?:
+		| (UploadContext & {
+				/// Hears the stored list, instead of `onChange`: the server already wrote the answer.
+				onFiles: (files: AnswerPayload) => void;
+		  })
+		| undefined;
 }
 
 /// What a code question in answer mode needs besides the question itself.
@@ -85,7 +88,7 @@ export function AnswerField(props: AnswerFieldProps): JSX.Element {
 			>
 				{(question) => (
 					<CodeAnswer
-						question={question()}
+						question={asPublicQuestion(question())}
 						pretests={props.pretests ?? []}
 						exampleHtml={props.exampleHtml}
 						onSubmit={props.sends ? props.onSubmit : undefined}

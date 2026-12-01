@@ -63,39 +63,39 @@ export interface CodeRunnerProps {
 	/// Initial source. In `answer` mode, the saved answer.
 	code: string;
 	/// File name in the toolbar and the run's entry; `defaultFilename(language)` when absent.
-	filename?: string;
+	filename?: string | undefined;
 	/// Accessible name of the editor, e.g. the resource title.
 	label: string;
 	/// From `RUNNER_ORIGIN`; null shows the `unconfigured` state.
 	runnerOrigin: string | null;
 	/// `script` runs the file once; `repl` loads it and opens the toplevel.
-	runMode?: RunMode;
+	runMode?: RunMode | undefined;
 	/// Server-highlighted HTML of `code` (Shiki, `highlightCode` with the
 	/// site's code themes, like the editor),
 	/// shown until the editor mounts and in server rendering. Trusted: never
 	/// user HTML.
-	highlightedHtml?: string;
+	highlightedHtml?: string | undefined;
 	/// Answer mode: running is off for this exam (`canRunCode` false).
-	runDisabled?: boolean;
+	runDisabled?: boolean | undefined;
 	/// Answer mode: called with the full source after each edit, and the CodeMirror user event behind it when known.
-	onChange?: (code: string, userEvent?: string) => void;
+	onChange?: ((code: string, userEvent?: string) => void) | undefined;
 	/// Answer mode: the starting code "back to the starter code" restores.
-	starterCode?: string;
+	starterCode?: string | undefined;
 	/// Review mode: the public id of the submission, as `runForSubmission`
 	/// takes it. A run of another submission gets a new sandbox.
-	submission?: string;
+	submission?: string | undefined;
 	/// Review mode: what the card is called in the navigation, "Answer 3" or a student's name.
-	reviewLabel?: string;
+	reviewLabel?: string | undefined;
 	/// Shorter editor and terminal hidden until the first run (lists, exams).
-	compact?: boolean;
+	compact?: boolean | undefined;
 	/// Answer mode: renders the question stem, shown in a side panel while the window is maximized.
-	stem?: () => JSX.Element;
+	stem?: (() => JSX.Element) | undefined;
 	/// Extra controls at the start of the toolbar (review: submission navigation).
-	toolbar?: JSX.Element;
+	toolbar?: JSX.Element | undefined;
 	/// Answer mode: shows `footer` under the title bar of a collapsed window (e.g. a failing save).
-	peekFooter?: boolean;
+	peekFooter?: boolean | undefined;
 	/// Content under the terminal (answer: autosave status, run-off hint); inside the window.
-	footer?: JSX.Element;
+	footer?: JSX.Element | undefined;
 }
 
 /// Counts the Run clicks of review widgets on this page, so a click made
@@ -759,7 +759,7 @@ export function CodeRunner(props: CodeRunnerProps): JSX.Element {
 									class="[&_pre]:m-0 [&_pre]:overflow-visible [&_pre]:bg-transparent [&_pre]:px-0 [&_pre]:py-2"
 									data-line-numbers
 									style={{ "--digits": digits() }}
-									innerHTML={props.highlightedHtml}
+									innerHTML={props.highlightedHtml ?? ""}
 								/>
 							</Show>
 						</div>

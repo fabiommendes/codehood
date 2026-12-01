@@ -384,7 +384,12 @@ export function startFrame(config: FrameConfig): void {
 			if (!slot.dead)
 				fail(slot, "the Worker sent a message that cannot be read");
 		});
-		const load: LoadMessage = { type: "load", language, runtimeBase, program };
+		const load: LoadMessage = {
+			type: "load",
+			language,
+			runtimeBase,
+			...(program !== undefined && { program }),
+		};
 		worker.postMessage(load);
 		return slot;
 	}

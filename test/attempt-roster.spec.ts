@@ -228,6 +228,14 @@ function outcome(overrides: Partial<QuestionOutcome> = {}): QuestionOutcome {
 	};
 }
 
+/// `outcome` without a counting submission.
+function withoutSubmission({
+	submission: _submission,
+	...rest
+}: QuestionOutcome): QuestionOutcome {
+	return rest;
+}
+
 test.describe("questionMark", () => {
 	const cases: [string, QuestionOutcome, unknown, boolean, QuestionMark][] = [
 		["full score is correct", outcome({ score: 1 }), "a", false, "correct"],
@@ -255,7 +263,7 @@ test.describe("questionMark", () => {
 		],
 		[
 			"no counting submission is blank",
-			outcome({ status: "unanswered", score: 0, submission: undefined }),
+			withoutSubmission(outcome({ status: "unanswered", score: 0 })),
 			undefined,
 			false,
 			"blank",

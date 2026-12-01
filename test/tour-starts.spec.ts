@@ -27,8 +27,9 @@ test("the instructor's tour starts on an attempt page that links to a replay", a
 		"/[discipline]/[course]/exams/[slug]/attempts/[username]",
 	);
 
-	const [, discipline, ref = "", , exam = "", , author = ""] = url.split("/");
-	const [instructor, edition] = ref.split("_");
+	const [, discipline = "", ref = "", , exam = "", , author = ""] =
+		url.split("/");
+	const [instructor = "", edition = ""] = ref.split("_");
 	const course = await prisma.course.findFirstOrThrow({
 		where: {
 			disciplineSlug: discipline,

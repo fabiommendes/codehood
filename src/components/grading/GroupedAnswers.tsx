@@ -13,12 +13,12 @@ interface Props {
 	/// Title of the response column.
 	responseHeader: string;
 	/// Title of the count column.
-	countHeader?: string;
+	countHeader?: string | undefined;
 	target: GradeTarget;
 	/// Display names by username.
 	names: Record<string, string>;
 	/// Column title of what each student wrote, in the dialog.
-	detailHeader?: string;
+	detailHeader?: string | undefined;
 }
 
 /// One box of a combination of marked alternatives.

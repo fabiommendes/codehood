@@ -198,30 +198,32 @@ export function makeAssignmentService(
 			}
 
 			const templateId = await templateOf(tx, course.id, input.template);
-			const restrictions =
-				input.restrictions === undefined
-					? undefined
-					: input.restrictions === null
-						? DbNull
-						: (input.restrictions as Prisma.InputJsonObject);
+			// A field the input leaves out keeps its value on an update.
 			const fields = {
 				title: input.title,
 				body: input.body,
-				opensAt: input.opensAt,
+				...(input.opensAt !== undefined && { opensAt: input.opensAt }),
 				dueAt: input.dueAt,
-				closesAt: input.closesAt,
+				...(input.closesAt !== undefined && { closesAt: input.closesAt }),
 				teamMin: merged.teamMin,
 				teamMax: merged.teamMax,
-				teamsLockAt: input.teamsLockAt,
-				templateId,
-				restrictions,
-				checkpoints:
-					checkpoints === undefined
-						? undefined
-						: checkpoints.length === 0
+				...(input.teamsLockAt !== undefined && {
+					teamsLockAt: input.teamsLockAt,
+				}),
+				...(templateId !== undefined && { templateId }),
+				...(input.restrictions !== undefined && {
+					restrictions:
+						input.restrictions === null
+							? DbNull
+							: (input.restrictions as Prisma.InputJsonObject),
+				}),
+				...(checkpoints !== undefined && {
+					checkpoints:
+						checkpoints.length === 0
 							? DbNull
 							: checkpoints.map((c) => ({ ...c, at: c.at.toISOString() })),
-				rev: input.rev,
+				}),
+				...(input.rev !== undefined && { rev: input.rev }),
 			};
 			const include = assignmentInclude(opts.actor);
 

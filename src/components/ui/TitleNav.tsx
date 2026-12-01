@@ -20,9 +20,9 @@ export interface TitleNavProps {
 	/// The heading's content.
 	children: JSX.Element;
 	/// The previous item; no arrow when absent.
-	onPrevious?: TitleNavTarget;
+	onPrevious?: TitleNavTarget | undefined;
 	/// The next item; no arrow when absent.
-	onNext?: TitleNavTarget;
+	onNext?: TitleNavTarget | undefined;
 	/// Accessible names of the arrows, e.g. "Previous student".
 	previousLabel: string;
 	nextLabel: string;

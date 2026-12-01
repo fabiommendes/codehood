@@ -65,7 +65,7 @@ function batch(
 	return {
 		revision: options.revision ?? nextRevision++,
 		sessionId: options.sessionId ?? "s1",
-		clockKey: options.clockKey,
+		...(options.clockKey !== undefined && { clockKey: options.clockKey }),
 		timeOriginMs: origin,
 		edits: encodeEdits(edits, origin).edits as EditTuple[],
 		receivedAt: options.receivedAt ?? new Date(0),

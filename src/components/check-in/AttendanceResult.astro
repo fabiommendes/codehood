@@ -10,7 +10,7 @@ import { formatDateTime } from "@/utils/schedule-time";
 interface Props {
 	view: AttendanceView;
 	/// Offers to type another code, on the page where codes are typed.
-	another?: boolean;
+	another?: boolean | undefined;
 }
 
 const { view, another = false } = Astro.props;

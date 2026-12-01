@@ -25,11 +25,14 @@ export interface CodeSends {
 	penalty?: number;
 }
 
-/// The sends of a question as `db.gradingJob.forStudent` reads them.
+/// The sends of a question as `db.gradingJob.forStudent` reads them: parsed
+/// by zod, so a send without a report may hold `report: undefined`.
 export interface SentRead {
 	attempts: number;
 	attemptsLeft: number | null;
-	submissions: readonly SentView[];
+	submissions: readonly (Omit<SentView, "report"> & {
+		report?: StudentReport | undefined;
+	})[];
 }
 
 /**

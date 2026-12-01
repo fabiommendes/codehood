@@ -1044,7 +1044,10 @@ async function sentBy(
 	report?: unknown,
 	status?: "PENDING_GRADE" | "PRETEST_FAILED",
 ) {
-	const sub = await enqueue(w, { state, status });
+	const sub = await enqueue(w, {
+		state,
+		...(status !== undefined && { status }),
+	});
 	if (report !== undefined) {
 		await prisma.submission.update({
 			where: { publicId: sub },

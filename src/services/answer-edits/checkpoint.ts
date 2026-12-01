@@ -44,7 +44,8 @@ const batch = z.strictObject({
 	firstSeq: integer,
 	edits: z.array(editTuple).min(1),
 	snapshot: z.string(),
-	base: base.optional(),
+	// The monitor leaves `base` out rather than setting it to `undefined`.
+	base: base.exactOptional(),
 });
 const segment = z.strictObject({
 	sessionId: id,

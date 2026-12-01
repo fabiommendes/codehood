@@ -15,7 +15,7 @@ export interface GradeFormProps {
 	/// The `publicId` of the answer being graded.
 	submission: string;
 	/// When given, the form offers a Cancel button that calls it.
-	onCancel?: () => void;
+	onCancel?: (() => void) | undefined;
 }
 
 /**

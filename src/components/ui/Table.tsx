@@ -34,7 +34,7 @@ export interface TableSort {
 export interface TableProps<T> {
 	columns: ColumnConfig<T>[];
 	data: T[];
-	class?: string;
+	class?: string | undefined;
 	/// The table's accessible name, for when no visible caption labels it.
 	label?: string;
 	/// Lifts the table off the page with a subtle drop shadow; on by default.
@@ -42,7 +42,7 @@ export interface TableProps<T> {
 	/// What the body shows when `data` is empty; a generic "nothing to show" by default.
 	empty?: JSX.Element;
 	/** Current sort state; drives the direction indicator and `aria-sort` on the active header. */
-	sort?: TableSort;
+	sort?: TableSort | undefined;
 	/** Called with a column's `sortKey` when that column's header is clicked; headers stay plain while `data` has fewer than two rows. */
 	onSort?: (key: string) => void;
 	/**

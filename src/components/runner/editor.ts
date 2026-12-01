@@ -389,7 +389,7 @@ export async function createEditor(
 			const clamped = range && {
 				from: Math.min(range.from, length),
 				to: Math.min(range.to, length),
-				removed: range.removed,
+				...(range.removed !== undefined && { removed: range.removed }),
 			};
 			editor.dispatch({
 				effects: [

@@ -339,7 +339,7 @@ export const makeSubmissionService = defineService<SubmissionT>()(() => {
 
 			const row = await tx.submission.update({
 				where: { id: submission.id },
-				data: { status: fields.status },
+				data: { ...(fields.status !== undefined && { status: fields.status }) },
 				include: submissionInclude(),
 			});
 			if (fields.status !== undefined && fields.status !== submission.status) {
@@ -391,7 +391,7 @@ export type SubmissionService = ReturnType<typeof makeSubmissionService>;
 
 /// The `where` matching whichever of the primary keys `ref` carries, within its course if it names one.
 function responseRefWhere(
-	ref: { id: number } | { publicId: string; course?: CourseRef },
+	ref: { id: number } | { publicId: string; course?: CourseRef | undefined },
 ): Prisma.ResponseWhereInput {
 	if ("id" in ref) return { id: ref.id };
 	return {

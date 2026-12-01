@@ -22,7 +22,7 @@ export type ClientFieldView = FieldView & {
 /// An Astro action called from the browser, as `createSchemaForm` uses it.
 type ClientAction = (
 	input: never,
-) => PromiseLike<{ data?: unknown; error?: ActionError }>;
+) => PromiseLike<{ data?: unknown; error?: ActionError | undefined }>;
 
 /** The options of {@link createSchemaForm}. */
 export type SchemaFormOptions<S extends core.$ZodObject> = {

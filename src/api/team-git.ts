@@ -70,7 +70,7 @@ export async function serveTeamGit(input: TeamGitInput): Promise<Response> {
 			key: input.key,
 			request: input.request,
 			git,
-			rules: writer?.rules,
+			...(writer?.rules !== undefined && { rules: writer.rules }),
 		});
 	}
 	let before: string | null = null;

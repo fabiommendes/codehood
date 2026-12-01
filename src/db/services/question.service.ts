@@ -1079,7 +1079,7 @@ async function writableRef(
 	filter: QuestionPK,
 	actor: ServiceOpts["actor"],
 	action: "question.update" | "question.delete",
-	opts: { expectedUpdatedAt?: Date | null },
+	opts: { expectedUpdatedAt?: Date | null | undefined },
 ) {
 	const found = await tx.questionRef.findFirst({
 		where: refWhere(filter),
@@ -1119,7 +1119,7 @@ async function applyWrite(
 	ref: { id: QuestionRefId; slug: string },
 	fields: QuestionUpdate,
 	actor: Actor,
-	opts: { expectedUpdatedAt?: Date | null },
+	opts: { expectedUpdatedAt?: Date | null | undefined },
 ): Promise<Question> {
 	const { question, version } = fields;
 	if (
@@ -1271,13 +1271,14 @@ async function writeVersion(
 		});
 	}
 
+	const files = filesColumn(input.files);
 	const version = await tx.questionData.create({
 		data: {
 			refId: ref.id,
 			versionHash: input.version,
 			title: document.title ?? ref.slug,
 			stem: document.stem,
-			files: filesColumn(input.files),
+			...(files !== undefined && { files }),
 			...halves,
 		},
 	});

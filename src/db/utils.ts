@@ -103,9 +103,9 @@ export function ensureAllowed<T>(args: {
 
 	if (args.value === null || args.value === undefined || !pred(args.value))
 		throw new NotAllowed(args.action, {
-			status: args?.status,
-			message: args?.message,
-			target: args?.target,
+			...(args.status !== undefined && { status: args.status }),
+			...(args.message !== undefined && { message: args.message }),
+			...(args.target !== undefined && { target: args.target }),
 		});
 }
 

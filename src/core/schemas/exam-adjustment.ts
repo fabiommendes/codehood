@@ -71,7 +71,11 @@ export function adjustmentValueError(
 
 /// Reports on `ctx` the refusal of `adjustmentValueError`, when `op` and `value` are both present.
 function refineValue(
-	data: { op?: ExamAdjustmentOp; value?: string; question?: string },
+	data: {
+		op?: ExamAdjustmentOp | undefined;
+		value?: string | undefined;
+		question?: string | undefined;
+	},
 	ctx: z.RefinementCtx,
 ): void {
 	if (data.op === undefined || data.value === undefined) return;

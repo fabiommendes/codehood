@@ -240,7 +240,9 @@ test("student: subscribe to my calendar in another app", async ({
 
 	await test.step("the address serves the course's meeting and published exam, not the draft", async () => {
 		// A calendar app has no session: fetch from a context without the cookie.
-		const app = await playwright.request.newContext({ baseURL });
+		const app = await playwright.request.newContext({
+			...(baseURL !== undefined && { baseURL }),
+		});
 		const response = await app.get(firstUrl);
 		expect(response.status()).toBe(200);
 		expect(response.headers()["content-type"]).toContain("text/calendar");

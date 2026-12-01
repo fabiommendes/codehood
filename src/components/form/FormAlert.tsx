@@ -3,8 +3,8 @@ import Alert from "@/components/ui/Alert";
 
 /** Shows the error that belongs to no field, and nothing when there is none. */
 export default function FormAlert(props: {
-	error?: string;
-	class?: string;
+	error?: string | undefined;
+	class?: string | undefined;
 }): JSX.Element {
 	return (
 		<Show when={props.error}>

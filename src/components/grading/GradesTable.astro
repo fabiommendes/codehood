@@ -27,7 +27,9 @@ interface Props {
 	/// The pushed grade columns, lined up with the rows of `table`.
 	pushed: PushedGrades;
 	/// Roll calls attended and held by username; the Attendance column shows only when given.
-	attendance?: ReadonlyMap<string, { present: number; total: number }>;
+	attendance?:
+		| ReadonlyMap<string, { present: number; total: number }>
+		| undefined;
 }
 
 const { courseRef, table, pushed, attendance } = Astro.props;

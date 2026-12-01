@@ -5,7 +5,7 @@
  * it no JSON schema. The API needs a runtime schema for its responses and the
  * OpenAPI document, so this module builds one from the library's own field
  * schemas. Each one is pinned to the library's type by an `AssertEqual` at the
- * bottom.
+ * bottom, modulo how zod spells an optional field ({@link ZodSpelling}).
  */
 import {
 	DiacriticsType,
@@ -36,7 +36,7 @@ import {
 	Unmatched,
 } from "mdq";
 import { z } from "zod";
-import type { AssertEqual } from "@/utils/types";
+import type { AssertEqual, ZodSpelling } from "@/utils/types";
 
 /// An attachment as a student sees it: the author's `origin` stays out.
 const publicAttachment = z.object({
@@ -198,41 +198,41 @@ export const publicQuestionSchema = z.discriminatedUnion("type", [
 
 true satisfies AssertEqual<
 	z.infer<typeof publicMultipleChoiceSchema>,
-	PublicMultipleChoiceQuestion
+	ZodSpelling<PublicMultipleChoiceQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicMultipleSelectionSchema>,
-	PublicMultipleSelectionQuestion
+	ZodSpelling<PublicMultipleSelectionQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicTrueFalseSchema>,
-	PublicTrueFalseQuestion
+	ZodSpelling<PublicTrueFalseQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicNumericSchema>,
-	PublicNumericQuestion
+	ZodSpelling<PublicNumericQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicShortAnswerSchema>,
-	PublicShortAnswerQuestion
+	ZodSpelling<PublicShortAnswerQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicEssaySchema>,
-	PublicEssayQuestion
+	ZodSpelling<PublicEssayQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicFillInSchema>,
-	PublicFillInQuestion
+	ZodSpelling<PublicFillInQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicOrderingSchema>,
-	PublicOrderingQuestion
+	ZodSpelling<PublicOrderingQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicCodeSchema>,
-	PublicCodeQuestion
+	ZodSpelling<PublicCodeQuestion>
 >;
 true satisfies AssertEqual<
 	z.infer<typeof publicUploadSchema>,
-	PublicUploadQuestion
+	ZodSpelling<PublicUploadQuestion>
 >;

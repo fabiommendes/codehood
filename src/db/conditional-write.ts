@@ -30,6 +30,7 @@
  */
 import { InvalidData, PreconditionFailed } from "@/core/error";
 import { m } from "@/i18n";
+import type { ServiceOpts } from "./base-service";
 import type { Prisma, PrismaTx } from "./client";
 
 /// Models whose rows have an `updatedAt` column.
@@ -52,10 +53,16 @@ export type UniqueWhere<M extends VersionedModel> =
 	Ops<M>["findUnique"]["args"]["where"];
 
 /// The `data` of an update of `M`, without `updatedAt`: the helper writes it.
-export type GuardedData<M extends VersionedModel> = Omit<
-	Ops<M>["update"]["args"]["data"],
-	"updatedAt"
+///
+/// A field may hold `undefined`, which Prisma reads as "leave unchanged", as
+/// the fields a zod-parsed partial input leaves out do. Services pass such an
+/// input through as is.
+export type GuardedData<M extends VersionedModel> = KeepOnUndefined<
+	Omit<Ops<M>["update"]["args"]["data"], "updatedAt">
 >;
+
+/// `T`, with `undefined` allowed in each field.
+type KeepOnUndefined<T> = { [K in keyof T]: T[K] | undefined };
 
 /// What {@link guardedUpdate} adds to the update call, as in Prisma.
 type Shape<M extends VersionedModel> = {
@@ -64,7 +71,7 @@ type Shape<M extends VersionedModel> = {
 };
 
 /// The `expectedUpdatedAt` of `ServiceOpts`.
-type Expect = { expectedUpdatedAt?: Date | null };
+type Expect = Pick<ServiceOpts, "expectedUpdatedAt">;
 
 /**
  * The `updatedAt` for a row that last had `previous`: the clock, or one

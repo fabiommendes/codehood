@@ -1373,7 +1373,7 @@ function parseGaps(raw: unknown): GapMarker[] | null {
 		if (!parsed.success) return null;
 		markers.push({
 			reason: parsed.data.reason.slice(0, MAX_ANSWER_EDIT_GAP_REASON),
-			id: parsed.data.id,
+			...(parsed.data.id !== undefined && { id: parsed.data.id }),
 		});
 	}
 	return markers;

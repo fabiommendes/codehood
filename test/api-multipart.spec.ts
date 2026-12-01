@@ -68,7 +68,7 @@ function postForm(form: FormData, headers?: HeadersInit): Request {
 	return new Request(`http://test${TEST_PATH}`, {
 		method: "POST",
 		body: form,
-		headers,
+		...(headers !== undefined && { headers }),
 	});
 }
 

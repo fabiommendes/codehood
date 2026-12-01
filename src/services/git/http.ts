@@ -139,8 +139,8 @@ export async function serveGit(options: ServeOptions): Promise<Response> {
 		} else {
 			if (!rules) return notFound();
 			output = receivePack(teamId, bodyOf(request), key, rules, {
-				beforePush: options.beforePush,
-				afterPush: options.afterPush,
+				...(options.beforePush && { beforePush: options.beforePush }),
+				...(options.afterPush && { afterPush: options.afterPush }),
 			});
 		}
 		request.signal.addEventListener("abort", () => output.destroy(), {

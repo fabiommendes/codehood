@@ -708,7 +708,7 @@ async function manageable(
 	tx: PrismaTx,
 	filter: RollCallPK,
 	actor: Actor,
-	opts: { expectedUpdatedAt?: Date | null },
+	opts: { expectedUpdatedAt?: Date | null | undefined },
 ) {
 	// A missing course is a 404 whatever the expectation: `rollCallWhere` throws it.
 	const found = await tx.rollCall.findFirst({

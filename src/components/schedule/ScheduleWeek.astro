@@ -28,15 +28,15 @@ interface Props {
 	/// Each meeting's resources; a meeting with none is absent.
 	resources: ReadonlyMap<CalendarEventId, Resource[]>;
 	/// Set only for those who run the course's roll calls: the course's URL segments.
-	rollCallManager?: { discipline: string; course: string };
+	rollCallManager?: { discipline: string; course: string } | undefined;
 	/// Meetings that already have a roll call, as `<week>/<timeSlot>`.
-	rollCallKeys?: ReadonlySet<string>;
+	rollCallKeys?: ReadonlySet<string> | undefined;
 	/// A student's own result in the past meetings with a roll call, by `<week>/<timeSlot>`.
-	attendance?: ReadonlyMap<string, "present" | "absent">;
+	attendance?: ReadonlyMap<string, "present" | "absent"> | undefined;
 	/// Meetings whose roll call is open and the student has not checked in to, by `<week>/<timeSlot>`: they offer the check-in instead of an absence.
-	checkIns?: ReadonlySet<string>;
+	checkIns?: ReadonlySet<string> | undefined;
 	/// The instant that decides which meetings offer a roll call; defaults to the moment of the render.
-	now?: Date;
+	now?: Date | undefined;
 }
 
 const {

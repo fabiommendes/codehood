@@ -46,7 +46,7 @@ function letter(index: number): string {
 }
 
 /// The id of each choice, in document order.
-function choiceIds(choices: readonly { id?: string }[]): string[] {
+function choiceIds(choices: readonly { id?: string | undefined }[]): string[] {
 	return choices.map((choice) => choice.id ?? "");
 }
 

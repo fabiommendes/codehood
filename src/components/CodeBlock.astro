@@ -9,7 +9,7 @@ import { highlightCode } from "@/utils/highlight-code";
 interface Props {
 	code: string;
 	/// A Shiki language or alias; plaintext when unknown or absent.
-	lang?: string | null;
+	lang?: string | null | undefined;
 	class?: string;
 	[attribute: `data-${string}`]: string | undefined;
 }

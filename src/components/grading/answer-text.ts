@@ -25,7 +25,7 @@ export type AnswerDisplay =
 export function displayAnswer(
 	type: string,
 	payload: AnswerPayload | undefined,
-	essay?: { content?: string; highlight?: string },
+	essay?: { content?: string | undefined; highlight?: string | undefined },
 ): AnswerDisplay {
 	if (!isAnswered(type, payload)) return { kind: "empty" };
 	if (type === "code") {

@@ -12,7 +12,7 @@ interface Props {
 	/// Display names by username.
 	names: Record<string, string>;
 	/// Column title of what the student wrote.
-	detailHeader?: string;
+	detailHeader?: string | undefined;
 }
 
 /**

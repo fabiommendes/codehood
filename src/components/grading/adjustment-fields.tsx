@@ -192,7 +192,9 @@ export function ReasonFields(props: {
 }
 
 /// An error of the server, shown inside its dialog.
-export function DialogError(props: { message?: string }): JSX.Element {
+export function DialogError(props: {
+	message?: string | undefined;
+}): JSX.Element {
 	return (
 		<Show when={props.message}>
 			<p role="alert" class="text-sm text-error">

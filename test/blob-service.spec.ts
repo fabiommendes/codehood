@@ -43,7 +43,7 @@ function makeRoot(): string {
 function makeService(
 	opts: { linkMode?: AttachmentLinkMode } = {},
 ): BlobService {
-	return makeBlobService(prisma, { root: makeRoot(), linkMode: opts.linkMode });
+	return makeBlobService(prisma, { root: makeRoot(), ...opts });
 }
 
 const notSystem: Actor = { username: tag("user"), role: "STUDENT", name: "x" };

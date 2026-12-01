@@ -17,7 +17,7 @@ interface Props {
 	/// The exam's effective switch: whether browsers still record.
 	enabled: boolean;
 	/// The replay of this answer, linked when something was recorded.
-	replay?: Href;
+	replay?: Href | undefined;
 }
 
 const { summary, enabled, replay } = Astro.props;

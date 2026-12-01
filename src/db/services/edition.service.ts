@@ -194,7 +194,13 @@ export const makeEditionService = defineService<EditionT>()(() => {
 			);
 			return tx.edition.update({
 				where: { slug: filter.slug },
-				data: fields,
+				data: {
+					...(fields.name !== undefined && { name: fields.name }),
+					...(fields.startDate !== undefined && {
+						startDate: fields.startDate,
+					}),
+					...(fields.endDate !== undefined && { endDate: fields.endDate }),
+				},
 			});
 		},
 	});

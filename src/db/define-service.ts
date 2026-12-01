@@ -75,7 +75,7 @@ export function inTx<R, Opt extends ServiceOpts>(
 	opts: Opt,
 	fn: (tx: PrismaTx, scoped: Omit<Opt, "tx">) => Promise<R>,
 ): Promise<R> {
-	const scoped: Omit<Opt, "tx"> & { tx?: PrismaTx } = { ...opts };
+	const scoped: Omit<Opt, "tx"> & Pick<ServiceOpts, "tx"> = { ...opts };
 	delete scoped.tx;
 
 	if (opts.tx) return fn(opts.tx, scoped);

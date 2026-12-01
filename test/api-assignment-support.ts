@@ -20,12 +20,11 @@ export async function apiAs(
 	playwright: PlaywrightWorkerArgs["playwright"],
 	user: UserActor | null,
 ): Promise<APIRequestContext> {
-	const extraHTTPHeaders = user
-		? { Authorization: `Bearer ${await apiKeyFor(user)}` }
-		: undefined;
 	const context = await playwright.request.newContext({
 		baseURL: TEST_BASE_URL,
-		extraHTTPHeaders,
+		...(user && {
+			extraHTTPHeaders: { Authorization: `Bearer ${await apiKeyFor(user)}` },
+		}),
 	});
 	contexts.push(context);
 	return context;

@@ -429,7 +429,7 @@ export function answerDistribution(
 
 /// The choice rows: one per choice, `removed` rows by id, then `empty`, from the ids each answer picked.
 function choiceRows(
-	choices: readonly { id?: string; text: string }[],
+	choices: readonly { id?: string | undefined; text: string }[],
 	correct: ReadonlySet<string>,
 	picks: readonly (readonly string[])[],
 ): ChoiceRow[] {
@@ -460,7 +460,11 @@ function choiceRows(
 
 /// The statement rows: one per statement, then `removed` rows by id, from the verdicts each answer holds.
 function statementRows(
-	choices: readonly { id?: string; text: string; correct: boolean }[],
+	choices: readonly {
+		id?: string | undefined;
+		text: string;
+		correct: boolean;
+	}[],
 	verdicts: readonly Record<string, unknown>[],
 ): StatementRow[] {
 	const ids = choices.map((choice) => choice.id ?? "");

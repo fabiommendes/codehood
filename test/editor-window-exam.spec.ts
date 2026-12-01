@@ -163,7 +163,10 @@ async function open(
 	grader = false,
 	type?: "EXAM" | "QUIZ",
 ) {
-	const s = await setup(page, kind, { grader, type });
+	const s = await setup(page, kind, {
+		grader,
+		...(type !== undefined && { type }),
+	});
 	await page.goto(s.url);
 	await expect(win(page)).toHaveCount(1);
 	await expect(win(page)).toHaveAttribute("data-window-state", "inline");

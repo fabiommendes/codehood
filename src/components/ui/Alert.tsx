@@ -2,7 +2,7 @@ import type { JSX, ParentProps } from "solid-js";
 
 interface AlertProps extends ParentProps {
 	variant?: "info" | "success" | "warning" | "error";
-	class?: string;
+	class?: string | undefined;
 }
 
 export default function Alert(props: AlertProps): JSX.Element {

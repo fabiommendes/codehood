@@ -192,9 +192,10 @@ test.describe("R34: a normal history, read from the stored rows", () => {
 		const world = await makeWorld();
 		await seedNormalHistory(world);
 		const field = await storedField(world);
+		if (!field) throw new Error("No stored field");
 		const later = new Date("2026-04-02T08:30:00.000Z");
 		await prisma.answerEditBatch.updateMany({
-			where: { fieldId: field?.id, batchId: "normal-2" },
+			where: { fieldId: field.id, batchId: "normal-2" },
 			data: { receivedAt: later },
 		});
 

@@ -63,20 +63,19 @@ interface Located {
 	exception: Parameters<typeof assertAcceptingSubmissions>[2] | undefined;
 }
 
+/// The attempt an upload write names, as parsed from its input.
+type AttemptRef = {
+	course: UploadFileInput["course"];
+	exam: string;
+	author?: string | undefined;
+};
+
 /// How the response service finds the attempt an upload write belongs to.
 export interface AttemptAccess {
 	/// Checks the write and finds the attempt without opening one.
-	inspect(
-		tx: PrismaTx,
-		input: { course: UploadFileInput["course"]; exam: string; author?: string },
-		actor: Actor,
-	): Promise<Located>;
+	inspect(tx: PrismaTx, input: AttemptRef, actor: Actor): Promise<Located>;
 	/// Finds the attempt, opening it when there is none.
-	open(
-		tx: PrismaTx,
-		input: { course: UploadFileInput["course"]; exam: string; author?: string },
-		actor: Actor,
-	): Promise<Located>;
+	open(tx: PrismaTx, input: AttemptRef, actor: Actor): Promise<Located>;
 	/// Finds a submission of the exam by public id, refusing an actor who may not read its attempt.
 	readable(
 		tx: PrismaTx,

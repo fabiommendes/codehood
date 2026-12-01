@@ -29,15 +29,17 @@ interface Props {
 	/// Whether the exam takes adjustments; a practice exam does not.
 	adjustable: boolean;
 	/// The active adjustment on this question, which replaces the hammer.
-	adjustment?: {
-		publicId: string;
-		updatedAt: string;
-		value: string;
-		reason: string | null;
-		notes: string | null;
-		/// The adjustment as `adjustmentLabel` writes it.
-		label: string;
-	};
+	adjustment?:
+		| {
+				publicId: string;
+				updatedAt: string;
+				value: string;
+				reason: string | null;
+				notes: string | null;
+				/// The adjustment as `adjustmentLabel` writes it.
+				label: string;
+		  }
+		| undefined;
 }
 
 /**

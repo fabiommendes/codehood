@@ -143,9 +143,10 @@ export default function ReportDialog(props: ReportDialogProps): JSX.Element {
 		if (!opener) return;
 		opener.closest("details")?.removeAttribute("open");
 		const requested = reportKind.safeParse(opener.dataset.reportKind);
+		const url = opener.dataset.reportUrl;
 		void open({
-			kind: requested.success ? requested.data : undefined,
-			url: opener.dataset.reportUrl,
+			...(requested.success && { kind: requested.data }),
+			...(url !== undefined && { url }),
 		});
 	}
 

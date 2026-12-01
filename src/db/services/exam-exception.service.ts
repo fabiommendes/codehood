@@ -83,17 +83,21 @@ function fromDb(row: DbExamException): ExamException {
 }
 
 /// Refuses an exception that breaks the rules of `create`.
+/// The optional fields of an exception as a parsed input holds them: a field
+/// it left out may be `undefined`.
+interface ExceptionFields {
+	extraTime?: Duration | null | undefined;
+	scheduledAt?: Date | null | undefined;
+	note?: string | null | undefined;
+	allowCopy?: boolean | undefined;
+	allowPaste?: boolean | undefined;
+}
+
 async function checkRules(
 	tx: PrismaTx,
 	courseId: number,
 	exam: { type: string; durationMs: number | null; released: boolean },
-	input: {
-		username: string;
-		extraTime?: Duration | null;
-		scheduledAt?: Date | null;
-		allowCopy?: boolean;
-		allowPaste?: boolean;
-	},
+	input: ExceptionFields & { username: string },
 ): Promise<void> {
 	const hasExtra = !!input.extraTime && durationToMinutes(input.extraTime) > 0;
 	if (exam.type === "PRACTICE" && (hasExtra || input.scheduledAt)) {
@@ -495,13 +499,7 @@ function mergeFields(
 		allowCopy: boolean;
 		allowPaste: boolean;
 	},
-	fields: {
-		extraTime?: Duration | null;
-		scheduledAt?: Date | null;
-		note?: string | null;
-		allowCopy?: boolean;
-		allowPaste?: boolean;
-	},
+	fields: ExceptionFields,
 ) {
 	return {
 		extraTime:
@@ -519,13 +517,7 @@ function mergeFields(
 }
 
 /// The stored form of the optional fields of an exception.
-function storedFields(data: {
-	extraTime?: Duration | null;
-	scheduledAt?: Date | null;
-	note?: string | null;
-	allowCopy?: boolean;
-	allowPaste?: boolean;
-}) {
+function storedFields(data: ExceptionFields) {
 	return {
 		extraTimeMs: toMs(data.extraTime) ?? 0,
 		scheduledAt: data.scheduledAt ?? null,
@@ -552,7 +544,7 @@ function saveRow(
 	tx: PrismaTx,
 	id: ExamExceptionId,
 	data: Parameters<typeof storedFields>[0],
-	opts: { expectedUpdatedAt?: Date | null },
+	opts: { expectedUpdatedAt?: Date | null | undefined },
 ): Promise<DbExamException> {
 	return guardedUpdate(tx, "examException", { id }, storedFields(data), opts, {
 		include: examExceptionInclude,

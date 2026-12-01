@@ -149,10 +149,10 @@ export function openApiRequest(
 	const pathParams = segmentNames(path);
 	if (!options.in && !pathParams.length) return undefined;
 
-	const content =
+	const contentOf = (schema: ZodType<unknown>) =>
 		options.inMultipart === "json"
 			? {
-					"application/json": { schema: options.in },
+					"application/json": { schema },
 					"multipart/form-data": {
 						schema: z
 							.object({
@@ -169,14 +169,14 @@ export function openApiRequest(
 				}
 			: {
 					[options.inMultipart ? "multipart/form-data" : "application/json"]: {
-						schema: options.in,
+						schema,
 					},
 				};
 	return {
 		...(options.in
 			? readsQueryString
 				? { query: querySchema(options.in) }
-				: { body: { content } }
+				: { body: { content: contentOf(options.in) } }
 			: {}),
 		...(pathParams.length
 			? {
@@ -287,9 +287,11 @@ export function route<In, Out, IsPublic extends boolean = false>(
 		method,
 		path: toOpenApiPath(path),
 		operationId: options.operationId ?? action.name,
-		summary: options.summary,
-		description: options.description,
-		tags: options.tags,
+		...(options.summary !== undefined && { summary: options.summary }),
+		...(options.description !== undefined && {
+			description: options.description,
+		}),
+		...(options.tags !== undefined && { tags: options.tags }),
 		...(options.isPublic ? { security: [] } : {}),
 		...requestOpts,
 		responses: {

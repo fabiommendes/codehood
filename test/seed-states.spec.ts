@@ -835,8 +835,9 @@ test("today's first meeting, or the latest past one, keeps an open roll call tha
 	});
 	expect(open.map((r) => r.actsAsInvite)).toEqual([true]);
 	const [openEvent] = open.map((r) => r.event);
+	if (!openEvent) throw new Error("no open roll call");
 	const meetings = await prisma.calendarEvent.findMany({
-		where: { courseId: openEvent?.courseId, kind: { not: "CANCELLED" } },
+		where: { courseId: openEvent.courseId, kind: { not: "CANCELLED" } },
 		orderBy: { startAt: "asc" },
 	});
 	const today = meetings.filter(

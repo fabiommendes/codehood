@@ -22,7 +22,7 @@ interface Props {
 	/// State of the password reset form, as read from the action result of the page.
 	resetForm: FormState<typeof passwordReset>;
 	/// The username whose reset failed, so only that row shows the errors.
-	failedUsername?: string;
+	failedUsername?: string | undefined;
 }
 
 /// Display names of the roles.

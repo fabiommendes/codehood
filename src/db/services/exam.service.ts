@@ -199,8 +199,8 @@ const buildExamService = (deps: Deps) =>
 					data: {
 						courseId: course.id,
 						slug: input.slug,
-						type: input.type,
-						status: input.status,
+						...(input.type !== undefined && { type: input.type }),
+						...(input.status !== undefined && { status: input.status }),
 						title: input.title,
 						description: input.description ?? null,
 						preamble: input.preamble ?? null,
@@ -210,7 +210,7 @@ const buildExamService = (deps: Deps) =>
 						allowCodeRun: input.allowCodeRun ?? null,
 						blockCopy: input.blockCopy ?? false,
 						blockPaste: input.blockPaste ?? false,
-						rev: input.rev,
+						...(input.rev !== undefined && { rev: input.rev }),
 						authorId:
 							opts.actor === SYSTEM
 								? course.instructor.username

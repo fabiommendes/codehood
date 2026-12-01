@@ -138,12 +138,15 @@ function rows(
 			createdBy: string,
 			fields: { question?: string; revoked?: boolean } = {},
 		) {
+			const questionRefId =
+				fields.question === undefined ? null : slugs[fields.question];
+			if (questionRefId === undefined)
+				throw new Error(`no question ${fields.question}`);
 			return prisma.examAdjustment.create({
 				data: {
 					publicId: tag("adj-"),
 					responseId: attempt.id,
-					questionRefId:
-						fields.question === undefined ? null : slugs[fields.question],
+					questionRefId,
 					op,
 					value,
 					createdById: createdBy,

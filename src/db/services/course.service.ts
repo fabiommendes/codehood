@@ -152,8 +152,10 @@ const buildCourseService = defineService<CourseT>()(() => {
 						(opts.actor as UserActor).username ??
 						raise(new ImproperBehavior(SYSTEM_TO_INSTRUCTOR_ERROR)),
 					editionSlug: input.edition,
-					description: input.description,
-					rev: input.rev,
+					...(input.description !== undefined && {
+						description: input.description,
+					}),
+					...(input.rev !== undefined && { rev: input.rev }),
 					startDate: input.startDate,
 					endDate: input.endDate,
 				},

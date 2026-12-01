@@ -143,7 +143,7 @@ async function setSwitch(
 		FULL_ACCESS,
 	);
 	const instructor = await playwright.request.newContext({
-		baseURL,
+		...(baseURL !== undefined && { baseURL }),
 		extraHTTPHeaders: { cookie: `session=${token}` },
 	});
 	const response = await instructor.post("/_actions/exam.setAnswerHistory", {

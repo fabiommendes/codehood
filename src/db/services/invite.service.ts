@@ -119,7 +119,7 @@ export const makeInviteService = defineService<InviteT>()(() => {
 					kind: input.kind,
 					email: input.email,
 					invitedRole: input.invitedRole,
-					courseId: course?.id,
+					...(course && { courseId: course.id }),
 					maxUses: input.maxUses ?? null,
 					expiresAt: new Date(
 						Date.now() + (input.expiresInMs ?? DEFAULT_EXPIRY_MS),
@@ -153,11 +153,13 @@ export const makeInviteService = defineService<InviteT>()(() => {
 			opts: ServiceOptsWithoutTx,
 		): Promise<Invite | null> => {
 			const by = filter as FillUndefineds<InvitePK>;
-			const where = by.token
-				? { tokenHash: hashToken(by.token) }
-				: by.publicId
-					? { publicId: by.publicId }
-					: { id: by.id };
+			// Narrowed by key: the schema makes `token` and `publicId` non-empty.
+			const where =
+				"token" in filter
+					? { tokenHash: hashToken(filter.token) }
+					: "publicId" in filter
+						? { publicId: filter.publicId }
+						: { id: filter.id };
 
 			const invite = await tx.invite.findUnique({
 				where,
@@ -249,8 +251,10 @@ export const makeInviteService = defineService<InviteT>()(() => {
 			const updated = await tx.invite.update({
 				where: { id: invite.id },
 				data: {
-					expiresAt: fields.expiresAt,
-					maxUses: fields.maxUses,
+					...(fields.expiresAt !== undefined && {
+						expiresAt: fields.expiresAt,
+					}),
+					...(fields.maxUses !== undefined && { maxUses: fields.maxUses }),
 				},
 				include: inviteInclude,
 			});

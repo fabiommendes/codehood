@@ -10,8 +10,8 @@ import { CodeBlocks } from "./CodeBlocks";
 export interface AttachmentItem {
 	name: string;
 	format: string;
-	text?: string;
-	label?: string;
+	text?: string | undefined;
+	label?: string | undefined;
 }
 
 export interface AttachmentListProps {

@@ -4,7 +4,7 @@ import { type CodeBlocksHtml, codeBlockKey } from "@/utils/code-blocks";
 
 export interface CodeBlocksProps extends ParentProps {
 	/// The highlighted fenced blocks, from `highlightQuestionCodeBlocks`. Trusted: never user HTML.
-	html?: CodeBlocksHtml;
+	html?: CodeBlocksHtml | undefined;
 }
 
 /**

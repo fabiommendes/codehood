@@ -197,7 +197,8 @@ test("running and editing a code answer changes no grade or comment", async ({
 	page,
 }) => {
 	const sitting = await closedSitting(page, ['console.log("hello");']);
-	const submission = sitting.submissions[0];
+	const [submission] = sitting.submissions;
+	if (!submission) throw new Error("no submission");
 	const passes = () =>
 		prisma.feedback.count({ where: { submission: { publicId: submission } } });
 	const before = await passes();

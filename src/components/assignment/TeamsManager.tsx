@@ -697,7 +697,9 @@ function Dialog(props: DialogProps): JSX.Element {
 
 	/// Runs an action; a refusal stays in the dialog, a success reloads the page.
 	async function run(
-		call: () => PromiseLike<{ error?: Parameters<typeof errorMessage>[0] }>,
+		call: () => PromiseLike<{
+			error?: Parameters<typeof errorMessage>[0] | undefined;
+		}>,
 	): Promise<void> {
 		setBusy(true);
 		setError(undefined);

@@ -8,7 +8,7 @@ import { locale } from "@/i18n";
 import { CODE_THEME_CSS } from "@/utils/code-themes";
 
 interface Props {
-	title?: string;
+	title?: string | undefined;
 }
 
 const { title = "Codehood" } = Astro.props;

@@ -56,8 +56,14 @@ export type RouteParams<P extends string> = {
 type RouteArgs<P extends string, Q extends QueryParams> = [
 	ParamNames<P>,
 ] extends [never]
-	? [query?: Q]
-	: [params: RouteParams<P>, query?: Q];
+	? [query?: QueryArgs<Q>]
+	: [params: RouteParams<P>, query?: QueryArgs<Q>];
+
+/// The query of a route as a caller passes it: a value left `undefined` is
+/// not written, as an absent one.
+export type QueryArgs<Q extends QueryParams> = {
+	[K in keyof Q]: Q[K] | undefined;
+};
 
 /** A page or endpoint of the server: a function that builds its URL, tagged with the Astro pattern it is served by. */
 export interface Route<
@@ -378,14 +384,17 @@ function courseUrls(ref: CourseRef) {
 				adjustments: () => e.adjustments(x),
 				attempt: (username: string) => e.attempt({ ...x, username }),
 				exceptions: () => e.exceptions(x),
-				grading: (q?: GradingQuery) => e.grading(x, q),
-				gradingQuestion: (question: string, q?: GradingQuery) =>
+				grading: (q?: QueryArgs<GradingQuery>) => e.grading(x, q),
+				gradingQuestion: (question: string, q?: QueryArgs<GradingQuery>) =>
 					e.gradingQuestion({ ...x, question }, q),
 				preview: () => e.preview(x),
 				regrades: () => e.regrades(x),
 				/// The replay of one answer of the attempt `attempt` (its public id).
-				replay: (attempt: string, question: string, q?: ReplayQuery) =>
-					e.replay({ ...x, attempt, question }, q),
+				replay: (
+					attempt: string,
+					question: string,
+					q?: QueryArgs<ReplayQuery>,
+				) => e.replay({ ...x, attempt, question }, q),
 				results: () => e.results(x),
 			};
 		},

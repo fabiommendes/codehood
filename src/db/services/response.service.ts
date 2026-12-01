@@ -699,7 +699,7 @@ const buildResponseService = (
 				for (const exam of exams) {
 					const { attempts, graded } = await gradeExpiredObjectives(tx, {
 						examId: exam.id,
-						dryRun: input.dryRun,
+						...(input.dryRun !== undefined && { dryRun: input.dryRun }),
 					});
 					if (attempts === 0) continue;
 					lines.push({
@@ -774,7 +774,7 @@ const buildResponseService = (
 				if (waiting.length === 0) return 0;
 				const { graded } = await gradeExpiredObjectives(tx, {
 					examId: exam.id,
-					author: input.author,
+					...(input.author !== undefined && { author: input.author }),
 				});
 				return graded;
 			},
@@ -1095,8 +1095,10 @@ async function appendSubmission(
 			{
 				kind: "SUBMIT",
 				payload: input.payload as Prisma.InputJsonValue,
-				startedAt: input.startedAt,
-				automaticallyTriggered: input.automaticallyTriggered,
+				...(input.startedAt !== undefined && { startedAt: input.startedAt }),
+				...(input.automaticallyTriggered !== undefined && {
+					automaticallyTriggered: input.automaticallyTriggered,
+				}),
 			},
 		);
 		duplicate = sent.duplicate;
@@ -1444,12 +1446,13 @@ function resolveAuthorId(author: string | undefined, actor: Actor): string {
 	return actor.username;
 }
 
-/// Input shared by `create`, `upsert` and `submit` to resolve an attempt.
+/// Input shared by `create`, `upsert` and `submit` to resolve an attempt, as
+/// parsed: a field left out may be `undefined`.
 interface AttemptInput {
 	course: ResponseCreate["course"];
 	exam: string;
-	author?: string;
-	practiceSession?: Date | null;
+	author?: string | undefined;
+	practiceSession?: Date | null | undefined;
 }
 
 /**

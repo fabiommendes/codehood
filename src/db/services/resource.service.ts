@@ -138,18 +138,20 @@ export function makeResourceService(
 				let row = await tx.resource.create({
 					data: {
 						courseId: course.id,
-						eventId,
+						...(eventId !== undefined && { eventId }),
 						slug: input.slug,
 						type: input.data.type,
 						title: input.title,
-						description: input.description,
+						...(input.description !== undefined && {
+							description: input.description,
+						}),
 						data: toRawData(input.data),
 						extra: toRawExtra(input.data),
 
 						// We set attachment to null and then use the attachment
 						// service to create the real Attachment and Blob
 						attachmentId: null,
-						rev: input.rev,
+						...(input.rev !== undefined && { rev: input.rev }),
 					},
 					include: resourceInclude,
 				});

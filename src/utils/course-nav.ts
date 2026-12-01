@@ -107,5 +107,5 @@ export function markCourseNav(nav: CourseNav, url: URL): MarkedNav {
 			return marked;
 		}),
 	}));
-	return { ...nav, sections, current };
+	return { ...nav, sections, ...(current !== undefined && { current }) };
 }

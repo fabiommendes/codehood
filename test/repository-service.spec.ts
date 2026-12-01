@@ -751,7 +751,7 @@ async function newSlot() {
 	const index = slotsCreated++;
 	return persistedTimeSlotFactory.create({
 		course: courseId,
-		day: WEEKDAYS[index % WEEKDAYS.length],
+		day: WEEKDAYS[index % WEEKDAYS.length] ?? "MONDAY",
 		start: { hour: Math.floor(index / WEEKDAYS.length) % 24, minute: 0 },
 		duration: { hours: 1 },
 	});

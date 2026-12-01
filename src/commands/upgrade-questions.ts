@@ -9,7 +9,7 @@ export const upgradeQuestionsCommand = new Command("upgrade-questions")
 	.option("--dry-run", "report what would change without writing")
 	.action(async (options: { dryRun?: boolean }) => {
 		const report = await db.question.upgradeLegacyVersions(
-			{ dryRun: options.dryRun },
+			{ ...(options.dryRun !== undefined && { dryRun: options.dryRun }) },
 			FULL_ACCESS,
 		);
 		const verb = options.dryRun ? "Would upgrade" : "Upgraded";

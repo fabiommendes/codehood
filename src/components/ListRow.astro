@@ -11,12 +11,12 @@ interface Props {
 	href?: LinkTarget;
 	openDialog?: string;
 	/** Downloads the link instead of following it, saved under this file name. */
-	download?: string;
+	download?: string | undefined;
 	/** Opens the link in another tab, without a referrer. */
 	external?: boolean;
 	/** Draws the row with a dashed edge, for an entry that is not published yet. */
 	muted?: boolean;
-	class?: string;
+	class?: string | undefined;
 }
 
 const {

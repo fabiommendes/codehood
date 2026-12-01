@@ -10,7 +10,7 @@ export interface AppliedItem {
 	/// For the student; shown when present.
 	feedback: string | null;
 	/// For the graders only. Never present in what a student reads.
-	comment?: string | null;
+	comment?: string | null | undefined;
 }
 
 /**

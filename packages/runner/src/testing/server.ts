@@ -80,7 +80,7 @@ export async function startTestServer({
 	await buildRunnerBundle(root, bundleDir, {
 		minify: false,
 		plugins,
-		stdinGraceMs,
+		...(stdinGraceMs !== undefined && { stdinGraceMs }),
 	});
 	const script = await hostScript();
 	const assets = runnerAssets(() => bundleDir, pluginRuntimes(plugins));

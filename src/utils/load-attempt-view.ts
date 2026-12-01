@@ -6,6 +6,7 @@ import type { CourseId } from "@/core/schemas/base";
 import { db, type Exam, type Response } from "@/db";
 import { loadResultPolicy } from "@/db/result-policy";
 import type { AttemptQuestions } from "@/db/services/exam-question.service";
+import { asPublicQuestion } from "@/mdq/as-public";
 import { shufflePool } from "@/mdq/shuffle";
 import { DEFAULT_CODE_PENALTY } from "@/services/code-grading";
 import {
@@ -168,7 +169,10 @@ export async function loadAttemptView(
 	const questions = granted.map(({ slug, weight, question }) => ({
 		slug,
 		weight,
-		question: shufflePool(question, `${attempt?.publicId ?? author}:${slug}`),
+		question: shufflePool(
+			asPublicQuestion(question),
+			`${attempt?.publicId ?? author}:${slug}`,
+		),
 	}));
 
 	// The pretest sources of each code question, only while the author can answer.
@@ -184,7 +188,9 @@ export async function loadAttemptView(
 				if (question.type !== "code" || !code) return;
 				if (answering) {
 					pretests[slug] = code.pretests;
-					exampleHtml[slug] = await highlightExamples(question);
+					exampleHtml[slug] = await highlightExamples(
+						asPublicQuestion(question),
+					);
 				}
 				if (!code.sendable || !attempt) return;
 				const sent = await db.gradingJob.forStudent(

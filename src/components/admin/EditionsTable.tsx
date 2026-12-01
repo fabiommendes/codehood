@@ -38,7 +38,7 @@ interface Props {
 	/// State of the edit form, as read from the action result of the page.
 	editForm: FormState<typeof editionForm>;
 	/// The slug whose edit failed, so only that row shows the errors and the typed values.
-	failedSlug?: string;
+	failedSlug?: string | undefined;
 }
 
 function formatWindow(row: Pick<EditionRow, "startDate" | "endDate">): string {

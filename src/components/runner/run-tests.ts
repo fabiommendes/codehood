@@ -25,8 +25,8 @@ export interface ReportCase {
 	source: number;
 	line?: number;
 	verdict: Verdict;
-	id?: string;
-	message?: string;
+	id?: string | undefined;
+	message?: string | undefined;
 	expected?: string;
 	actual?: string;
 	duration?: number;

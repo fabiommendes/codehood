@@ -103,7 +103,7 @@ export class InvalidData extends BaseSerializableError<InvalidDataResponse> {
 	override readonly code = "invalid-data";
 	readonly errors: InvalidDataResponse["errors"];
 	readonly target?: InvalidDataResponse["data"];
-	readonly data?: InvalidDataResponse["data"];
+	readonly data: InvalidDataResponse["data"] | undefined;
 
 	static fromZodError(
 		error: z.ZodError,
@@ -125,7 +125,7 @@ export class InvalidData extends BaseSerializableError<InvalidDataResponse> {
 		return new InvalidData(grouped, {
 			data: item as JSONable,
 			status,
-			message,
+			...(message !== undefined && { message }),
 		});
 	}
 
@@ -155,11 +155,11 @@ export class InvalidData extends BaseSerializableError<InvalidDataResponse> {
 
 	protected override _toJsonExtra(): {
 		errors: InvalidDataResponse["errors"];
-		data?: InvalidDataResponse["data"];
+		data?: Exclude<InvalidDataResponse["data"], undefined>;
 	} {
 		return {
 			errors: this.errors,
-			data: this.data,
+			...(this.data !== undefined && { data: this.data }),
 		};
 	}
 
@@ -271,7 +271,7 @@ export class NotFound extends BaseSerializableError<NotFoundResponse> {
 	override readonly code = "not-found";
 	override readonly status: 404 = 404;
 	readonly id: string | number;
-	readonly context?: JSONValue;
+	readonly context: JSONValue | undefined;
 	// TODO: define ResourceType enum
 	readonly resource: string;
 
@@ -311,7 +311,7 @@ export class NotFound extends BaseSerializableError<NotFoundResponse> {
 		return {
 			id: this.id,
 			resource: this.resource,
-			context: this.context,
+			...(this.context !== undefined && { context: this.context }),
 		};
 	}
 }
@@ -323,7 +323,7 @@ export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
 	override readonly code = "not-allowed";
 	override readonly status: 403 | 401 | 409;
 	readonly action: NotAllowedAction;
-	readonly target?: JSONValue;
+	readonly target: JSONValue | undefined;
 	readonly actor?: string;
 
 	constructor(
@@ -365,7 +365,7 @@ export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
 	} {
 		return {
 			action: this.action,
-			target: this.target,
+			...(this.target !== undefined && { target: this.target }),
 		};
 	}
 }
@@ -376,9 +376,9 @@ export class NotAllowed extends BaseSerializableError<NotAllowedResponse> {
 export class RuleViolation extends BaseSerializableError<RuleViolationResponse> {
 	override readonly code = "rule-violation";
 	override readonly status: 500 = 500;
-	readonly actor?: string;
-	readonly target?: JSONValue;
-	readonly info?: JSONValue;
+	readonly actor: string | undefined;
+	readonly target: JSONValue | undefined;
+	readonly info: JSONValue | undefined;
 
 	constructor(args: {
 		message?: string;
@@ -399,9 +399,9 @@ export class RuleViolation extends BaseSerializableError<RuleViolationResponse> 
 		info?: JSONValue;
 	} {
 		return {
-			actor: this.actor,
-			target: this.target,
-			info: this.info,
+			...(this.actor !== undefined && { actor: this.actor }),
+			...(this.target !== undefined && { target: this.target }),
+			...(this.info !== undefined && { info: this.info }),
 		};
 	}
 }

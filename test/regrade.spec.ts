@@ -80,6 +80,14 @@ function outcome(overrides: Partial<QuestionOutcome> = {}): QuestionOutcome {
 	};
 }
 
+/// `outcome` without a counting submission.
+function withoutSubmission({
+	submission: _submission,
+	...rest
+}: QuestionOutcome): QuestionOutcome {
+	return rest;
+}
+
 /// The schedule of `base`, `exceptions` held by classmates and `own` by the author.
 function scheduleOf(
 	base: ExamTiming,
@@ -216,11 +224,7 @@ test("regradeBlocker: a pending counting answer is not-gradable", () => {
 
 test("regradeBlocker: an unanswered question has no counting submission to contest", () => {
 	const ctx = context({
-		outcome: outcome({
-			submission: undefined,
-			status: "unanswered",
-			score: 0,
-		}),
+		outcome: withoutSubmission(outcome({ status: "unanswered", score: 0 })),
 	});
 	expect(regradeBlocker(ctx, NOW)).toBe("not-counting");
 });

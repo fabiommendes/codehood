@@ -11,7 +11,7 @@ export const checkInstructorEnrollmentsCommand = new Command(
 	.option("--fix", "delete the ones without attempts")
 	.action(async (options: { fix?: boolean }) => {
 		const found = await db.enrollment.instructorEnrollments(
-			{ fix: options.fix },
+			{ ...(options.fix !== undefined && { fix: options.fix }) },
 			FULL_ACCESS,
 		);
 		for (const e of found) {

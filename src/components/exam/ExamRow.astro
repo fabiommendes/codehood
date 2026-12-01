@@ -24,15 +24,15 @@ interface Props {
 	/** The URLs of the exam's course; the row links to the exam's page. */
 	course: CourseUrls;
 	/** The student's total as a percentage, when their grades are released and complete. */
-	score?: string;
+	score?: string | undefined;
 	/** The viewer's own attempt state, which replaces the phase badge once they have submitted. */
-	state?: AttemptState;
+	state?: AttemptState | undefined;
 	/** Answers still waiting for a grade, shown to whoever teaches the course. */
-	pending?: number;
+	pending?: number | undefined;
 	/** Whether the badge may repeat the exam's phase, false under a heading that already says it. */
-	phaseBadge?: boolean;
+	phaseBadge?: boolean | undefined;
 	/** The viewer's own exception on this exam, which moves the date and the phase shown. */
-	exception?: ExceptionTiming | null;
+	exception?: ExceptionTiming | null | undefined;
 }
 
 const {

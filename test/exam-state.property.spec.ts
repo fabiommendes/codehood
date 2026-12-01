@@ -447,7 +447,7 @@ test("attemptState: each kind appears only in the phase the docs give it (proper
 			(exam, attempt, now, releasedFlag) => {
 				const phase = examPhase(exam, now);
 				const state = attemptState(exam, attempt, now, {
-					released: releasedFlag,
+					...(releasedFlag !== undefined && { released: releasedFlag }),
 				});
 				switch (state.kind) {
 					case "not-open":

@@ -55,9 +55,10 @@ export function parseEdition(edition: string): string | null {
  * local configuration as "no such course" sends them hunting for the wrong
  * problem.
  */
-export function parseCourseParams(
-	params: Record<string, string>,
-): CourseNaturalKey {
+export function parseCourseParams(params: {
+	readonly discipline?: string | undefined;
+	readonly course?: string | undefined;
+}): CourseNaturalKey {
 	const segment = parseCourseSegment(params.course ?? "");
 
 	if (!segment) {

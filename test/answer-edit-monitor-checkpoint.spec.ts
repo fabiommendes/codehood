@@ -8,9 +8,17 @@ import { decodeEdits, replayEdits } from "@/services/answer-edits/codec";
 import {
 	AnswerEditMonitor,
 	type BatchReceipt,
+	type InputToken,
 	type MonitorCheckpoint,
 	type PendingEditBatch,
 } from "@/services/answer-edits/monitor";
+
+/// The token `observeInput` gave the target at `index`.
+function tokenAt(tokens: readonly InputToken[], index: number): InputToken {
+	const token = tokens[index];
+	if (token === undefined) throw new Error(`No input token at ${index}`);
+	return token;
+}
 
 function monitor() {
 	return new AnswerEditMonitor({
@@ -197,7 +205,7 @@ test.describe("answer edit monitor checkpoints: export", () => {
 		for (const [index, target] of [actual, control].entries()) {
 			target.recordChange({
 				atMs: 10_080,
-				input: tokens[index],
+				input: tokenAt(tokens, index),
 				kind: "typing",
 				replacements: [{ position: 5, deleteCount: 0, insertedText: "b" }],
 			});

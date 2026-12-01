@@ -19,7 +19,7 @@ export interface QuestionFrameProps {
 	/// The question's position in the exam, from 1.
 	number: number;
 	/// The question's own title; the frame falls back to "Question N".
-	title?: string;
+	title?: string | undefined;
 	/// Text color class of the question number.
 	tone: string;
 	/// The question's share of the exam as points out of 100 (`formatPoints`).

@@ -219,7 +219,7 @@ for (const { label, exam: overrides, open } of clockCases) {
 		await prisma.exam.update({
 			where: { id: exam.id },
 			data: {
-				status: overrides.status,
+				...(overrides.status !== undefined && { status: overrides.status }),
 				scheduledAt: overrides.scheduledAt ?? null,
 				durationMs: overrides.duration
 					? (overrides.duration.hours ?? 0) * 60 * MINUTE +

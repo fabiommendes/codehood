@@ -246,7 +246,7 @@ test("measuredAttempts: keeps everything of a class with nothing the instructor 
 test("answerDistribution: an answer the instructor created is not counted, not even as empty", () => {
 	const distribution = answerDistribution(capitalChoice, [
 		{ payload: "brasilia" },
-		{ payload: "rio", createdBy: undefined },
+		{ payload: "rio" },
 		{ payload: null, createdBy: TEACHER },
 	]);
 

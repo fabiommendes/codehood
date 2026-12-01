@@ -805,13 +805,14 @@ test("closing picks the autosave newest by createdAt, not by id, to send as FINA
 	await ctx.save("x");
 	await ctx.save("x", "SUBMIT");
 	const [autosave, send] = await submissionsOf(ctx);
+	if (!autosave || !send) throw new Error("Expected an autosave and a send");
 	// As a reused row looks: an id below the send's, a time above it.
 	await prisma.submission.update({
-		where: { id: autosave?.id },
+		where: { id: autosave.id },
 		data: { payload: "y", createdAt: new Date(Date.now() + 60_000) },
 	});
 	await prisma.submission.update({
-		where: { id: send?.id },
+		where: { id: send.id },
 		data: { createdAt: new Date(Date.now() - 60_000) },
 	});
 

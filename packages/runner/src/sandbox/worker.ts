@@ -96,7 +96,7 @@ export function startWorker(): void {
 				runtimeUrl: (path) => new URL(path, message.runtimeBase).href,
 				progress: (done, total) =>
 					post({ type: "progress", loaded: done, total }),
-				program: message.program,
+				...(message.program !== undefined && { program: message.program }),
 			});
 			driver = loaded;
 			post({ type: "loaded" });

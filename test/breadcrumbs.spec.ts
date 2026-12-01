@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { breadcrumbs, type CrumbLabels } from "@/utils/breadcrumbs";
 
 /// Labels every course page carries.
-const course: CrumbLabels["course"] = {
+const course: NonNullable<CrumbLabels["course"]> = {
 	discipline: { slug: "cs201" },
 	edition: { slug: "2026-1" },
 };

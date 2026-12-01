@@ -457,7 +457,7 @@ async function writableColumn(
 	filter: GradeColumnPK,
 	actor: ServiceOptsWithoutTx["actor"],
 	action: "grade-column.update" | "grade-column.delete",
-	opts: { expectedUpdatedAt?: Date | null },
+	opts: { expectedUpdatedAt?: Date | null | undefined },
 ) {
 	const found = await tx.gradeColumn.findFirst({
 		where: columnWhere(filter),

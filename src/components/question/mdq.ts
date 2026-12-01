@@ -9,6 +9,7 @@ import {
 import type { JSX } from "solid-js";
 import { locale, m } from "@/i18n";
 import type { BlankScore, PublicQuestion, QuestionScore } from "@/mdq";
+import type { ZodSpelling } from "@/utils/types";
 
 /// The strings of the `mdq/solid` components in the locale of this installation.
 export const mdqMessages: Messages = {
@@ -23,22 +24,24 @@ type CorrectResponses =
 
 /** The props of {@link AnyQuestionView}. */
 export interface AnyQuestionViewProps {
-	question: PublicQuestion;
+	/// A parsed public form, as zod spells it; the cast below hands it to mdq.
+	question: ZodSpelling<PublicQuestion>;
 	/// A response to `question`, as mdq `docs/responses.md` defines it.
 	value?: unknown;
 	onChange?: (response: never) => void;
 	mode?: QuestionMode;
-	hideScore?: boolean;
+	hideScore?: boolean | undefined;
 	/// Rendered right after the stem.
 	afterStem?: JSX.Element;
 	/// `correct` is a list of correct responses, or the correct responses per blank of a fill-in question.
 	result?:
-		| (QuestionScore & { correct?: CorrectResponses })
+		| (QuestionScore & { correct?: CorrectResponses | undefined })
 		| {
 				pending: true;
-				blanks?: Record<string, BlankScore | null>;
-				correct?: CorrectResponses;
-		  };
+				blanks?: Record<string, BlankScore | null> | undefined;
+				correct?: CorrectResponses | undefined;
+		  }
+		| undefined;
 	messages?: Partial<Messages>;
 	/// The callbacks of an `upload` question, as `Upload` of `mdq/solid` takes them.
 	upload?: UploadProps["upload"];
@@ -46,7 +49,7 @@ export interface AnyQuestionViewProps {
 	fileUrl?: UploadProps["fileUrl"];
 	normalizeName?: UploadProps["normalizeName"];
 	/// The answer key of an `upload` question, for a page that may show it.
-	answerKey?: string | null;
+	answerKey?: string | null | undefined;
 }
 
 /**

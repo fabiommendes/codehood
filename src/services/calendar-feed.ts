@@ -84,10 +84,9 @@ export function renderCalendar(
 		// DTSTART no duration, which is what an untimed exam is.
 		const base = {
 			start: entry.startAt,
-			end:
-				entry.endAt.getTime() === entry.startAt.getTime()
-					? undefined
-					: entry.endAt,
+			...(entry.endAt.getTime() !== entry.startAt.getTime() && {
+				end: entry.endAt,
+			}),
 		};
 		if (entry.kind === "event") {
 			const { event } = entry;
@@ -100,7 +99,7 @@ export function renderCalendar(
 					? `${event.description}\n\n${courseUrl}`
 					: courseUrl,
 				url: opts.origin + withAnchor(links.schedule(), `event-${event.id}`),
-				status: event.kind === "CANCELLED" ? "CANCELLED" : undefined,
+				...(event.kind === "CANCELLED" && { status: "CANCELLED" as const }),
 			});
 		} else {
 			const { exam } = entry;

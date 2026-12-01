@@ -62,7 +62,9 @@ export default function AdjustmentActions(
 
 	/// Runs `call`, reloading the page on success and showing the refusal otherwise.
 	async function run(
-		call: () => Promise<{ error?: Parameters<typeof errorMessage>[0] }>,
+		call: () => Promise<{
+			error?: Parameters<typeof errorMessage>[0] | undefined;
+		}>,
 	): Promise<void> {
 		setBusy(true);
 		setError(undefined);

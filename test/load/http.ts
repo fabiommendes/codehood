@@ -30,7 +30,8 @@ export class Recorder {
 }
 
 export interface ActionOutcome<T = unknown> {
-	data?: T;
+	/// `undefined` for a 204, as Astro answers an action that returns nothing.
+	data?: T | undefined;
 	error?: { code?: string; message?: string };
 }
 
@@ -89,7 +90,13 @@ export class StudentHttp {
 				}
 			}
 			this.recorder.record(
-				{ name, status: response.status, ms, error, who: this.who },
+				{
+					name,
+					status: response.status,
+					ms,
+					...(error !== undefined && { error }),
+					...(this.who !== undefined && { who: this.who }),
+				},
 				started,
 			);
 			return { status: response.status, text };
@@ -100,7 +107,13 @@ export class StudentHttp {
 					? "timeout"
 					: "network";
 			this.recorder.record(
-				{ name, status: 0, ms, error: failure, who: this.who },
+				{
+					name,
+					status: 0,
+					ms,
+					error: failure,
+					...(this.who !== undefined && { who: this.who }),
+				},
 				started,
 			);
 			return { failure };

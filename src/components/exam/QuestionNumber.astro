@@ -8,7 +8,7 @@ interface Props {
 	/// The question's position in the exam, from 1.
 	number: number;
 	/// The question's points out of 100 (`pointsByPosition`).
-	points?: string;
+	points?: string | undefined;
 }
 
 const { number, points } = Astro.props;

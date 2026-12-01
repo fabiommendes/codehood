@@ -140,8 +140,10 @@ export const makeCalendarEventService = defineService<CalendarEventT>()(() => {
 					week: input.week,
 					kind: input.kind ?? "REGULAR",
 					title: input.title,
-					description: input.description,
-					rev: input.rev,
+					...(input.description !== undefined && {
+						description: input.description,
+					}),
+					...(input.rev !== undefined && { rev: input.rev }),
 				},
 				include: EVENT_INCLUDE,
 			});
@@ -271,10 +273,12 @@ export const makeCalendarEventService = defineService<CalendarEventT>()(() => {
 				"calendarEvent",
 				{ id: current.id },
 				{
-					title: fields.title,
-					description: fields.description,
-					kind: fields.kind,
-					rev: fields.rev,
+					...(fields.title !== undefined && { title: fields.title }),
+					...(fields.description !== undefined && {
+						description: fields.description,
+					}),
+					...(fields.kind !== undefined && { kind: fields.kind }),
+					...(fields.rev !== undefined && { rev: fields.rev }),
 				},
 				opts,
 				{ include: EVENT_INCLUDE },

@@ -38,21 +38,21 @@ export interface EditorWindowProps {
 	/// Language label in the title bar.
 	language: string;
 	/// Tooltip of the language label (e.g. the note on how a run restarts).
-	languageTitle?: string;
+	languageTitle?: string | undefined;
 	/// Controls at the right of the title bar.
-	actions?: JSX.Element;
+	actions?: JSX.Element | undefined;
 	/// Renders the question stem; shown in a side panel while maximized, with a toggle in the title bar.
-	stem?: () => JSX.Element;
+	stem?: (() => JSX.Element) | undefined;
 	/// What goes under the editor (output, status, footer). Hidden while collapsed, unless `peek`.
-	below?: JSX.Element;
+	below?: JSX.Element | undefined;
 	/// Shows `below` while the window is collapsed (a run produced output).
-	peek?: boolean;
+	peek?: boolean | undefined;
 	/// The state the window starts in. Maximized is not allowed: it pins the shell bars, so it is reached by a click.
-	initialState?: Exclude<WindowState, "maximized">;
+	initialState?: Exclude<WindowState, "maximized"> | undefined;
 	/// Called once the window is maximized, to move the focus into the host's editor.
-	onFocusEditor?: () => void;
+	onFocusEditor?: (() => void) | undefined;
 	/// Called after every change of state.
-	onStateChange?: (state: WindowState) => void;
+	onStateChange?: ((state: WindowState) => void) | undefined;
 	/// The editor. The element that holds it carries `data-editor`: Esc inside it is the editor's, not the window's.
 	children: JSX.Element;
 }

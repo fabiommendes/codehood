@@ -31,7 +31,7 @@ interface Props {
 	/// One row per exam question, in exam order.
 	rows: Row[];
 	/// The statistics of each question, by slug; absent while no attempt is closed.
-	stats?: ReadonlyMap<string, QuestionStats>;
+	stats?: ReadonlyMap<string, QuestionStats> | undefined;
 }
 
 const { course, rows, stats } = Astro.props;

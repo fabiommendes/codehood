@@ -195,7 +195,7 @@ export async function gradeExpiredObjectives(
 		expired.push(response.id);
 	}
 	const graded = await gradeAttempts(tx, exam.id, expired, {
-		dryRun: options.dryRun,
+		...(options.dryRun !== undefined && { dryRun: options.dryRun }),
 	});
 	return { attempts: expired.length, graded };
 }
