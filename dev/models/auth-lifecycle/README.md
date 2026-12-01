@@ -21,7 +21,7 @@ do modelo diz qual código ela repete.
 
 | Regra                           | Em português                                                              | Vale? |
 | :------------------------------ | :------------------------------------------------------------------------ | :---- |
-| `PasswordChangeEndsOldSessions` | Senha nova encerra toda sessão aberta com a senha anterior.               | Não   |
+| `PasswordChangeEndsOldSessions` | Senha nova encerra toda sessão aberta com a senha anterior.               | Sim   |
 | `PasswordChangeEndsOldKeys`     | Senha nova encerra toda chave de API emitida com a senha anterior.        | Não   |
 | `OnlyTheOwnerIssuesKeys`        | Só o dono emite uma chave que age como a conta.                           | Não   |
 | `LogoutEndsTheLoginKey`         | Quando o navegador que fez o login pela API sai, a chave desse login vai junto. | Não |
@@ -53,11 +53,10 @@ por um teste e2e de uma vez só.
    (`auth.createApiKey` não pede a senha) e a troca de senha do dono não o
    tira de lá. É decisão documentada em `user.service.ts:391`, mas o mesmo
    comentário chama a troca de senha de resposta a incidente.
-2. **`PasswordChangeEndsOldSessions`.** `WebLogin` → `ManageResetPassword`:
-   `pnpm run manage reset-password` chama `user.updatePassword`
-   (`src/commands/reset-password.ts:32`), que grava a senha e não revoga
-   nada. `changePassword` e `resetPassword` revogam
-   (`user.service.ts:418` e `:444`).
+2. **`PasswordChangeEndsOldSessions`** (corrigida). `WebLogin` →
+   `ManageResetPassword`: `pnpm run manage reset-password` chamava
+   `user.updatePassword`, que grava a senha e não revoga nada. Hoje chama
+   `user.resetPassword`, como o reset do admin, e a regra vale.
 3. **`OnlyTheOwnerIssuesKeys`.** `AdminCreatesApiKey`: `api-key.manage` tem
    `admin: true` (`src/auth/permissions/index.ts:570`) e `apiKey.create` usa
    essa permissão sobre o `createdBy` que vem no corpo
@@ -86,7 +85,7 @@ por um teste e2e de uma vez só.
 | `profile.changePassword`                   | todas, e abre uma nova para o navegador | nenhuma |
 | `POST /api/user/me/change-password`        | todas                | nenhuma             |
 | `admin.resetPassword`                      | todas                | nenhuma             |
-| `manage reset-password`                    | nenhuma              | nenhuma             |
+| `manage reset-password`                    | todas                | nenhuma             |
 | apagar a conta (`user.delete`, só SYSTEM)  | todas                | todas               |
 
 ## Regras de `InviteLifecycle`

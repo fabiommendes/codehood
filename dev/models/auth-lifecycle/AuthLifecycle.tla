@@ -90,9 +90,9 @@ ChangePasswordWithWrongPassword == FALSE /\ UNCHANGED vars
 \* admin.resetPassword: user.resetPassword() sweeps the sessions too.
 ResetPassword == user = "active" /\ sess' = NoSessions /\ old' = NoneOld
                  /\ keyOld' = (key # "none") /\ UNCHANGED <<user, key, issuer>>
-\* manage reset-password: user.updatePassword(), which sweeps nothing.
-ManageResetPassword == user = "active" /\ old' = [s \in Sessions |-> sess[s] # "none"]
-                       /\ keyOld' = (key # "none") /\ UNCHANGED <<user, sess, key, issuer>>
+\* manage reset-password: user.resetPassword(), the same sweep as the admin's.
+ManageResetPassword == user = "active" /\ sess' = NoSessions /\ old' = NoneOld
+                       /\ keyOld' = (key # "none") /\ UNCHANGED <<user, key, issuer>>
 \* user.delete(), SYSTEM only: Session and ApiKey rows go with the user (onDelete: Cascade).
 DeleteUser == user = "active" /\ user' = "deleted" /\ sess' = NoSessions /\ old' = NoneOld
               /\ key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE

@@ -392,7 +392,10 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 					const user = await db.user.findOne({ email }, FULL_ACCESS);
 					if (!user) return null;
 					const next = newPassword();
-					await db.user.updatePassword(user, next, FULL_ACCESS);
+					await db.user.resetPassword(
+						{ username: user.username, newPassword: next },
+						FULL_ACCESS,
+					);
 					await rotate(next);
 					return user;
 				}),

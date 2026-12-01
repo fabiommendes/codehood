@@ -29,6 +29,10 @@ export const resetPasswordCommand = new Command("reset-password")
 			return;
 		}
 
-		await db.user.updatePassword(user, password, FULL_ACCESS);
-		console.log(`Password updated for ${user.email}.`);
+		// resetPassword, not updatePassword: the old password's sessions end too.
+		await db.user.resetPassword(
+			{ username: user.username, newPassword: password },
+			FULL_ACCESS,
+		);
+		console.log(`Password updated for ${user.email}; sessions ended.`);
 	});

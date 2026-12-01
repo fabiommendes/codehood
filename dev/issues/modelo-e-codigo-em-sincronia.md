@@ -153,8 +153,8 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
    logout forçado. Quem segura uma sessão por um instante cria uma chave
    (`auth.createApiKey` não pede a senha) e continua dentro depois que o dono
    troca a senha.
-2. `pnpm run manage reset-password` troca a senha e não revoga sessão
-   nenhuma, porque chama `updatePassword` e não `resetPassword`.
+2. (Corrigida.) `pnpm run manage reset-password` trocava a senha e não revogava sessão
+   nenhuma, porque chamava `updatePassword` e não `resetPassword`.
 3. Um admin emite, por `POST /api/api-key` com `createdBy`, uma chave que
    autentica como qualquer usuário, inclusive outro admin. Nada registra quem
    emitiu.
@@ -237,7 +237,7 @@ O que ela precisa fazer para o teste de caminhos virar rede de verdade:
    "revogar todas")? O logout REST encerra todas as sessões ou só a do
    pedido? O login REST continua emitindo chave e cookie? O admin pode criar
    chave em nome de outro?
-4. A lacuna 2 (`manage reset-password`) é uma linha e não depende das outras.
+4. A lacuna 2 (`manage reset-password`) está corrigida: o comando chama `user.resetPassword`.
 
 ### 6. Teste de caminhos para o `exam-lifecycle`
 
