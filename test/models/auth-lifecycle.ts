@@ -235,7 +235,7 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 			},
 			whenDisabled: () => "skip",
 		},
-		// `auth.logout`: no actor, the token is the proof.
+		// `auth.logout`, and the REST logout with the cookie: no actor, the token is the proof.
 		Logout: {
 			run: (slot) =>
 				attempt(async () => {
@@ -244,32 +244,51 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 				}),
 			whenDisabled: () => "noop",
 		},
-		// `profile.logoutEverywhere`, and the REST logout with the cookie.
+		// The REST logout with a Bearer key.
+		LogoutByKey: {
+			run: () =>
+				attempt(async () => {
+					const bearer = await actorOfKey(key?.token);
+					if (!bearer) return null;
+					return db.auth.logoutByKey(
+						{ id: bearer.id },
+						{ actor: bearer.actor },
+					);
+				}),
+		},
+		// `profile.logoutEverywhere`, and `POST /api/auth/revoke-sessions`.
 		LogoutEverywhere: {
 			run: (slot) =>
 				attempt(async () => {
 					const actor = await actorOfSession(cookies[slot as Slot]);
 					if (!actor) return null;
-					return slot === "web"
-						? db.auth.logoutEverywhere({ actor })
-						: db.auth.apiLogout({}, { actor });
+					return db.auth.revokeSessions({ username }, { actor });
 				}),
 			whenDisabled: unlessExpired,
-		},
-		// The REST logout with a Bearer key.
-		ApiLogoutByKey: {
-			run: () =>
-				attempt(async () => {
-					const bearer = await actorOfKey(key?.token);
-					if (!bearer) return null;
-					const { actor, id } = bearer;
-					return db.auth.apiLogout({ apiKey: { id } }, { actor });
-				}),
 		},
 		// `admin.forceLogout`.
 		ForceLogout: {
 			run: () =>
-				attempt(() => db.auth.forceLogout({ username }, { actor: adminActor })),
+				attempt(() =>
+					db.auth.revokeSessions({ username }, { actor: adminActor }),
+				),
+		},
+		// `auth.revokeApiKeys`, and `POST /api/auth/revoke-api-keys`.
+		RevokeAllApiKeys: {
+			run: (slot) =>
+				attempt(async () => {
+					const actor = await actorOfSession(cookies[slot as Slot]);
+					if (!actor) return null;
+					return db.auth.revokeApiKeys({ username }, { actor });
+				}),
+			whenDisabled: unlessExpired,
+		},
+		// `POST /api/auth/revoke-api-keys` by an admin, with the account's username.
+		ForceRevokeApiKeys: {
+			run: () =>
+				attempt(() =>
+					db.auth.revokeApiKeys({ username }, { actor: adminActor }),
+				),
 		},
 		// `auth.createApiKey`.
 		CreateApiKey: {

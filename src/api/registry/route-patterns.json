@@ -26,6 +26,18 @@
 		]
 	},
 	{
+		"pattern": "/api/auth/revoke-api-keys",
+		"methods": [
+			"post"
+		]
+	},
+	{
+		"pattern": "/api/auth/revoke-sessions",
+		"methods": [
+			"post"
+		]
+	},
+	{
 		"pattern": "/api/blob/missing",
 		"methods": [
 			"post"

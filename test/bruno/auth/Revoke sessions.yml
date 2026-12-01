@@ -1,0 +1,20 @@
+info:
+  name: Revoke sessions
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:4321/api/auth/revoke-sessions
+  body:
+    type: json
+    data: |-
+      {}
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

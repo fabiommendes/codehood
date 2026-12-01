@@ -146,7 +146,7 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
 | 3  | Média     | `OnlyTheOwnerIssuesKeys` (corrigida) | `AdminCreatesApiKey`                       | `src/auth/permissions/index.ts` (`api-key.create`), `src/db/services/api-key.service.ts` |
 | 4  | Média     | `LogoutEndsTheLoginKey`         | `ApiLogin` → `Logout(api)`                      | `src/api/auth.ts:90`, `:99`, `:38` |
 | 5  | Média     | `PersonalInviteOnlyForInvitee`  | `CreateInvite(ADMIN, PERSONAL, INSTRUCTOR, one)` → `AcceptInvite(stranger, E)` | `src/actions/auth.ts:85`, `src/db/services/invite.service.ts:354` |
-| 6  | Baixa     | `LogoutIsLocal`                 | `WebLogin` → `ApiLogin` → `ApiLogoutByKey`      | `src/api/auth.ts:37`, contra `src/actions/auth.ts:58` |
+| 6  | Baixa     | `LogoutIsLocal` (corrigida)     | `WebLogin` → `ApiLogin` → `ApiLogoutByKey`      | `src/api/auth.ts` (`logout`), `db.auth.logout` e `db.auth.logoutByKey` |
 | 7  | Baixa     | `PersonalInviteIsSingleUse`     | `CreateInvite(.., PERSONAL, ..)` → `SetMaxUses(many)` | `src/core/schemas/invite.ts:79`, `src/db/services/invite.service.ts:260` |
 
 1. Nenhuma operação revoga as chaves de API de uma conta: nem trocar a
@@ -163,10 +163,12 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
    (Swagger) deixa a chave viva e sem prazo, e cada login deixa mais uma.
 5. O email do convite pessoal é comparado com o que a pessoa digita. Quem tem
    o link vira professor, e o convidado perde o convite.
-6. Resposta à pergunta da issue: `auth.logout` (web) encerra só a sessão
-   atual; `POST /api/auth/logout` encerra todas, e a chave do pedido se veio
-   uma. Sair do CLI desloga o navegador. A tabela completa está no README do
-   modelo.
+6. (Corrigida.) Resposta à pergunta da issue: `auth.logout` (web) encerrava
+   só a sessão atual e `POST /api/auth/logout` encerrava todas, mais a chave
+   do pedido: sair do CLI deslogava o navegador. Hoje o logout encerra só a
+   credencial do pedido, na web e na API. "Encerrar as sessões"
+   (`db.auth.revokeSessions`) e "revogar as chaves" (`db.auth.revokeApiKeys`,
+   nova) são pedidos separados. A tabela completa está no README do modelo.
 7. `invite.update` aceita `maxUses` maior que 1 num convite pessoal.
 
 Regras que valem: conta apagada não tem credencial; nenhum uso de convite

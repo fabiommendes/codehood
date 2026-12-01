@@ -30,7 +30,7 @@ uma operação e gravam ou apagam o cookie.
 | `PasswordChangeEndsOldKeys`     | Senha nova encerra toda chave de API emitida com a senha anterior.        | Não   |
 | `OnlyTheOwnerIssuesKeys`        | Só o dono emite uma chave que age como a conta.                           | Sim   |
 | `LogoutEndsTheLoginKey`         | Quando o navegador que fez o login pela API sai, a chave desse login vai junto. | Não |
-| `LogoutIsLocal`                 | Sair pelo CLI não derruba a sessão do navegador.                          | Não   |
+| `LogoutIsLocal`                 | Sair encerra só a credencial que fez o pedido: a chave do CLI ou a sessão do navegador. | Sim |
 | `DeletedUserHasNoCredentials`   | Conta apagada não tem sessão nem chave.                                   | Sim   |
 
 Três regras são guardas das ações, não invariantes. Quem as confere contra o
@@ -52,8 +52,9 @@ por um teste e2e de uma vez só.
 
 1. **`PasswordChangeEndsOldKeys`.** `ApiLogin` → `ChangePassword`: a chave do
    login continua valendo depois da troca. O mesmo vale para `ResetPassword`,
-   `ApiChangePassword`, `LogoutEverywhere` e `ForceLogout`: nenhuma operação
-   revoga as chaves de uma conta. O caminho de ataque tem um passo a mais:
+   `ApiChangePassword`, `LogoutEverywhere` e `ForceLogout`: só o pedido
+   explícito (`RevokeApiKey`, `RevokeAllApiKeys`, `ForceRevokeApiKeys`) revoga
+   as chaves de uma conta. O caminho de ataque tem um passo a mais:
    quem segura uma sessão por um instante cria uma chave
    (`auth.createApiKey` não pede a senha) e a troca de senha do dono não o
    tira de lá. É decisão documentada em `user.service.ts:391`, mas o mesmo
@@ -61,7 +62,7 @@ por um teste e2e de uma vez só.
 2. **`PasswordChangeEndsOldSessions`** (corrigida). `WebLogin` →
    `ManageResetPassword`: `pnpm run manage reset-password` chamava
    `user.updatePassword`, que grava a senha e não revoga nada. Hoje chama
-   `user.resetPassword`, como o reset do admin, e a regra vale.
+   `db.auth.resetPassword`, como o reset do admin, e a regra vale.
 3. **`OnlyTheOwnerIssuesKeys`** (corrigida). Um admin fazia
    `POST /api/api-key` com o `createdBy` de outra pessoa, inclusive de outro
    admin, e recebia um token que autentica como ela: `apiKey.create` usava
@@ -73,21 +74,28 @@ por um teste e2e de uma vez só.
    emite uma chave e um cookie de sessão (`src/api/auth.ts:90` e `:99`). Quem
    entrou pelo navegador (Swagger) e sai pelo cookie deixa a chave "Login
    token" viva, sem prazo; o logout só revoga a chave que veio no próprio
-   pedido (`src/api/auth.ts:38`). Cada login deixa mais uma.
-5. **`LogoutIsLocal`.** `WebLogin` → `ApiLogin` → `ApiLogoutByKey`:
-   `POST /api/auth/logout` apaga todas as sessões do usuário
-   (`src/api/auth.ts:37`), então sair do CLI desloga o navegador. O logout da
-   web (`src/actions/auth.ts:58`) apaga só a sessão do cookie.
+   pedido. Cada login deixa mais uma.
+5. **`LogoutIsLocal`** (corrigida). `WebLogin` → `ApiLogin` →
+   `ApiLogoutByKey`: `POST /api/auth/logout` apagava todas as sessões do
+   usuário, então sair do CLI deslogava o navegador, e com cookie o mesmo
+   endpoint saía de todos os navegadores. Hoje o logout encerra só a
+   credencial do pedido, na web e na API: com Bearer revoga a chave e não toca
+   em sessão (`db.auth.logoutByKey`, ação `LogoutByKey`); com cookie encerra
+   aquela sessão (`db.auth.logout`, ação `Logout`). Encerrar o resto é pedido
+   à parte: `db.auth.revokeSessions` para todas as sessões e
+   `db.auth.revokeApiKeys` para todas as chaves, nunca uma dentro da outra.
 
 ### Quem encerra o quê
 
 | Operação                                   | Sessões              | Chaves de API       |
 | :----------------------------------------- | :------------------- | :------------------ |
 | `auth.logout` (web)                        | a do cookie          | nenhuma             |
-| `profile.logoutEverywhere`                 | todas                | nenhuma             |
-| `POST /api/auth/logout` com cookie         | todas                | nenhuma             |
-| `POST /api/auth/logout` com Bearer         | todas                | a do pedido         |
-| `admin.forceLogout`                        | todas                | nenhuma             |
+| `POST /api/auth/logout` com cookie         | a do cookie          | nenhuma             |
+| `POST /api/auth/logout` com Bearer         | nenhuma              | a do pedido         |
+| `profile.logoutEverywhere`, `POST /api/auth/revoke-sessions` | todas | nenhuma          |
+| `admin.forceLogout`, `POST /api/auth/revoke-sessions` com `username` | todas | nenhuma  |
+| `auth.revokeApiKey`, `DELETE /api/api-key/{publicId}` | nenhuma   | a indicada          |
+| `auth.revokeApiKeys`, `POST /api/auth/revoke-api-keys` (dono, ou admin com `username`) | nenhuma | todas |
 | `profile.changePassword`                   | todas, e abre uma nova para o navegador | nenhuma |
 | `POST /api/user/me/change-password`        | todas                | nenhuma             |
 | `admin.resetPassword`                      | todas                | nenhuma             |
@@ -272,11 +280,9 @@ stateDiagram-v2
   state "Legend" as legend {
     lg0: normal
     lg1: apagada
-    lg2: Path to the LogoutIsLocal bug
   }
   class lg0 blue
   class lg1 tan
-  class lg2 bugPath
   s0: Sem sessão
   s1: Uma sessão
   s2: Conta apagada
@@ -284,19 +290,16 @@ stateDiagram-v2
   [*] --> s0
   s0 --> s1: o dono entra pela API or o dono entra pelo formulário
   s0 --> s2: a conta é apagada
-  s1 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   s1 --> s2: a conta é apagada
   s1 --> s3: o dono entra pelo formulário or o dono entra pela API
-  s3 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
+  s1 --> s0: um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   s3 --> s1: o dono sai neste navegador or o dono troca a senha no perfil or passam 16 dias sem uso
   s3 --> s2: a conta é apagada
+  s3 --> s0: um admin encerra as sessões or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   class s0 blue
-  class s0 bugPath
   class s1 blue
-  class s1 bugPath
   class s2 tan
   class s3 blue
-  class s3 bugPath
 ```
 
 O diagrama esconde os passos da chave de API, que não mudam as sessões.
@@ -329,17 +332,17 @@ stateDiagram-v2
   [*] --> s0
   s0 --> s1: o dono entra pela API
   s0 --> s2: a conta é apagada
-  s1 --> s0: o dono sai pelo CLI or a chave é revogada
   s1 --> s2: a conta é apagada
   s1 --> s4: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
   s1 --> s1: o dono sai neste navegador
+  s1 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s0 --> s3: o dono cria uma chave
-  s3 --> s0: o dono sai pelo CLI or a chave é revogada
+  s3 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s3 --> s2: a conta é apagada
   s3 --> s5: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
-  s4 --> s0: o dono sai pelo CLI or a chave é revogada
   s4 --> s2: a conta é apagada
-  s5 --> s0: o dono sai pelo CLI or a chave é revogada
+  s4 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
+  s5 --> s0: um admin revoga todas as chaves or o dono sai pelo CLI or o dono revoga todas as chaves or a chave é revogada
   s5 --> s2: a conta é apagada
   classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
   class s0 blue

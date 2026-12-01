@@ -22,6 +22,7 @@
 	"profile_api_key_created": "Nova chave criada. Copie agora. Ela não será mostrada de novo.",
 	"profile_api_key_dates": "criada em {created} · último uso em {lastUsed}",
 	"profile_api_key_revoke": "Revogar",
+	"profile_api_keys_revoke_all": "Revogar todas as chaves",
 	"profile_api_key_kind": "Tipo",
 	"profile_api_key_kind_bot": "Corretor",
 	"profile_api_key_create": "Criar chave",

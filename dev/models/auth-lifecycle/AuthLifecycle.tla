@@ -55,19 +55,28 @@ Wait == (\E s \in Sessions : Live(s))
                                            [] sess[s] = "aging" -> "expired"
                                            [] OTHER -> sess[s]]
         /\ UNCHANGED <<user, key, old, issuer, keyOld>>
-\* db.auth.logout (the logout button): session.delete({ token }), this browser only. It asks for
-\* no valid session.
+\* db.auth.logout (the logout button, and POST /api/auth/logout with the cookie):
+\* session.delete({ token }), this browser only. It asks for no valid session.
 Logout(s) == sess[s] # "none" /\ sess' = [sess EXCEPT ![s] = "none"] /\ old' = [old EXCEPT ![s] = FALSE]
              /\ UNCHANGED <<user, key, issuer, keyOld>>
-\* db.auth.logoutEverywhere (the profile page), and db.auth.apiLogout (POST /api/auth/logout) with
-\* the cookie: session.delete({ username }).
+\* db.auth.logoutByKey (POST /api/auth/logout with a Bearer key): apiKey.delete() of that key.
+\* No session is touched.
+LogoutByKey == key # "none" /\ key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE
+               /\ UNCHANGED <<user, sess, old>>
+\* db.auth.revokeSessions by the owner (the profile page, POST /api/auth/revoke-sessions):
+\* session.delete({ username }). API keys are left alone.
 LogoutEverywhere(s) == Live(s) /\ sess' = NoSessions /\ old' = NoneOld
                        /\ UNCHANGED <<user, key, issuer, keyOld>>
-\* db.auth.apiLogout with a Bearer key: session.delete({ username }) and apiKey.delete() of that key.
-ApiLogoutByKey == key # "none" /\ sess' = NoSessions /\ old' = NoneOld
-                  /\ key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE /\ UNCHANGED user
-\* db.auth.forceLogout: session.delete({ username }) by an admin. It never refuses.
+\* db.auth.revokeSessions by an admin: the same sweep. It never refuses.
 ForceLogout == sess' = NoSessions /\ old' = NoneOld /\ UNCHANGED <<user, key, issuer, keyOld>>
+\* db.auth.revokeApiKeys by the owner (the profile page, POST /api/auth/revoke-api-keys):
+\* apiKey.deleteMany({ createdBy }). Sessions are left alone; the one the request came with is
+\* renewed, as in CreateApiKey.
+RevokeAllApiKeys(s) == Live(s) /\ key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE
+                       /\ sess' = [sess EXCEPT ![s] = "fresh"] /\ UNCHANGED <<user, old>>
+\* db.auth.revokeApiKeys by an admin: the same sweep. It never refuses.
+ForceRevokeApiKeys == key' = "none" /\ issuer' = "none" /\ keyOld' = FALSE
+                      /\ UNCHANGED <<user, sess, old>>
 \* db.auth.createApiKey: apiKey.create() for the actor. The request renews the session it came
 \* with, as every authenticated request does (sessionMiddleware calls validateSession()). Nobody
 \* issues a key for someone else: api-key.create has no admin branch.
@@ -109,8 +118,10 @@ Next == \/ WebLogin
         \/ Wait
         \/ \E s \in Sessions : Logout(s)
         \/ \E s \in Sessions : LogoutEverywhere(s)
-        \/ ApiLogoutByKey
+        \/ LogoutByKey
         \/ ForceLogout
+        \/ \E s \in Sessions : RevokeAllApiKeys(s)
+        \/ ForceRevokeApiKeys
         \/ \E s \in Sessions : CreateApiKey(s)
         \/ RevokeApiKey
         \/ \E s \in Sessions : ChangePassword(s)
@@ -128,8 +139,12 @@ PasswordChangeEndsOldKeys == ~keyOld
 OnlyTheOwnerIssuesKeys == key # "none" => issuer \in {"owner", "login"}
 \* A deleted account has no credential left.
 DeletedUserHasNoCredentials == user = "deleted" => sess = NoSessions /\ key = "none"
-\* Logging out of the CLI leaves the browser signed in.
-LogoutIsLocal == [][ApiLogoutByKey => sess'["web"] = sess["web"]]_vars
+\* A logout ends only the credential that asked for it: logging out of the CLI leaves every
+\* browser signed in, and logging out of a browser leaves the other browser and the key alone.
+LogoutIsLocal ==
+  [][/\ (LogoutByKey => sess' = sess)
+     /\ \A s \in Sessions :
+          Logout(s) => key' = key /\ \A t \in Sessions \ {s} : sess'[t] = sess[t]]_vars
 \* When the browser that made the API login logs out, the key of that login goes too.
 LogoutEndsTheLoginKey ==
   [][(Logout("api") \/ LogoutEverywhere("api")) /\ issuer = "login" => key' = "none"]_vars

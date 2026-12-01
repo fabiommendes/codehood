@@ -21,7 +21,7 @@ import type { apiKeyForm } from "@/core/schemas/api-key";
 import type { CourseId } from "@/core/schemas/base";
 import type { inviteAccept, inviteJoin } from "@/core/schemas/invite";
 import type { sessionLogin } from "@/core/schemas/session";
-import type { userByUsername } from "@/core/schemas/user";
+import { userByUsername } from "@/core/schemas/user";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
@@ -78,54 +78,69 @@ const defineAuthService = defineService()((client) => {
 		collaborators(client);
 
 	/**
-	 * Revokes every session of the actor, on every browser. API keys are left alone.
+	 * Revokes every session of `target.username`, on every browser. API keys are left alone.
 	 *
-	 * @throws NotAllowed when the actor is not a user.
-	 * @model AuthLifecycle.LogoutEverywhere
-	 */
-	const logoutEverywhere = op({
-		run: async (tx: PrismaTx, opts: ServiceOptsWithoutTx): Promise<void> => {
-			const { username } = userBehind(opts.actor, "session.delete");
-			await sessions.delete({ username }, { ...opts, tx });
-		},
-	});
-
-	/**
-	 * Logs out of the REST API: revokes every session of the actor and, when
-	 * the request came with a Bearer key, that key.
-	 *
-	 * @throws NotAllowed when the actor is not a user.
-	 * @model AuthLifecycle.LogoutEverywhere
-	 * @model AuthLifecycle.ApiLogoutByKey
-	 */
-	const apiLogout = op({
-		run: async (
-			tx: PrismaTx,
-			request: { apiKey?: { id: ApiKeyId } | undefined },
-			opts: ServiceOptsWithoutTx,
-		): Promise<void> => {
-			await logoutEverywhere(tx, opts);
-			if (request.apiKey) {
-				await apiKeys.delete({ id: request.apiKey.id }, { ...opts, tx });
-			}
-		},
-	});
-
-	/**
-	 * Revokes every session of `target.username`, as an admin does to someone else's account.
-	 *
-	 * An account with no session, or no account at all, is not an error.
+	 * The account is the actor's own ("log out everywhere") or, for an admin,
+	 * anyone's. An account with no session, or no account at all, is not an
+	 * error.
 	 *
 	 * @throws NotAllowed when the actor lacks `session.manage` over the account.
+	 * @model AuthLifecycle.LogoutEverywhere
 	 * @model AuthLifecycle.ForceLogout
 	 */
-	const forceLogout = op({
+	const revokeSessions = op({
+		args: [userByUsername],
 		run: async (
 			tx: PrismaTx,
 			target: UserByUsername,
 			opts: ServiceOptsWithoutTx,
 		): Promise<void> => {
 			await sessions.delete({ username: target.username }, { ...opts, tx });
+		},
+	});
+
+	/**
+	 * Revokes every API key of `target.username` and returns how many there were. Sessions are left alone.
+	 *
+	 * The account is the actor's own or, for an admin, anyone's. An account
+	 * with no key, or no account at all, is not an error.
+	 *
+	 * @throws NotAllowed when the actor lacks `api-key.manage` over the account.
+	 * @model AuthLifecycle.RevokeAllApiKeys
+	 * @model AuthLifecycle.ForceRevokeApiKeys
+	 */
+	const revokeApiKeys = op({
+		args: [userByUsername],
+		run: async (
+			tx: PrismaTx,
+			target: UserByUsername,
+			opts: ServiceOptsWithoutTx,
+		): Promise<number> => {
+			return apiKeys.deleteMany(
+				{ createdBy: target.username },
+				{ ...opts, tx },
+			);
+		},
+	});
+
+	/**
+	 * Logs out a client that authenticated with the API key `key`: revokes that key and nothing else.
+	 *
+	 * The sessions of the account stay open, so logging out of the CLI leaves
+	 * the browser signed in. A request that came with a session cookie logs
+	 * out through `logout`.
+	 *
+	 * @throws NotFound when there is no such key.
+	 * @throws NotAllowed when the actor lacks `api-key.manage` over its owner.
+	 * @model AuthLifecycle.LogoutByKey
+	 */
+	const logoutByKey = op({
+		run: async (
+			tx: PrismaTx,
+			key: { id: ApiKeyId },
+			opts: ServiceOptsWithoutTx,
+		): Promise<void> => {
+			await apiKeys.delete({ id: key.id }, { ...opts, tx });
 		},
 	});
 
@@ -277,9 +292,9 @@ const defineAuthService = defineService()((client) => {
 	});
 
 	return {
-		logoutEverywhere,
-		apiLogout,
-		forceLogout,
+		revokeSessions,
+		revokeApiKeys,
+		logoutByKey,
 		createApiKey,
 		revokeApiKey,
 		changePassword,
@@ -360,9 +375,11 @@ function credentialOperations(client: PrismaClient) {
 	}
 
 	/**
-	 * Ends the session `credential.token` names, on this browser only.
+	 * Logs out a browser: ends the session `credential.token` names and nothing else.
 	 *
-	 * Asks for no valid session: an expired or unknown token is not an error.
+	 * The other sessions and the API keys of the account stay. Asks for no
+	 * valid session: an expired or unknown token is not an error. A request
+	 * that came with a Bearer key logs out through `logoutByKey`.
 	 * @model AuthLifecycle.Logout
 	 */
 	async function logout(credential: { token: string }): Promise<void> {

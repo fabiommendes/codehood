@@ -150,7 +150,35 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 		},
 	});
 
-	return { create, findOne, findMany, delete: remove };
+	/**
+	 * Revokes every API key of `filter.createdBy` and returns how many there were.
+	 *
+	 * @throws NotAllowed when the actor lacks `api-key.manage` over the owner.
+	 */
+	const removeMany = op({
+		args: [apiKeyFilter],
+		run: async (
+			tx: PrismaTx,
+			filter: ApiKeyFilter,
+			opts: ServiceOptsWithoutTx,
+		): Promise<number> => {
+			if (!hasPerm(opts.actor, "api-key.manage", filter.createdBy)) {
+				throw new NotAllowed("api-key.delete");
+			}
+			const { count } = await tx.apiKey.deleteMany({
+				where: { createdById: filter.createdBy },
+			});
+			return count;
+		},
+	});
+
+	return {
+		create,
+		findOne,
+		findMany,
+		delete: remove,
+		deleteMany: removeMany,
+	};
 });
 
 /// How far behind the last request `ApiKey.lastUsedAt` may fall.

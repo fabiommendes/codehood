@@ -53,7 +53,7 @@ export const admin = {
 		input: userByUsername,
 		handler: withServiceErrors(async (input, context) => {
 			const actor = requireUser(context);
-			await db.auth.forceLogout(input, { actor });
+			await db.auth.revokeSessions(input, { actor });
 		}),
 	}),
 

@@ -1,5 +1,6 @@
 import { FULL_ACCESS } from "@/auth/actor";
 import { dummyPasswordHash, verifyPassword } from "@/auth/password";
+import { SESSION_COOKIE } from "@/config/instance";
 import { inviteCreate, inviteUpdate } from "@/core/schemas/invite";
 import { db } from "@/db";
 import { persistedCourseFactory } from "@/fixtures/course.factory";
@@ -182,15 +183,142 @@ test("an admin issues no API key for another user, but revokes one", async ({
 	expect(await db.apiKey.validate(own.token as string)).toBe(null);
 });
 
-test("logging out with a Bearer key revokes that key", async ({ request }) => {
-	const token = await adminToken(request);
-	const headers = { Authorization: `Bearer ${token}`, Cookie: "" };
+/// An account with two browser sessions and two API keys, and the headers each credential sends.
+async function accountWithCredentials(role: "STUDENT" | "ADMIN" = "STUDENT") {
+	const input = userFactory.build({ role, password: ADMIN_PASSWORD });
+	const user = await db.user.create(input, FULL_ACCESS);
+	const credentials = { login: user.username, password: ADMIN_PASSWORD };
+	const browsers = [
+		(await db.auth.login(credentials)).session.token,
+		(await db.auth.login(credentials)).session.token,
+	];
+	const mint = (name: string) =>
+		db.auth.createApiKey({ name, kind: "CLI" }, { actor: user });
+	const keys = [
+		(await mint("first")).token as string,
+		(await mint("second")).token as string,
+	];
+	return {
+		user,
+		browsers,
+		keys,
+		cookie: (token: string) => ({ Cookie: `${SESSION_COOKIE}=${token}` }),
+		bearer: (token: string) => ({
+			Authorization: `Bearer ${token}`,
+			Cookie: "",
+		}),
+		/// Which of the sessions and of the keys still authenticate.
+		alive: async () => ({
+			browsers: await Promise.all(
+				browsers.map(async (t) => (await db.session.validate(t)) !== null),
+			),
+			keys: await Promise.all(
+				keys.map(async (t) => (await db.apiKey.validate(t)) !== null),
+			),
+		}),
+	};
+}
+
+test("logging out with a Bearer key revokes that key and nothing else", async ({
+	request,
+}) => {
+	const account = await accountWithCredentials();
+	const headers = account.bearer(account.keys[0] as string);
 
 	const out = await request.post("/api/auth/logout", { headers });
 	expect(out.status()).toBe(200);
+	expect(await account.alive()).toEqual({
+		browsers: [true, true],
+		keys: [false, true],
+	});
 
 	const again = await request.post("/api/auth/logout", { headers });
 	expect(again.status()).toBe(401);
+});
+
+test("logging out of the API with a cookie ends that session and nothing else", async ({
+	request,
+}) => {
+	const account = await accountWithCredentials();
+	const headers = account.cookie(account.browsers[0] as string);
+
+	const out = await request.post("/api/auth/logout", { headers, data: {} });
+	expect(out.status()).toBe(200);
+	expect(await account.alive()).toEqual({
+		browsers: [false, true],
+		keys: [true, true],
+	});
+});
+
+test("revoke-sessions ends every session and no key; revoke-api-keys the reverse", async ({
+	request,
+}) => {
+	const account = await accountWithCredentials();
+	const headers = account.bearer(account.keys[0] as string);
+
+	const sessions = await request.post("/api/auth/revoke-sessions", {
+		headers,
+		data: {},
+	});
+	expect(sessions.status()).toBe(200);
+	expect(await account.alive()).toEqual({
+		browsers: [false, false],
+		keys: [true, true],
+	});
+
+	const fresh = (
+		await db.auth.login({
+			login: account.user.username,
+			password: ADMIN_PASSWORD,
+		})
+	).session.token;
+	const keys = await request.post("/api/auth/revoke-api-keys", {
+		headers,
+		data: {},
+	});
+	expect(keys.status()).toBe(200);
+	expect(await keys.json()).toEqual({ revoked: 2 });
+	expect((await account.alive()).keys).toEqual([false, false]);
+	expect(await db.session.validate(fresh)).not.toBe(null);
+});
+
+test("only the owner or an admin revokes the sessions or the keys of an account", async ({
+	request,
+}) => {
+	const account = await accountWithCredentials();
+	const stranger = await accountWithCredentials();
+	const admin = await accountWithCredentials("ADMIN");
+	const data = { username: account.user.username };
+	const everything = { browsers: [true, true], keys: [true, true] };
+
+	for (const path of ["revoke-sessions", "revoke-api-keys"]) {
+		const refused = await request.post(`/api/auth/${path}`, {
+			headers: stranger.bearer(stranger.keys[0] as string),
+			data,
+		});
+		expect(refused.status(), path).toBe(403);
+	}
+	expect(await account.alive()).toEqual(everything);
+
+	const headers = admin.bearer(admin.keys[0] as string);
+	const keys = await request.post("/api/auth/revoke-api-keys", {
+		headers,
+		data,
+	});
+	expect(await keys.json()).toEqual({ revoked: 2 });
+	expect(await account.alive()).toEqual({
+		...everything,
+		keys: [false, false],
+	});
+
+	const sessions = await request.post("/api/auth/revoke-sessions", {
+		headers,
+		data,
+	});
+	expect(sessions.status()).toBe(200);
+	expect((await account.alive()).browsers).toEqual([false, false]);
+	// The admin's own credentials are untouched.
+	expect(await admin.alive()).toEqual(everything);
 });
 
 test("inviteCreate enforces the rules of each invite kind", () => {

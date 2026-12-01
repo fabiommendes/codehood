@@ -22,6 +22,7 @@
 	"profile_api_key_created": "New key created. Copy it now. It won't be shown again.",
 	"profile_api_key_dates": "created {created} · last used {lastUsed}",
 	"profile_api_key_revoke": "Revoke",
+	"profile_api_keys_revoke_all": "Revoke all keys",
 	"profile_api_key_kind": "Kind",
 	"profile_api_key_kind_bot": "Bot",
 	"profile_api_key_create": "Create key",

@@ -87,7 +87,7 @@ export const profile = {
 		accept: "form",
 		handler: async (_input, context) => {
 			const actor = requireUser(context);
-			await db.auth.logoutEverywhere({ actor });
+			await db.auth.revokeSessions({ username: actor.username }, { actor });
 			clearSessionCookie(context.cookies);
 		},
 	}),

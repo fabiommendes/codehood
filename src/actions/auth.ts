@@ -1,3 +1,4 @@
+import type { ActionAPIContext } from "astro:actions";
 import { ActionError, defineAction } from "astro:actions";
 import { requireUser } from "@/auth/require-user";
 import { clearSessionCookie, setSessionCookie } from "@/auth/session-cookie";
@@ -167,6 +168,17 @@ export const auth = {
 			const actor = requireUser(context);
 			await db.auth.revokeApiKey({ publicId: input.publicId }, { actor });
 		}),
+	}),
+
+	/** Revokes every API key of the logged-in user; the sessions stay. */
+	revokeApiKeys: defineAction({
+		accept: "form",
+		handler: withActionErrors(
+			async (_input: unknown, context: ActionAPIContext) => {
+				const actor = requireUser(context);
+				await db.auth.revokeApiKeys({ username: actor.username }, { actor });
+			},
+		),
 	}),
 };
 

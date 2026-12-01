@@ -63,6 +63,7 @@ const updateResult = Astro.getActionResult(actions.profile.update);
 const passwordResult = Astro.getActionResult(actions.profile.changePassword);
 const createApiKeyResult = Astro.getActionResult(actions.auth.createApiKey);
 const revokeApiKeyResult = Astro.getActionResult(actions.auth.revokeApiKey);
+const revokeApiKeysResult = Astro.getActionResult(actions.auth.revokeApiKeys);
 
 const updateForm = await actionForm(
 	Astro,
@@ -108,7 +109,7 @@ function formatDate(date: Date | null): string {
 // Land on whichever tab the just-submitted form lives on, so a validation
 // error (or a fresh success message) doesn't get hidden behind "Details".
 const activeTab: "details" | "account" | "apikeys" | "calendar" | "reports" =
-	createApiKeyResult || revokeApiKeyResult
+	createApiKeyResult || revokeApiKeyResult || revokeApiKeysResult
 		? "apikeys"
 		: passwordResult || logoutEverywhereResult
 			? "account"
@@ -276,6 +277,7 @@ const profileTabs = [
                 )
               }
               <FormAlert error={revokeApiKeyResult?.error && errorMessage(revokeApiKeyResult.error)} />
+              <FormAlert error={revokeApiKeysResult?.error && errorMessage(revokeApiKeysResult.error)} />
 
               {
                 apiKeys.length > 0 && (
@@ -307,6 +309,19 @@ const profileTabs = [
                       </li>
                     ))}
                   </ul>
+                )
+              }
+              {
+                apiKeys.length > 1 && (
+                  <form
+                    method="POST"
+                    action={actions.auth.revokeApiKeys}
+                    class="flex justify-end"
+                  >
+                    <button type="submit" class="btn btn-sm btn-outline btn-error">
+                      {m.profile_api_keys_revoke_all()}
+                    </button>
+                  </form>
                 )
               }
 

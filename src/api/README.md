@@ -67,8 +67,10 @@ Outside this directory:
     (the read-only smart git protocol of a team repository, which a Bearer key
     opens and a git client speaks), neither in the OpenAPI document.
 
-[^auth]: `POST /api/auth/login` and `POST /api/auth/logout`. Hand-written
-    because no service CRUD sits behind them.
+[^auth]: `POST /api/auth/login`, `POST /api/auth/logout`,
+    `POST /api/auth/revoke-sessions` and `POST /api/auth/revoke-api-keys`.
+    Hand-written because no service CRUD sits behind them; each calls one
+    operation of `db.auth`.
 
 [^route]: The core. Registers the path on the shared `registry`, validates
     input, calls the handler, parses the result through `out`, and turns a

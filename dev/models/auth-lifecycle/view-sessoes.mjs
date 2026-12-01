@@ -9,5 +9,12 @@ export const group = (v) =>
 			: "normal";
 export const colors = { normal: "blue", antiga: "orange", apagada: "tan" };
 // Steps on the API key never move this chart.
-const hidden = new Set(["UseKey", "CreateApiKey", "RevokeApiKey"]);
+const hidden = new Set([
+	"UseKey",
+	"CreateApiKey",
+	"RevokeApiKey",
+	"LogoutByKey",
+	"RevokeAllApiKeys",
+	"ForceRevokeApiKeys",
+]);
 export const step = (a) => (hidden.has(a) ? null : (authLabels[a] ?? a));
