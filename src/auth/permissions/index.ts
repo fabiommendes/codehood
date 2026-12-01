@@ -566,7 +566,15 @@ const PERMISSIONS = {
 	} satisfies PermDef<ReportTarget>,
 
 	// API KEY / SESSION ----------------------------------------------------------
-	// Rule: the owner, any admin, or SYSTEM.
+	// Rule: the owner alone, or SYSTEM. No admin branch: a key acts as its
+	// owner, so an admin who could issue one would be anyone they chose.
+	"api-key.create": {
+		other: (actor, owner) => actor.username === owner,
+		audit: (owner) => ({ owner }),
+	} satisfies PermDef<UserId>,
+
+	// Rule: the owner, any admin, or SYSTEM. For a key, this is reading and
+	// revoking it.
 	"api-key.manage | session.manage": {
 		admin: true,
 		other: (actor, owner) => actor.username === owner,

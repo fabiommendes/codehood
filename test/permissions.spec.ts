@@ -109,6 +109,15 @@ test("disciplines, editions and out-of-window courses are admin-only", () => {
 	}
 });
 
+test("api-key.create: the owner or SYSTEM, never an admin for someone else", () => {
+	const perm = "api-key.create";
+	expect(hasPerm(instructor, perm, instructor.username)).toBe(true);
+	expect(hasPerm(admin, perm, admin.username)).toBe(true);
+	expect(hasPerm(instructor, perm, "other")).toBe(false);
+	expect(hasPerm(admin, perm, "other")).toBe(false);
+	expect(hasPerm(SYSTEM, perm, "other")).toBe(true);
+});
+
 test("api-key.manage and session.manage: owner, admin, or SYSTEM", () => {
 	for (const perm of ["api-key.manage", "session.manage"] as const) {
 		expect(hasPerm(instructor, perm, instructor.username), perm).toBe(true);

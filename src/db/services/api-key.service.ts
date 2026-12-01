@@ -49,9 +49,12 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	/**
 	 * Creates a new API key owned by `input.createdBy` and returns its raw token.
 	 *
-	 * The token is shown only once here; only its hash is persisted.
+	 * The token is shown only once here; only its hash is persisted. A key acts
+	 * as its owner, so `input.createdBy` has to be the actor: nobody issues a
+	 * key for someone else, admins included. SYSTEM does, for seeds and tests.
+	 *
+	 * @throws NotAllowed when `input.createdBy` is not the actor.
 	 * @model AuthLifecycle.CreateApiKey
-	 * @model AuthLifecycle.AdminCreatesApiKey
 	 */
 	const create = op({
 		args: [apiKeyCreate],
@@ -61,7 +64,7 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 			input: ApiKeyCreate,
 			opts: ServiceOptsWithoutTx,
 		): Promise<ApiKey> => {
-			if (!hasPerm(opts.actor, "api-key.manage", input.createdBy.username)) {
+			if (!hasPerm(opts.actor, "api-key.create", input.createdBy.username)) {
 				throw new NotAllowed("api-key.create");
 			}
 			const token = generateToken();
@@ -128,8 +131,10 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 		},
 	});
 
-	/** Revokes an API key. */
-	/** @model AuthLifecycle.RevokeApiKey */
+	/**
+	 * Revokes an API key, the actor's own or, for an admin, anyone's.
+	 * @model AuthLifecycle.RevokeApiKey
+	 */
 	const remove = op({
 		run: async (
 			tx: PrismaTx,

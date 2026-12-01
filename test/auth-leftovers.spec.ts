@@ -150,6 +150,38 @@ test("deleting an unknown API key is a NotFound, not a 403", async ({
 	expect((await res.json()).deleted).toBe(false);
 });
 
+test("an admin issues no API key for another user, but revokes one", async ({
+	request,
+}) => {
+	const admin = await db.user.create(
+		userFactory.build({ role: "ADMIN" }),
+		FULL_ACCESS,
+	);
+	const owner = await db.user.create(
+		userFactory.build({ role: "STUDENT" }),
+		FULL_ACCESS,
+	);
+	const createdBy = { username: owner.username, name: owner.name };
+	const input = { name: "not-mine", kind: "CLI" as const, createdBy };
+
+	await expect(db.apiKey.create(input, { actor: admin })).rejects.toMatchObject(
+		{ code: "not-allowed" },
+	);
+
+	const token = await adminToken(request);
+	const headers = { Authorization: `Bearer ${token}`, Cookie: "" };
+	const res = await request.post("/api/api-key", { headers, data: input });
+	expect(res.status()).toBe(403);
+	expect(
+		await db.apiKey.findMany({ createdBy: owner.username }, FULL_ACCESS),
+	).toEqual([]);
+
+	// Revoking someone else's key stays an admin's job.
+	const own = await db.apiKey.create(input, { actor: owner });
+	await db.apiKey.delete({ publicId: own.publicId }, { actor: admin });
+	expect(await db.apiKey.validate(own.token as string)).toBe(null);
+});
+
 test("logging out with a Bearer key revokes that key", async ({ request }) => {
 	const token = await adminToken(request);
 	const headers = { Authorization: `Bearer ${token}`, Cookie: "" };

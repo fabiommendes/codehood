@@ -134,7 +134,7 @@ Regras candidatas (a confirmar e completar com as lacunas conhecidas):
 
 ### Lacunas que o modelo expôs
 
-Nenhuma foi corrigida. Cada uma tem o caminho mais curto do TLC e foi
+As corrigidas estão marcadas. Cada uma tem o caminho mais curto do TLC e foi
 confirmada contra o código (o teste de caminhos segue o modelo, que descreve o
 código como está; as três que passam pela API REST foram repetidas num teste
 e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
@@ -143,7 +143,7 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
 | :- | :-------- | :------------------------------ | :---------------------------------------------- | :----- |
 | 1  | Alta      | `PasswordChangeEndsOldKeys`     | `ApiLogin` → `ChangePassword`                   | `src/db/services/user.service.ts:391` (decisão documentada), `:400`, `:432` |
 | 2  | Alta      | `PasswordChangeEndsOldSessions` | `WebLogin` → `ManageResetPassword`              | `src/commands/reset-password.ts:32`, `src/db/services/user.service.ts:368` |
-| 3  | Média     | `OnlyTheOwnerIssuesKeys`        | `AdminCreatesApiKey`                            | `src/auth/permissions/index.ts:570`, `src/db/services/api-key.service.ts:64`, `src/api/index.ts:27` |
+| 3  | Média     | `OnlyTheOwnerIssuesKeys` (corrigida) | `AdminCreatesApiKey`                       | `src/auth/permissions/index.ts` (`api-key.create`), `src/db/services/api-key.service.ts` |
 | 4  | Média     | `LogoutEndsTheLoginKey`         | `ApiLogin` → `Logout(api)`                      | `src/api/auth.ts:90`, `:99`, `:38` |
 | 5  | Média     | `PersonalInviteOnlyForInvitee`  | `CreateInvite(ADMIN, PERSONAL, INSTRUCTOR, one)` → `AcceptInvite(stranger, E)` | `src/actions/auth.ts:85`, `src/db/services/invite.service.ts:354` |
 | 6  | Baixa     | `LogoutIsLocal`                 | `WebLogin` → `ApiLogin` → `ApiLogoutByKey`      | `src/api/auth.ts:37`, contra `src/actions/auth.ts:58` |
@@ -156,9 +156,9 @@ e2e descartável). Detalhes em `dev/models/auth-lifecycle/README.md`.
    troca a senha.
 2. (Corrigida.) `pnpm run manage reset-password` trocava a senha e não revogava sessão
    nenhuma, porque chamava `updatePassword` e não `resetPassword`.
-3. Um admin emite, por `POST /api/api-key` com `createdBy`, uma chave que
-   autentica como qualquer usuário, inclusive outro admin. Nada registra quem
-   emitiu.
+3. (Corrigida.) Um admin emitia, por `POST /api/api-key` com `createdBy`, uma
+   chave que autentica como qualquer usuário, inclusive outro admin. Hoje só
+   o dono emite a própria chave; o admin ainda revoga a de outra pessoa.
 4. `POST /api/auth/login` emite uma chave e um cookie. Sair pelo cookie
    (Swagger) deixa a chave viva e sem prazo, e cada login deixa mais uma.
 5. O email do convite pessoal é comparado com o que a pessoa digita. Quem tem

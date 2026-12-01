@@ -288,23 +288,6 @@ export async function startAuthScenario(clock: TestClock): Promise<Scenario> {
 			whenDisabled: (s: AuthState, slot) =>
 				s.sess[slot as Slot] === "none" ? "refuse" : "skip",
 		},
-		// `POST /api/api-key` by an admin, with `createdBy` set to the account.
-		AdminCreatesApiKey: {
-			run: () =>
-				attempt(async () => {
-					const created = await db.apiKey.create(
-						{
-							createdBy: { username, name: account.name },
-							name: "A key the admin issued",
-							kind: "CLI",
-						},
-						{ actor: adminActor },
-					);
-					key = { token: created.token as string, publicId: created.publicId };
-					return created;
-				}),
-			whenDisabled: (s: AuthState) => (s.user === "active" ? "skip" : "refuse"),
-		},
 		// `auth.revokeApiKey`, here by the admin, who needs no session of the account.
 		RevokeApiKey: {
 			run: () =>

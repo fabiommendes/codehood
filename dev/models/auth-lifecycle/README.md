@@ -28,7 +28,7 @@ uma operação e gravam ou apagam o cookie.
 | :------------------------------ | :------------------------------------------------------------------------ | :---- |
 | `PasswordChangeEndsOldSessions` | Senha nova encerra toda sessão aberta com a senha anterior.               | Sim   |
 | `PasswordChangeEndsOldKeys`     | Senha nova encerra toda chave de API emitida com a senha anterior.        | Não   |
-| `OnlyTheOwnerIssuesKeys`        | Só o dono emite uma chave que age como a conta.                           | Não   |
+| `OnlyTheOwnerIssuesKeys`        | Só o dono emite uma chave que age como a conta.                           | Sim   |
 | `LogoutEndsTheLoginKey`         | Quando o navegador que fez o login pela API sai, a chave desse login vai junto. | Não |
 | `LogoutIsLocal`                 | Sair pelo CLI não derruba a sessão do navegador.                          | Não   |
 | `DeletedUserHasNoCredentials`   | Conta apagada não tem sessão nem chave.                                   | Sim   |
@@ -62,12 +62,13 @@ por um teste e2e de uma vez só.
    `ManageResetPassword`: `pnpm run manage reset-password` chamava
    `user.updatePassword`, que grava a senha e não revoga nada. Hoje chama
    `user.resetPassword`, como o reset do admin, e a regra vale.
-3. **`OnlyTheOwnerIssuesKeys`.** `AdminCreatesApiKey`: `api-key.manage` tem
-   `admin: true` (`src/auth/permissions/index.ts:570`) e `apiKey.create` usa
-   essa permissão sobre o `createdBy` que vem no corpo
-   (`api-key.service.ts:64`). Um admin faz `POST /api/api-key` com o
-   `createdBy` de outra pessoa, inclusive de outro admin, e recebe um token
-   que autentica como ela. `ApiKey` não guarda quem emitiu.
+3. **`OnlyTheOwnerIssuesKeys`** (corrigida). Um admin fazia
+   `POST /api/api-key` com o `createdBy` de outra pessoa, inclusive de outro
+   admin, e recebia um token que autentica como ela: `apiKey.create` usava
+   `api-key.manage`, que tem `admin: true`. Hoje a criação pede
+   `api-key.create`, que só o dono tem (e o SYSTEM, para seeds e testes). O
+   admin continua lendo e revogando a chave de outra pessoa
+   (`api-key.manage`). A ação `AdminCreatesApiKey` saiu do modelo.
 4. **`LogoutEndsTheLoginKey`.** `ApiLogin` → `Logout`: `POST /api/auth/login`
    emite uma chave e um cookie de sessão (`src/api/auth.ts:90` e `:99`). Quem
    entrou pelo navegador (Swagger) e sai pelo cookie deixa a chave "Login
@@ -270,44 +271,32 @@ title: "Conta: sessões"
 stateDiagram-v2
   state "Legend" as legend {
     lg0: normal
-    lg1: antiga
-    lg2: apagada
-    lg3: Breaks PasswordChangeEndsOldSessions
-    lg4: Path to the LogoutIsLocal or PasswordChangeEndsOldSessions bug
+    lg1: apagada
+    lg2: Path to the LogoutIsLocal bug
   }
   class lg0 blue
-  class lg1 orange
-  class lg2 tan
-  class lg3 breaks
-  class lg4 bugPath
+  class lg1 tan
+  class lg2 bugPath
   s0: Sem sessão
   s1: Uma sessão
   s2: Conta apagada
   s3: Duas sessões
-  s4: Sessão de antes da senha nova
   [*] --> s0
   s0 --> s1: o dono entra pela API or o dono entra pelo formulário
   s0 --> s2: a conta é apagada
-  s1 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or o dono troca a senha pela API or um admin redefine a senha or passam 16 dias sem uso
+  s1 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   s1 --> s2: a conta é apagada
   s1 --> s3: o dono entra pelo formulário or o dono entra pela API
-  s1 --> s4: a senha é redefinida pelo manage
-  s3 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai de todos os navegadores or o dono troca a senha pela API or um admin redefine a senha or passam 16 dias sem uso
+  s3 --> s0: o dono sai pelo CLI or um admin encerra as sessões or o dono sai de todos os navegadores or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or passam 16 dias sem uso
   s3 --> s1: o dono sai neste navegador or o dono troca a senha no perfil or passam 16 dias sem uso
   s3 --> s2: a conta é apagada
-  s3 --> s4: a senha é redefinida pelo manage
-  s4 --> s0: o dono sai pelo CLI or o dono troca a senha pela API or um admin encerra as sessões or o dono sai neste navegador or o dono sai de todos os navegadores or um admin redefine a senha or passam 16 dias sem uso
-  s4 --> s2: a conta é apagada
-  s4 --> s1: o dono troca a senha no perfil or o dono sai neste navegador or passam 16 dias sem uso
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 blue
   class s0 bugPath
+  class s1 blue
   class s1 bugPath
   class s2 tan
   class s3 blue
   class s3 bugPath
-  class s4 orange
-  class s4 breaks
-  class s4 bugPath
 ```
 
 O diagrama esconde os passos da chave de API, que não mudam as sessões.
@@ -323,8 +312,8 @@ stateDiagram-v2
     lg0: normal
     lg1: antiga
     lg2: apagada
-    lg3: Breaks OnlyTheOwnerIssuesKeys or PasswordChangeEndsOldKeys
-    lg4: Path to the LogoutEndsTheLoginKey or OnlyTheOwnerIssuesKeys or PasswordChangeEndsOldKeys bug
+    lg3: Breaks PasswordChangeEndsOldKeys
+    lg4: Path to the LogoutEndsTheLoginKey or PasswordChangeEndsOldKeys bug
   }
   class lg0 blue
   class lg1 orange
@@ -333,50 +322,37 @@ stateDiagram-v2
   class lg4 bugPath
   s0: Sem chave
   s1: Chave do login pela API
-  s2: Chave criada por um admin
-  s3: Conta apagada
-  s4: Chave criada pelo dono
-  s5: Chave do login pela API, de antes da senha nova
-  s6: Chave criada por um admin, de antes da senha nova
-  s7: Chave criada pelo dono, de antes da senha nova
+  s2: Conta apagada
+  s3: Chave criada pelo dono
+  s4: Chave do login pela API, de antes da senha nova
+  s5: Chave criada pelo dono, de antes da senha nova
   [*] --> s0
   s0 --> s1: o dono entra pela API
-  s0 --> s2: um admin cria uma chave em nome do dono
-  s0 --> s3: a conta é apagada
+  s0 --> s2: a conta é apagada
   s1 --> s0: o dono sai pelo CLI or a chave é revogada
-  s1 --> s3: a conta é apagada
-  s1 --> s5: o dono troca a senha no perfil or a senha é redefinida pelo manage or o dono troca a senha pela API or um admin redefine a senha
+  s1 --> s2: a conta é apagada
+  s1 --> s4: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
   s1 --> s1: o dono sai neste navegador
-  s2 --> s0: o dono sai pelo CLI or a chave é revogada
-  s2 --> s3: a conta é apagada
-  s2 --> s6: o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha or o dono troca a senha no perfil
-  s0 --> s4: o dono cria uma chave
+  s0 --> s3: o dono cria uma chave
+  s3 --> s0: o dono sai pelo CLI or a chave é revogada
+  s3 --> s2: a conta é apagada
+  s3 --> s5: o dono troca a senha no perfil or o dono troca a senha pela API or a senha é redefinida pelo manage or um admin redefine a senha
   s4 --> s0: o dono sai pelo CLI or a chave é revogada
-  s4 --> s3: a conta é apagada
-  s4 --> s7: o dono troca a senha no perfil or a senha é redefinida pelo manage or o dono troca a senha pela API or um admin redefine a senha
+  s4 --> s2: a conta é apagada
   s5 --> s0: o dono sai pelo CLI or a chave é revogada
-  s5 --> s3: a conta é apagada
-  s6 --> s0: o dono sai pelo CLI or a chave é revogada
-  s6 --> s3: a conta é apagada
-  s7 --> s0: o dono sai pelo CLI or a chave é revogada
-  s7 --> s3: a conta é apagada
+  s5 --> s2: a conta é apagada
   classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
   class s0 blue
   class s0 bugPath
   class s1 blue
   class s1 bugPath
-  class s2 blue
-  class s2 breaks
-  class s2 bugPath
-  class s3 tan
-  class s4 blue
+  class s2 tan
+  class s3 blue
+  class s4 orange
+  class s4 breaks
+  class s4 bugPath
   class s5 orange
   class s5 breaks
-  class s5 bugPath
-  class s6 orange
-  class s6 breaks
-  class s7 orange
-  class s7 breaks
 ```
 
 ### Convite: validade

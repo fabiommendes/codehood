@@ -18,7 +18,6 @@ export const key = (v) => {
 	const issuer = {
 		owner: "Chave criada pelo dono",
 		login: "Chave do login pela API",
-		admin: "Chave criada por um admin",
 	}[v.issuer];
 	return v.keyOld ? `${issuer}, de antes da senha nova` : issuer;
 };
@@ -35,7 +34,6 @@ export const authLabels = {
 	ApiLogoutByKey: "o dono sai pelo CLI",
 	ForceLogout: "um admin encerra as sessões",
 	CreateApiKey: "o dono cria uma chave",
-	AdminCreatesApiKey: "um admin cria uma chave em nome do dono",
 	RevokeApiKey: "a chave é revogada",
 	ChangePassword: "o dono troca a senha no perfil",
 	ApiChangePassword: "o dono troca a senha pela API",
