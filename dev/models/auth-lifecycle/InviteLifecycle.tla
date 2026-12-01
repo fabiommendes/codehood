@@ -4,6 +4,7 @@
 \* Mirrors src/db/services/invite.service.ts (create, update, delete, redeem, checkRedeemable),
 \* the "invite.create" permission and auth.acceptInvite / auth.joinWithInvite in src/actions/auth.ts.
 \* The actions describe the code as it is; the rules at the end say what should hold.
+\* @traces test/fixtures/models/InviteLifecycle.json
 EXTENDS Naturals
 VARIABLES inv, creator, kind, irole, cap, expired, acct, strangerHasE, redeemed, slip
 vars == <<inv, creator, kind, irole, cap, expired, acct, strangerHasE, redeemed, slip>>

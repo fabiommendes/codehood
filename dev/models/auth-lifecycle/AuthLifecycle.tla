@@ -3,6 +3,7 @@
 \* Mirrors src/db/services/{session,user,api-key}.service.ts and the handlers that call them in
 \* src/actions/{auth,profile,admin}.ts, src/api/auth.ts and src/commands/reset-password.ts.
 \* The actions describe the code as it is; the rules at the end say what should hold.
+\* @traces test/fixtures/models/AuthLifecycle.json
 VARIABLES user, sess, key, old, issuer, keyOld
 vars == <<user, sess, key, old, issuer, keyOld>>
 

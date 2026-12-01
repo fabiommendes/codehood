@@ -159,6 +159,58 @@ levam `\* @env` e não têm âncora. Veja "Models" em `AGENTS.md`.
 O script não roda o TLC e não prova que o comportamento é o mesmo: acusa
 quando um lado muda de nome e o outro fica para trás.
 
+## Teste de caminhos
+
+`test/model-paths-auth.spec.ts` e `test/model-paths-invite.spec.ts` percorrem
+os caminhos dos modelos chamando os serviços de verdade. Depois de cada passo
+o teste lê o banco, traduz para o estado do modelo e compara com o que o
+modelo previu. Em cada estado ele também tenta as ações que o modelo não
+habilita e espera que o código recuse sem mudar nada. O teste falha se o
+código aceita o que o modelo recusa, recusa o que o modelo aceita ou chega a
+outro estado.
+
+| Peça                  | Onde                                  | O que faz                                                    |
+| :-------------------- | :------------------------------------ | :----------------------------------------------------------- |
+| Caminhos              | `test/fixtures/models/<Modelo>.json`  | Estados, passos habilitados em cada estado e caminhos que juntos dão todos os passos do modelo. |
+| Função de abstração   | `state()` em `test/models/*-lifecycle.ts` | Lê o banco e devolve o estado do modelo.                 |
+| Tabela de ações       | `actions` no mesmo arquivo            | Para cada ação do modelo, as chamadas de serviço que a executam. |
+| Relógio               | `test/models/clock.ts`                | Troca o `Date` global; `Wait` avança 16 dias e `InviteExpires` 8. |
+| Percurso              | `test/models/replay.ts`               | Anda o caminho, compara os estados e tenta os passos recusados. |
+
+A abstração e a tabela ficam em `test/models/`, não ao lado do `.tla`, porque
+são código de teste que importa `@/db`.
+
+### De onde vêm os caminhos
+
+`pnpm run models:traces` (`scripts/model-traces.ts`) roda o TLC uma vez por
+modelo e grava os arquivos de `test/fixtures/models/`, que ficam no
+repositório: o teste e o lint não precisam de Java. O `check:models` compara
+o hash do `.tla` com o que o arquivo guarda e falha quando o modelo mudou e os
+caminhos não foram gerados de novo.
+
+Os caminhos são uma cobertura de todos os passos, não um sorteio
+(`-simulate`): os modelos são pequenos, a cobertura é completa e o mesmo
+modelo gera sempre o mesmo arquivo. O TLC nomeia um passo só pela ação, então
+o script acrescenta uma variável que guarda a ação e os argumentos de cada
+passo e lê o grafo que o TLC despeja.
+
+As variáveis marcadas com `\* @ghost` (`old`, `issuer`, `keyOld`, `creator`,
+`slip`) existem para as regras e não estão no banco. O script as tira dos
+estados, e falha se uma delas mudar o que uma ação faz com as outras.
+
+### O que o teste não vê
+
+- As actions do Astro e os endpoints REST não podem ser importados num teste
+  `unit`, então a tabela repete as chamadas de serviço de cada handler, na
+  mesma ordem. Uma mudança no handler que não toca os serviços (por exemplo
+  o logout da web passar a apagar todas as sessões) passa pelo teste. A
+  refatoração que leva essa orquestração para um serviço de autenticação
+  resolve: cada linha da tabela vira uma chamada.
+- Onde o modelo tem um limite que o código não tem (um convite, uma chave,
+  uma conta por pessoa), o passo desabilitado não é tentado. A tabela diz
+  quais em `whenDisabled`.
+- Os cookies e os middlewares.
+
 ## Rodar
 
 ```sh

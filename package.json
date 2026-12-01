@@ -33,6 +33,7 @@
 		"check:versions": "tsx scripts/check-versions.ts",
 		"check:branding": "tsx scripts/check-branding.ts",
 		"check:models": "tsx scripts/check-models.ts",
+		"models:traces": "tsx scripts/model-traces.ts",
 		"package": "tsx scripts/package.ts",
 		"db:reset": "rm -f dev.db dev.db-wal dev.db-shm && rm -rf \"${REPOSITORY_ROOT:-storage/repos}\" \"${AUTOSAVE_ROOT:-storage/autosaves}\" && prisma db push && prisma db seed",
 		"db:seed:cli": "tsx scripts/seed-cli.ts",

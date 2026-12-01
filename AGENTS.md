@@ -175,9 +175,21 @@ side moves without the other:
 - A set of the model marked `\* @enum ExamStatus` must hold exactly the values
   of that enum in `prisma/schema.prisma`.
 
+- A model marked `\* @traces <file>` has a fixture of paths in
+  `test/fixtures/models/`, written by `pnpm run models:traces` (needs Java and
+  TLC, see the model's README). The check fails when the model changed and
+  the fixture was not written again.
+
 When you change a function that carries an anchor, read the action it names
 and change the model in the same commit. When you rename or remove an action,
 move its anchors.
+
+The path tests (`test/model-paths-*.spec.ts`, `unit` scope) replay those
+fixtures on the services: after each step the database, read through the
+abstraction function of `test/models/`, must match the state the model
+predicted, and the steps a state refuses must be refused by the code. A
+failure there means the code and the model disagree. Decide which one is
+right before touching either.
 
 ## Development Commands
 
