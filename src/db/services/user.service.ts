@@ -60,8 +60,15 @@ export const makeUserService = defineService<UserT>()((client) => {
 
 	/**
 	 * Create a new user.
+	 *
+	 * Runs outside a transaction of its own: the password hash (Argon2id) and
+	 * the strength check are slow, and inside a transaction they would hold
+	 * the adapter's single transaction lock while every other transaction of
+	 * the process waits for it. The write is one `INSERT`, atomic by itself.
+	 * A caller's `opts.tx` is still used.
 	 */
 	const create = op({
+		transaction: false,
 		args: [userCreate],
 		returns: userSchema,
 		run: async (
