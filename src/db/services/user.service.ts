@@ -363,6 +363,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 *
 	 * @throws NotAllowed when the actor lacks `user.reset-password`.
 	 * @model AuthLifecycle.ManageResetPassword
+	 * @internal Use `db.auth.resetPassword`, which also ends the sessions.
 	 */
 	const updatePassword = op({
 		args: [userSchema],
@@ -394,6 +395,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * @model AuthLifecycle.ChangePassword
 	 * @model AuthLifecycle.ApiChangePassword
 	 * @model AuthLifecycle.ChangePasswordWithWrongPassword
+	 * @internal Use `db.auth.changePassword` or `db.auth.apiChangePassword`.
 	 */
 	const changePassword = op({
 		args: [userSchema, passwordChange],
@@ -425,6 +427,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 *
 	 * @throws NotFound when no account has `input.username`.
 	 * @model AuthLifecycle.ResetPassword
+	 * @internal Use `db.auth.resetPassword`.
 	 */
 	const resetPassword = op({
 		args: [passwordReset],

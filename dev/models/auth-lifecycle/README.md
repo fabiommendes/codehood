@@ -231,10 +231,13 @@ estados, e falha se uma delas mudar o que uma ação faz com as outras.
   `unit`. Cada um chama uma operação de `db.auth`, e a tabela chama a mesma
   operação, com o ator que o middleware montaria. O teste não vê o que o
   handler faz fora dela: qual operação ele escolhe, de onde tira o token e o
-  que faz com o cookie. Um handler que volte a chamar `db.session` ou
-  `db.apiKey` direto também escapa.
-- O cadastro pelo check-in (`src/actions/check-in.ts`) cria a conta e abre a
-  sessão sem passar por `db.auth`; não está no modelo.
+  que faz com o cookie. Um handler que chame `db.session`, `db.apiKey` ou
+  as operações de senha de `db.user` direto escaparia, mas a regra
+  `tools/lint/internal-ops.grit` recusa essas chamadas em actions, REST,
+  páginas e comandos: as operações levam `@internal` no JSDoc, e
+  `scripts/internal-ops.ts` gera a regra a partir delas.
+- O cadastro pelo check-in passa por `db.auth.rollCallSignUp`, mas não está
+  no modelo.
 - Onde o modelo tem um limite que o código não tem (um convite, uma chave,
   uma conta por pessoa), o passo desabilitado não é tentado. A tabela diz
   quais em `whenDisabled`.

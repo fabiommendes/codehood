@@ -35,6 +35,7 @@ export const makeSessionService = defineService()(() => {
 	 * This is the RESTful equivalent of logging in. There is no `upsert`:
 	 * `create` mints a token and returns a token-plus-entity wrapper, and
 	 * re-minting a fresh session token on every sync is wrong.
+	 * @internal Use `db.auth`: `login`, `changePassword`, `resetPassword` or `rollCallSignUp`.
 	 */
 	const create = op({
 		args: [sessionCreate],
@@ -65,6 +66,7 @@ export const makeSessionService = defineService()(() => {
 	 * A `token` deletion needs no actor check: holding the raw token is
 	 * itself the proof of ownership (logout). A `username` deletion ("log out
 	 * everywhere") is gated by the `session.manage` permission.
+	 * @internal Use `db.auth.logout` or `db.auth.revokeSessions`.
 	 */
 	const remove = op({
 		args: [sessionDeletePK],

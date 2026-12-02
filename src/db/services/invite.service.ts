@@ -313,6 +313,7 @@ export const makeInviteService = defineService<InviteT>()(() => {
 	 * Without one, this opens its own.
 	 * @model InviteLifecycle.AcceptInvite
 	 * @model InviteLifecycle.JoinWithInvite
+	 * @internal Use `db.auth.acceptInvite` or `db.auth.joinWithInvite`.
 	 */
 	const redeem = op({
 		run: async (

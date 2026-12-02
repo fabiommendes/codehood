@@ -145,6 +145,15 @@
 			"plugins": ["./tools/lint/browser-imports.grit"]
 		},
 		{
+			"includes": [
+				"src/actions/**",
+				"src/api/**",
+				"src/pages/**",
+				"src/commands/**"
+			],
+			"plugins": ["./tools/lint/internal-ops.grit"]
+		},
+		{
 			"includes": ["**/*.astro"],
 			"linter": {
 				"rules": {

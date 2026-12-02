@@ -55,6 +55,7 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	 *
 	 * @throws NotAllowed when `input.createdBy` is not the actor.
 	 * @model AuthLifecycle.CreateApiKey
+	 * @internal Use `db.auth.createApiKey` or `db.auth.apiLogin`.
 	 */
 	const create = op({
 		args: [apiKeyCreate],
@@ -134,6 +135,7 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	/**
 	 * Revokes an API key, the actor's own or, for an admin, anyone's.
 	 * @model AuthLifecycle.RevokeApiKey
+	 * @internal Use `db.auth.revokeApiKey` or `db.auth.logoutByKey`.
 	 */
 	const remove = op({
 		run: async (
@@ -154,6 +156,7 @@ const defineApiKeyService = defineService<ApiKeyT>()(() => {
 	 * Revokes every API key of `filter.createdBy` and returns how many there were.
 	 *
 	 * @throws NotAllowed when the actor lacks `api-key.manage` over the owner.
+	 * @internal Use `db.auth.revokeApiKeys`.
 	 */
 	const removeMany = op({
 		args: [apiKeyFilter],
