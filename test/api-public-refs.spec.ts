@@ -232,14 +232,13 @@ test("GET and DELETE /api/invite/<publicId> address the invite; a numeric id in 
 test("POST /api/api-key returns a publicId and a token, never an id", async ({
 	request,
 }) => {
-	const { admin, headers } = await adminSession(request);
+	const { headers } = await adminSession(request);
 
 	const res = await request.post("/api/api-key", {
 		headers,
 		data: {
 			name: tag("key"),
 			kind: "CLI",
-			createdBy: { username: admin.username, name: admin.name },
 		},
 	});
 	expect(res.status()).toBe(200);
@@ -253,14 +252,13 @@ test("POST /api/api-key returns a publicId and a token, never an id", async ({
 test("GET and DELETE /api/api-key/<publicId> address the key; a numeric id in that segment is a 404", async ({
 	request,
 }) => {
-	const { admin, headers } = await adminSession(request);
+	const { headers } = await adminSession(request);
 
 	const created = await request.post("/api/api-key", {
 		headers,
 		data: {
 			name: tag("key"),
 			kind: "CLI",
-			createdBy: { username: admin.username, name: admin.name },
 		},
 	});
 	expect(created.status()).toBe(200);

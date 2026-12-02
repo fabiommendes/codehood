@@ -11,11 +11,7 @@ http:
     data: |-
       {
           "name": "laptop",
-          "kind": "CLI",
-          "createdBy": {
-              "username": "ada",
-              "name": "Ada Lovelace"
-          }
+          "kind": "CLI"
       }
   auth: inherit
 
