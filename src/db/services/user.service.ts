@@ -24,7 +24,7 @@ import {
 	userUpdate,
 } from "@/core/schemas/user";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
-import { defineService, op } from "@/db/define-service";
+import { defineService, op, ownTransaction } from "@/db/define-service";
 import { m } from "@/i18n";
 import type { FillUndefineds } from "@/typing";
 import { cutPage, seekOf } from "@/utils/cursor";
@@ -44,6 +44,16 @@ export type UserUpdate = z.infer<typeof userUpdate>;
 export type PasswordChange = z.infer<typeof passwordChange>;
 export type PasswordReset = z.infer<typeof passwordReset>;
 
+declare const prepared: unique symbol;
+/**
+ * A new account checked and with its password hashed by `user.prepare`, ready
+ * for `user.insert` inside a transaction. Only `prepare` makes one.
+ */
+export type PreparedUser = Omit<UserCreate, "password"> & {
+	passwordHash: string;
+	readonly [prepared]: true;
+};
+
 /// The CRUD shape of the user service.
 type UserT = {
 	entity: User;
@@ -59,23 +69,26 @@ export const makeUserService = defineService<UserT>()((client) => {
 	const sessions = makeSessionService(client);
 
 	/**
-	 * Create a new user.
+	 * Checks a new account and hashes its password, with no write.
 	 *
-	 * Runs outside a transaction of its own: the password hash (Argon2id) and
-	 * the strength check are slow, and inside a transaction they would hold
+	 * The slow half of `create` (Argon2id and the strength check), split out
+	 * so a caller that creates the account inside its own transaction
+	 * (`auth.acceptInvite`) runs it before opening one: inside, it would hold
 	 * the adapter's single transaction lock while every other transaction of
-	 * the process waits for it. The write is one `INSERT`, atomic by itself.
-	 * A caller's `opts.tx` is still used.
+	 * the process waits.
+	 *
+	 * @throws NotAllowed when the actor lacks `user.create`.
+	 * @throws FieldError when a student has no `githubId` or `schoolId`, or the school id has the wrong format.
+	 * @throws WeakPassword when the password is weak and the actor is not SYSTEM.
 	 */
-	const create = op({
+	const prepare = op({
 		transaction: false,
 		args: [userCreate],
-		returns: userSchema,
 		run: async (
-			tx: PrismaTx,
+			_tx: PrismaTx,
 			input: UserCreate,
 			opts: ServiceOptsWithoutTx,
-		): Promise<User> => {
+		): Promise<PreparedUser> => {
 			ensurePerm(opts.actor, "user.create");
 
 			// Grades and pushed grade files match students by these; staff may skip them.
@@ -95,23 +108,62 @@ export const makeUserService = defineService<UserT>()((client) => {
 				);
 			}
 
-			const githubId = input.githubId ?? nullSentinel(input.username);
-			const schoolId = input.schoolId ?? nullSentinel(input.username);
+			const { password, ...account } = input;
+			return {
+				...account,
+				passwordHash: await hashPassword(password),
+			} as PreparedUser;
+		},
+	});
 
+	/**
+	 * Stores an account `prepare` checked: one `INSERT`, no hashing.
+	 *
+	 * @throws NotAllowed when the actor lacks `user.create`.
+	 * @internal Use `db.user.create`, or `prepare` and then this inside a transaction.
+	 */
+	const insert = op({
+		transaction: false,
+		returns: userSchema,
+		run: async (
+			tx: PrismaTx,
+			account: PreparedUser,
+			opts: ServiceOptsWithoutTx,
+		): Promise<User> => {
+			ensurePerm(opts.actor, "user.create");
 			return toUser(
 				await tx.user.create({
 					data: {
-						email: input.email,
-						name: input.name,
-						username: input.username,
-						role: input.role,
-						passwordHash: await hashPassword(input.password),
-						githubId,
-						schoolId,
+						email: account.email,
+						name: account.name,
+						username: account.username,
+						role: account.role,
+						passwordHash: account.passwordHash,
+						githubId: account.githubId ?? nullSentinel(account.username),
+						schoolId: account.schoolId ?? nullSentinel(account.username),
 					},
 				}),
 			);
 		},
+	});
+
+	/**
+	 * Create a new user: `prepare`, then `insert`.
+	 *
+	 * Runs outside a transaction of its own: the password hash is slow, and the
+	 * write is one `INSERT`, atomic by itself. A caller's `opts.tx` is still
+	 * used, and then the hash runs inside it; such a caller should `prepare`
+	 * first instead.
+	 */
+	const create = op({
+		transaction: false,
+		args: [userCreate],
+		returns: userSchema,
+		run: async (
+			tx: PrismaTx,
+			input: UserCreate,
+			opts: ServiceOptsWithoutTx,
+		): Promise<User> => insert(tx, await prepare(tx, input, opts), opts),
 	});
 
 	/**
@@ -304,8 +356,12 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * grants for their own profile. `password` is only read on the create
 	 * branch: an existing user's stored one is left alone, and is changed
 	 * through {@link changePassword} instead.
+	 *
+	 * No transaction of its own, so a new account's password is hashed
+	 * outside one; the update branch writes in a transaction.
 	 */
 	const upsert = op({
+		transaction: false,
 		args: [userCreate],
 		returns: userSchema,
 		run: async (
@@ -325,16 +381,14 @@ export const makeUserService = defineService<UserT>()((client) => {
 			if (!existing) return create(tx, input, opts);
 
 			ensurePerm(opts.actor, "user.create");
-			return update(
-				tx,
-				pk,
-				{
-					name: input.name,
-					email: input.email,
-					githubId: input.githubId,
-					schoolId: input.schoolId,
-				},
-				opts,
+			const fields = {
+				name: input.name,
+				email: input.email,
+				githubId: input.githubId,
+				schoolId: input.schoolId,
+			};
+			return ownTransaction(client, tx, (inner) =>
+				update(inner, pk, fields, opts),
 			);
 		},
 	});
@@ -373,6 +427,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * @internal Use `db.auth.resetPassword`, which also ends the sessions.
 	 */
 	const updatePassword = op({
+		transaction: false,
 		args: [userSchema],
 		run: async (
 			tx: PrismaTx,
@@ -381,7 +436,9 @@ export const makeUserService = defineService<UserT>()((client) => {
 			opts: ServiceOptsWithoutTx,
 		): Promise<{ hash: string }> => {
 			ensurePerm(opts.actor, "user.reset-password");
-			return writePassword(tx, user, password, opts);
+			const hash = await newPasswordHash(user.username, password, opts);
+			await storePasswordHash(tx, user.username, hash);
+			return { hash };
 		},
 	});
 
@@ -405,6 +462,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * @internal Use `db.auth.changePassword` or `db.auth.apiChangePassword`.
 	 */
 	const changePassword = op({
+		transaction: false,
 		args: [userSchema, passwordChange],
 		run: async (
 			tx: PrismaTx,
@@ -421,8 +479,18 @@ export const makeUserService = defineService<UserT>()((client) => {
 				});
 			}
 
-			await writePassword(tx, user, input.newPassword, opts);
-			await sessions.delete({ username: user.username }, { ...opts, tx });
+			const hash = await newPasswordHash(
+				user.username,
+				input.newPassword,
+				opts,
+			);
+			await ownTransaction(client, tx, async (inner) => {
+				await storePasswordHash(inner, user.username, hash);
+				await sessions.delete(
+					{ username: user.username },
+					{ ...opts, tx: inner },
+				);
+			});
 		},
 	});
 
@@ -437,6 +505,7 @@ export const makeUserService = defineService<UserT>()((client) => {
 	 * @internal Use `db.auth.resetPassword`.
 	 */
 	const resetPassword = op({
+		transaction: false,
 		args: [passwordReset],
 		run: async (
 			tx: PrismaTx,
@@ -447,12 +516,24 @@ export const makeUserService = defineService<UserT>()((client) => {
 			const user = await findOne(tx, { username: input.username }, opts);
 			if (!user) throw new NotFound("user", input.username);
 
-			await updatePassword(tx, user, input.newPassword, opts);
-			await sessions.delete({ username: user.username }, { ...opts, tx });
+			const hash = await newPasswordHash(
+				user.username,
+				input.newPassword,
+				opts,
+			);
+			await ownTransaction(client, tx, async (inner) => {
+				await storePasswordHash(inner, user.username, hash);
+				await sessions.delete(
+					{ username: user.username },
+					{ ...opts, tx: inner },
+				);
+			});
 		},
 	});
 
 	return {
+		prepare,
+		insert,
 		create,
 		findOne,
 		findMany,
@@ -471,20 +552,28 @@ export const makeUserService = defineService<UserT>()((client) => {
 /** The user service, as built by {@link makeUserService}. */
 export type UserService = ReturnType<typeof makeUserService>;
 
-/// Checks the strength of `password` and stores its hash, with no permission check.
-async function writePassword(
-	tx: PrismaTx,
-	user: User,
+/**
+ * Checks the strength of `password` and hashes it, with no permission check.
+ *
+ * The slow half of a password write (Argon2id), which the operations run
+ * before opening a transaction.
+ */
+async function newPasswordHash(
+	username: string,
 	password: string,
 	opts: ServiceOptsWithoutTx,
-): Promise<{ hash: string }> {
-	await assertPasswordStrength(user.username, password, opts);
+): Promise<string> {
+	await assertPasswordStrength(username, password, opts);
+	return hashPassword(password);
+}
 
-	const updated = await tx.user.update({
-		where: { username: user.username },
-		data: { passwordHash: await hashPassword(password) },
-	});
-	return { hash: updated.passwordHash };
+/// Stores a password hash `newPasswordHash` made, with no permission check.
+async function storePasswordHash(
+	tx: PrismaTx,
+	username: string,
+	hash: string,
+): Promise<void> {
+	await tx.user.update({ where: { username }, data: { passwordHash: hash } });
 }
 
 //

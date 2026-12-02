@@ -30,6 +30,9 @@ or {
 	`$recv.session.delete` as $found where {
 		register_diagnostic(span=$found, message="`db.session.delete` is internal (src/db/services/session.service.ts). Use `db.auth.logout` or `db.auth.revokeSessions`.", severity="error")
 	},
+	`$recv.user.insert` as $found where {
+		register_diagnostic(span=$found, message="`db.user.insert` is internal (src/db/services/user.service.ts). Use `db.user.create`, or `prepare` and then this inside a transaction.", severity="error")
+	},
 	`$recv.user.updatePassword` as $found where {
 		register_diagnostic(span=$found, message="`db.user.updatePassword` is internal (src/db/services/user.service.ts). Use `db.auth.resetPassword`, which also ends the sessions.", severity="error")
 	},

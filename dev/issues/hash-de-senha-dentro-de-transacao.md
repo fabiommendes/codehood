@@ -1,6 +1,6 @@
 ---
 type: issue
-status: backlog
+status: done
 tags: [db, services, auth, tests]
 relatedTo: [io-de-disco-dentro-de-transacao]
 kind: defect
@@ -46,6 +46,22 @@ de um Argon2. Para tirar o hash de lá, a operação precisa receber o hash
 pronto ou calculá-lo antes de abrir a transação. Isso muda a assinatura das
 operações e de `db.auth`, por isso ficou para depois.
 
+## Como ficou (2026-12-02)
+
+- `user.updatePassword`, `changePassword` e `resetPassword` têm
+  `transaction: false`: verificam a senha atual, checam a força e fazem o
+  hash antes, e só a gravação e a revogação das sessões rodam numa transação
+  (`ownTransaction` em `src/db/define-service.ts`, que usa a do chamador
+  quando há uma).
+- `user.create` virou `prepare` (checagens e hash, sem escrita) mais
+  `insert` (`@internal`, um `INSERT`). `auth.acceptInvite` chama `prepare`
+  antes de abrir a transação e `insert` dentro dela. `user.upsert` também
+  deixou de abrir transação em volta do hash.
+- `auth.changePassword`, `apiChangePassword` e `resetPassword` não abrem uma
+  transação em volta de tudo. A sessão nova da troca de senha abre depois
+  que a senha e a revogação gravaram; uma falha entre as duas deixa o
+  navegador deslogado, nunca uma sessão antiga viva.
+
 ## Falha relacionada, sem confirmação
 
 Num outro dia, o teste da linha ~582 ("the statistics equal the old home for
@@ -60,6 +76,6 @@ anterior, dependente da ordem. Restringir o teste aos instrutores do seed
 
 ## Critérios de aceitação
 
-- [ ] Nenhuma operação calcula ou verifica hash de senha com uma transação
+- [x] Nenhuma operação calcula ou verifica hash de senha com uma transação
       aberta.
 - [x] O teste da linha ~582 só lê os instrutores do seed.

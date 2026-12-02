@@ -86,6 +86,24 @@ export function inTx<R, Opt extends ServiceOpts>(
 }
 
 /**
+ * Runs `fn` inside a transaction for an operation built with
+ * `transaction: false`: on the caller's transaction when it passed one, and
+ * otherwise on a new one opened on `client`.
+ *
+ * Such an operation receives `client` itself as `tx` when the caller passed
+ * none, which is how the two cases are told apart. It lets the operation do
+ * its slow work (a password hash, say) first, outside any transaction, and
+ * hold the adapter's single transaction lock only for the writes.
+ */
+export function ownTransaction<R>(
+	client: PrismaClient,
+	tx: PrismaTx,
+	fn: (tx: PrismaTx) => Promise<R>,
+): Promise<R> {
+	return tx === client ? client.$transaction(fn) : fn(tx);
+}
+
+/**
  * Wraps `run` with input validation of its arguments and output validation of
  * its result, both switched off by `opts.validate`.
  *

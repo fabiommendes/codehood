@@ -189,11 +189,17 @@ const defineAuthService = defineService()((client) => {
 	 * Returns that session; the other browsers have to log in again. API keys
 	 * are left alone.
 	 *
+	 * No transaction around the whole: the password and the sweep commit
+	 * together after the hash (`user.changePassword`), then the new session
+	 * opens. A failure in between leaves this browser signed out too, never an
+	 * old session alive.
+	 *
 	 * @throws NotAllowed when `input.currentPassword` is not the current one.
 	 * @model AuthLifecycle.ChangePassword
 	 * @model AuthLifecycle.ChangePasswordWithWrongPassword
 	 */
 	const changePassword = op({
+		transaction: false,
 		run: async (
 			tx: PrismaTx,
 			input: PasswordChange,
@@ -215,6 +221,7 @@ const defineAuthService = defineService()((client) => {
 	 * @model AuthLifecycle.ChangePasswordWithWrongPassword
 	 */
 	const apiChangePassword = op({
+		transaction: false,
 		run: async (
 			tx: PrismaTx,
 			input: PasswordChange,
@@ -238,6 +245,7 @@ const defineAuthService = defineService()((client) => {
 	 * @model AuthLifecycle.ManageResetPassword
 	 */
 	const resetPassword = op({
+		transaction: false,
 		run: async (
 			tx: PrismaTx,
 			input: PasswordReset,
@@ -411,20 +419,22 @@ function credentialOperations(client: PrismaClient) {
 		const refusal = checkRedeemable(invite, input.email);
 		if (refusal) throw new InviteError(refusal);
 
+		// Hashed before the transaction, which then holds the lock only for the writes.
+		const account = await users.prepare(
+			{
+				email: input.email,
+				username: input.username,
+				name: input.name,
+				role: invite.invitedRole,
+				password: input.password,
+				githubId: input.githubId || undefined,
+				schoolId: input.schoolId || undefined,
+			},
+			FULL_ACCESS,
+		);
 		const user = await client.$transaction(async (tx) => {
 			const trusted = { ...FULL_ACCESS, tx };
-			const created = await users.create(
-				{
-					email: input.email,
-					username: input.username,
-					name: input.name,
-					role: invite.invitedRole,
-					password: input.password,
-					githubId: input.githubId || undefined,
-					schoolId: input.schoolId || undefined,
-				},
-				trusted,
-			);
+			const created = await users.insert(account, trusted);
 			await invites.redeem(input.token, created.username, input.email, trusted);
 			if (invite.courseId) {
 				await enrollments.create(
