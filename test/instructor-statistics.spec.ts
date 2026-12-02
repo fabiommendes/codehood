@@ -30,6 +30,7 @@ import {
 	tag,
 } from "./conditional-write-exam-support";
 import { legacyLoadInstructorHome } from "./helpers/legacy-instructor-home";
+import { SEEDED_INSTRUCTORS } from "./seed-support";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -580,8 +581,10 @@ test("each attempt's pending count and emptiness equal the exam result's and isE
 });
 
 test("the statistics equal the old home for every instructor of the seed", async () => {
+	// Only the seed's: an instructor another spec left in this worker's
+	// database made the comparison depend on the order the specs ran in.
 	const instructors = await prisma.user.findMany({
-		where: { courses: { some: {} } },
+		where: { username: { in: SEEDED_INSTRUCTORS }, courses: { some: {} } },
 		select: { username: true, name: true, role: true },
 	});
 	expect(instructors.length).toBeGreaterThan(0);

@@ -62,5 +62,4 @@ anterior, dependente da ordem. Restringir o teste aos instrutores do seed
 
 - [ ] Nenhuma operação calcula ou verifica hash de senha com uma transação
       aberta.
-- [ ] O teste da linha ~582 só lê os instrutores do seed, ou a causa do
-      `NotFound` fica explicada.
+- [x] O teste da linha ~582 só lê os instrutores do seed.
