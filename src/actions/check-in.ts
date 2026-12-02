@@ -3,11 +3,13 @@ import { randomBytes } from "node:crypto";
 import type { AstroCookies } from "astro";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
 import { requireUser } from "@/auth/require-user";
-import { SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from "@/config/instance";
+import { setSessionCookie } from "@/auth/session-cookie";
+import { SESSION_COOKIE_OPTIONS } from "@/config/instance";
 import { CheckInError, FieldError, NotFound } from "@/core/error";
 import type { RollCallId } from "@/core/schemas/base";
 import { checkInCode, checkInSignUp } from "@/core/schemas/roll-call";
 import { db } from "@/db";
+import type { SignedIn } from "@/db/services/auth.service";
 import type { CheckInResult } from "@/db/services/roll-call.service";
 import { m } from "@/i18n";
 import { type Href, urls } from "@/urls";
@@ -306,32 +308,14 @@ export const checkIn = {
 					message: m.errors_check_in_no_accounts(),
 				});
 			}
-			let username: string;
+			const { rollCallId: _, ...account } = input;
+			let signedIn: SignedIn;
 			try {
-				const user = await db.user.create(
-					{
-						email: input.email,
-						username: input.username,
-						name: input.name,
-						role: "STUDENT",
-						password: input.password,
-						githubId: input.githubId,
-						schoolId: input.schoolId,
-					},
-					FULL_ACCESS,
-				);
-				username = user.username;
+				signedIn = await db.auth.rollCallSignUp(account);
 			} catch (error) {
 				throw uniqueConstraintError(error) ?? error;
 			}
-			const { token, session } = await db.session.create(
-				{ username },
-				FULL_ACCESS,
-			);
-			context.cookies.set(SESSION_COOKIE, token, {
-				...SESSION_COOKIE_OPTIONS,
-				expires: session.expiresAt,
-			});
+			setSessionCookie(context.cookies, signedIn.session);
 		}),
 	}),
 };

@@ -171,8 +171,9 @@ test("an admin issues no API key for another user, but revokes one", async ({
 
 	const token = await adminToken(request);
 	const headers = { Authorization: `Bearer ${token}`, Cookie: "" };
+	// The route takes no `createdBy` at all.
 	const res = await request.post("/api/api-key", { headers, data: input });
-	expect(res.status()).toBe(403);
+	expect(res.status()).toBe(400);
 	expect(
 		await db.apiKey.findMany({ createdBy: owner.username }, FULL_ACCESS),
 	).toEqual([]);

@@ -24,13 +24,22 @@ export const apiKeyApi = CRUD("/api/api-key", {
 	keySegment: "/[publicId]",
 	// The raw id never leaves the server, and the hash is the stored credential.
 	entity: schema.apiKeySchema.omit({ id: true, keyHash: true }),
-	create: schema.apiKeyCreate,
+	// A key always acts as whoever creates it: a `createdBy` in the body is
+	// refused (400) rather than dropped, so a caller is not misled.
+	create: schema.apiKeyForm.strict(),
 	update: null,
 	filter: schema.apiKeyFilter,
 	key: schema.apiKeyPK,
 	tags: ["Api Keys"],
 	upsert: false,
-	service: db.apiKey,
+	// Issuing and revoking go through `db.auth`, which the auth model's path
+	// tests replay; reading stays on `db.apiKey`.
+	service: {
+		findOne: db.apiKey.findOne,
+		findMany: db.apiKey.findMany,
+		create: db.auth.createApiKey,
+		delete: db.auth.revokeApiKey,
+	},
 });
 
 const courseScope = z.object({ course: schema.courseRef });

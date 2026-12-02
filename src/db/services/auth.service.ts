@@ -21,7 +21,7 @@ import type { apiKeyForm } from "@/core/schemas/api-key";
 import type { CourseId } from "@/core/schemas/base";
 import type { inviteAccept, inviteJoin } from "@/core/schemas/invite";
 import type { sessionLogin } from "@/core/schemas/session";
-import { userByUsername } from "@/core/schemas/user";
+import { userByUsername, type userSignUp } from "@/core/schemas/user";
 import type { ServiceOptsWithoutTx } from "@/db/base-service";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
@@ -56,6 +56,7 @@ export type Credentials = z.infer<typeof sessionLogin>;
 export type InviteAccept = z.infer<typeof inviteAccept>;
 export type InviteJoin = z.infer<typeof inviteJoin>;
 export type OwnApiKeyCreate = z.infer<typeof apiKeyForm>;
+export type StudentSignUp = z.infer<typeof userSignUp>;
 export type UserByUsername = z.infer<typeof userByUsername>;
 
 /// An account and the session just opened for it.
@@ -441,7 +442,25 @@ function credentialOperations(client: PrismaClient) {
 		return { user, session };
 	}
 
-	return { login, apiLogin, logout, acceptInvite };
+	/**
+	 * Creates a student account and opens a session for it, as a roll call
+	 * that acts as an invite does (`checkIn.signUp`).
+	 *
+	 * The credential is the claim cookie a valid scan left, which the action
+	 * checks before calling this. Not in the auth model yet. A
+	 * unique-constraint violation on the new account surfaces as the Prisma
+	 * error it is.
+	 */
+	async function rollCallSignUp(input: StudentSignUp): Promise<SignedIn> {
+		const user = await users.create({ ...input, role: "STUDENT" }, FULL_ACCESS);
+		const session = await sessions.create(
+			{ username: user.username },
+			FULL_ACCESS,
+		);
+		return { user, session };
+	}
+
+	return { login, apiLogin, logout, acceptInvite, rollCallSignUp };
 
 	// Private utilities -------------------------------------------------------
 
@@ -464,8 +483,8 @@ function credentialOperations(client: PrismaClient) {
 /**
  * The auth service of `client` (the shared client by default).
  *
- * Besides the operations it carries `login`, `apiLogin`, `logout` and
- * `acceptInvite`, bound to the same client; see {@link credentialOperations}.
+ * Besides the operations it carries `login`, `apiLogin`, `logout`,
+ * `acceptInvite` and `rollCallSignUp`, bound to the same client; see {@link credentialOperations}.
  */
 export function makeAuthService(client: PrismaClient = prisma) {
 	return { ...defineAuthService(client), ...credentialOperations(client) };
