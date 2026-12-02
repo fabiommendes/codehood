@@ -9,7 +9,8 @@ import {
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "@/db/client";
 import { DEFAULT_E2E_WORKERS, DEFAULT_TEST_PORT } from "./default-port";
 
 /**
@@ -222,9 +223,11 @@ if (process.env.TEST_FILL) {
 
 // The workers copy the database file alone, so what the seed left in its
 // `-wal` is folded into the file first.
-const seeded = new DatabaseSync(TEST_SEEDED_DB_PATH);
-seeded.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-seeded.close();
+const seeded = new PrismaClient({
+	adapter: new PrismaBetterSqlite3({ url: `file:${TEST_SEEDED_DB_PATH}` }),
+});
+await seeded.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
+await seeded.$disconnect();
 
 // `--rtk` and `--scope` are consumed here rather than forwarded: they select
 // how Playwright is launched, not how it runs.

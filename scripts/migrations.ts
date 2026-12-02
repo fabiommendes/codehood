@@ -26,8 +26,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "@/db/client";
 
 const MIGRATIONS_DIR = "prisma/migrations";
 const SCHEMA = "prisma/schema.prisma";
@@ -107,25 +108,36 @@ function unquote(identifier: string): string {
 	return identifier.replace(/^["`]|["`]$/g, "");
 }
 
-function columnsOf(db: DatabaseSync, table: string): string[] {
-	const rows = db.prepare(`PRAGMA table_info("${table}")`).all() as {
-		name: string;
-	}[];
-	return rows.map((row) => row.name);
+/// The column of `PRAGMA table_info`.
+interface TableColumn {
+	name: string;
+	type: string;
+	notnull: number | bigint;
+	dflt_value: string | null;
+	pk: number | bigint;
+}
+
+async function tableInfo(
+	db: PrismaClient,
+	table: string,
+): Promise<TableColumn[]> {
+	return db.$queryRawUnsafe<TableColumn[]>(`PRAGMA table_info("${table}")`);
+}
+
+async function columnsOf(db: PrismaClient, table: string): Promise<string[]> {
+	return (await tableInfo(db, table)).map((row) => row.name);
 }
 
 /// Columns a row must give a value for: NOT NULL, no default, not the rowid.
-function requiredColumnsOf(db: DatabaseSync, table: string): string[] {
-	const rows = db.prepare(`PRAGMA table_info("${table}")`).all() as {
-		name: string;
-		type: string;
-		notnull: number;
-		dflt_value: string | null;
-		pk: number;
-	}[];
-	return rows
-		.filter((row) => row.notnull === 1 && row.dflt_value === null)
-		.filter((row) => !(row.pk === 1 && row.type.toUpperCase() === "INTEGER"))
+async function requiredColumnsOf(
+	db: PrismaClient,
+	table: string,
+): Promise<string[]> {
+	return (await tableInfo(db, table))
+		.filter((row) => Number(row.notnull) === 1 && row.dflt_value === null)
+		.filter(
+			(row) => !(Number(row.pk) === 1 && row.type.toUpperCase() === "INTEGER"),
+		)
 		.map((row) => row.name);
 }
 
@@ -133,7 +145,7 @@ function requiredColumnsOf(db: DatabaseSync, table: string): string[] {
  * Replays `sql` statement by statement and returns what it would destroy in a
  * database that holds data.
  */
-function replay(db: DatabaseSync, sql: string): string[] {
+async function replay(db: PrismaClient, sql: string): Promise<string[]> {
 	const losses: string[] = [];
 	const redefined = new Set<string>();
 	for (const statement of statements(sql)) {
@@ -151,10 +163,10 @@ function replay(db: DatabaseSync, sql: string): string[] {
 			const read = new Set(
 				[...copy[3].matchAll(/"(\w+)"/g)].map((match) => match[1]),
 			);
-			for (const column of columnsOf(db, copy[4])) {
+			for (const column of await columnsOf(db, copy[4])) {
 				if (!read.has(column)) losses.push(`drops column ${copy[4]}.${column}`);
 			}
-			for (const column of requiredColumnsOf(db, `new_${copy[1]}`)) {
+			for (const column of await requiredColumnsOf(db, `new_${copy[1]}`)) {
 				if (!filled.has(column)) {
 					losses.push(
 						`fails if ${copy[4]} has rows: ${column} is required and has no default`,
@@ -172,16 +184,20 @@ function replay(db: DatabaseSync, sql: string): string[] {
 		if (dropColumn) {
 			losses.push(`drops column ${dropColumn[1]}.${dropColumn[2]}`);
 		}
-		db.exec(statement);
+		await db.$executeRawUnsafe(statement);
 	}
 	return losses;
 }
 
 /// Checks the pending migrations and returns whether they may be released.
-function checkPending(): boolean {
+async function checkPending(): Promise<boolean> {
 	const pending = uncommittedDirs();
 	const scratch = mkdtempSync(join(tmpdir(), "codehood-migrations-"));
-	const db = new DatabaseSync(join(scratch, "replay.db"));
+	const db = new PrismaClient({
+		adapter: new PrismaBetterSqlite3({
+			url: `file:${join(scratch, "replay.db")}`,
+		}),
+	});
 	let ok = true;
 	try {
 		for (const dir of migrationDirs()) {
@@ -190,12 +206,14 @@ function checkPending(): boolean {
 				"utf8",
 			);
 			if (!pending.has(dir)) {
-				db.exec(sql);
+				for (const statement of statements(sql)) {
+					await db.$executeRawUnsafe(statement);
+				}
 				continue;
 			}
 			let losses: string[];
 			try {
-				losses = replay(db, sql);
+				losses = await replay(db, sql);
 			} catch (error) {
 				console.error(`✖ ${dir}: does not run: ${(error as Error).message}`);
 				ok = false;
@@ -211,7 +229,7 @@ function checkPending(): boolean {
 			if (!args["allow-data-loss"]) ok = false;
 		}
 	} finally {
-		db.close();
+		await db.$disconnect();
 		rmSync(scratch, { recursive: true, force: true });
 	}
 	if (!ok && !args["allow-data-loss"]) {
@@ -230,7 +248,7 @@ if (args.check) {
 		console.error(diff);
 		process.exit(1);
 	}
-	process.exit(checkPending() ? 0 : 1);
+	process.exit((await checkPending()) ? 0 : 1);
 }
 
 if (diff) {
@@ -246,4 +264,4 @@ if (diff) {
 	console.log("▶ Migrations match the schema");
 }
 
-process.exit(checkPending() ? 0 : 1);
+process.exit((await checkPending()) ? 0 : 1);

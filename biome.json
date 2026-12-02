@@ -154,6 +154,10 @@
 			"plugins": ["./tools/lint/internal-ops.grit"]
 		},
 		{
+			"includes": ["**"],
+			"plugins": ["./tools/lint/sqlite-imports.grit"]
+		},
+		{
 			"includes": ["**/*.astro"],
 			"linter": {
 				"rules": {

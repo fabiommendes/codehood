@@ -1,0 +1,26 @@
+language js
+
+// The database is reached through Prisma only, so every query sees the
+// generated, branded types and the schema it was built from. A second SQLite
+// library in the same process also breaks the Prisma connection: closing its
+// handle drops the POSIX locks Prisma holds on the same file, and the WAL
+// becomes unusable ("disk I/O error"). For SQL Prisma cannot type (a PRAGMA,
+// a script replayed in a scratch database), use `$queryRawUnsafe` or
+// `$executeRawUnsafe` on a `PrismaClient` with `PrismaBetterSqlite3`.
+// `biome.json` applies this rule to the whole project.
+or {
+	JsImport() as $found where { $found <: contains JsModuleSource() as $src },
+	JsExport() as $found where { $found <: contains JsModuleSource() as $src },
+	JsImportCallExpression() as $found where {
+		$found <: contains JsStringLiteralExpression() as $src
+	},
+	JsCallExpression(callee=`require`) as $found where {
+		$found <: contains JsStringLiteralExpression() as $src
+	}
+} where {
+	$src <: or {
+		r"[\"']node:sqlite[\"']",
+		r"[\"']better-sqlite3[\"']"
+	},
+	register_diagnostic(span=$found, message="Do not import `node:sqlite` or `better-sqlite3`: reach the database through Prisma (`$queryRawUnsafe`/`$executeRawUnsafe` for raw SQL).", severity="error")
+}
