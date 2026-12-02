@@ -1,7 +1,6 @@
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@/db/client";
 import { TEST_DB_PATH, TEST_SEEDED_DB_PATH } from "./env";
@@ -56,35 +55,41 @@ export function openSeededDatabase(): SeededDatabase {
  * transaction the server sees committed as a whole. The rows keep their ids,
  * so URLs built from the seed resolve.
  */
-export function restoreSeededDatabase(): void {
-	const database = new DatabaseSync(TEST_DB_PATH);
-	try {
+export async function restoreSeededDatabase(): Promise<void> {
+	// A client of its own: the ATTACH stays off the connection the spec uses,
+	// and closing it drops the attachment.
+	const client = new PrismaClient({
 		// The server may be writing; wait for it rather than fail.
-		database.exec("PRAGMA busy_timeout = 10000");
-		database.exec("PRAGMA foreign_keys = OFF");
-		database.prepare("ATTACH DATABASE ? AS seed").run(TEST_SEEDED_DB_PATH);
-		const tables = database
-			.prepare(
-				`SELECT name FROM seed.sqlite_master
-				 WHERE type = 'table'
-				   AND name NOT LIKE 'sqlite_%'
-				   AND name NOT LIKE '_prisma%'`,
-			)
-			.all() as { name: string }[];
-		database.exec("BEGIN IMMEDIATE");
-		try {
-			for (const { name } of tables) {
-				database.exec(`DELETE FROM main."${name}"`);
-				database.exec(
-					`INSERT INTO main."${name}" SELECT * FROM seed."${name}"`,
-				);
-			}
-			database.exec("COMMIT");
-		} catch (error) {
-			database.exec("ROLLBACK");
-			throw error;
-		}
+		adapter: new PrismaBetterSqlite3({
+			url: `file:${TEST_DB_PATH}`,
+			timeout: 10_000,
+		}),
+	});
+	try {
+		// Off, a DELETE fires no cascade into a table already refilled.
+		await client.$executeRawUnsafe("PRAGMA foreign_keys = OFF");
+		await client.$executeRawUnsafe(
+			"ATTACH DATABASE ? AS seed",
+			TEST_SEEDED_DB_PATH,
+		);
+		const tables = await client.$queryRawUnsafe<{ name: string }[]>(
+			`SELECT name FROM main.sqlite_master
+			 WHERE type = 'table'
+			   AND name NOT LIKE 'sqlite_%'
+			   AND name NOT LIKE '_prisma%'`,
+		);
+		await client.$transaction(
+			async (tx) => {
+				for (const { name } of tables) {
+					await tx.$executeRawUnsafe(`DELETE FROM main."${name}"`);
+					await tx.$executeRawUnsafe(
+						`INSERT INTO main."${name}" SELECT * FROM seed."${name}"`,
+					);
+				}
+			},
+			{ timeout: 60_000 },
+		);
 	} finally {
-		database.close();
+		await client.$disconnect();
 	}
 }
