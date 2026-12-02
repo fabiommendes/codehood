@@ -84,3 +84,5 @@ skills-lock.json
 # Mutation testing (pnpm run test:mutation): reports and Stryker's sandboxes
 /reports/
 .stryker-tmp/
+
+dev/issues/security-*.md
