@@ -4,6 +4,7 @@ import {
 	test as base,
 	type Page,
 } from "@playwright/test";
+import { emptyWorkerData, restoreSeededDatabase } from "./seed-support";
 
 export * from "@playwright/test";
 
@@ -64,14 +65,37 @@ function watchBrowser(browser: Browser): void {
 	};
 }
 
+/** The fixtures that give a test the seed. */
+interface SeedFixtures {
+	/// Whether the test runs on the seed (`test.use({ seeded: true })`): put back before it, emptied after it.
+	seeded: boolean;
+	/// Restores and empties the seed around the test when `seeded` is set.
+	seedState: undefined;
+}
+
 /**
  * Playwright's `test`, with every page waiting for its islands to hydrate
  * after `goto` and `reload`.
  *
- * Specs that open pages import `test` from here instead of `@playwright/test`.
+ * Specs that open pages import `test` from here instead of `@playwright/test`,
+ * and so does any spec that reads the seed: every worker's database starts
+ * empty, and `test.use({ seeded: true })` puts the seed back for each test.
  * Navigation by a click on a link is not covered.
  */
-export const test = base.extend<object, object>({
+export const test = base.extend<SeedFixtures, object>({
+	seeded: [false, { option: true }],
+	// Every worker starts with no rows and a seeded test leaves none of the
+	// seed behind, so a spec that reads the seed without asking for it fails
+	// in any order.
+	seedState: [
+		async ({ seeded }, use) => {
+			if (!seeded) return use(undefined);
+			await restoreSeededDatabase();
+			await use(undefined);
+			await emptyWorkerData();
+		},
+		{ auto: true },
+	],
 	browser: async ({ browser }, use) => {
 		watchBrowser(browser);
 		await use(browser);

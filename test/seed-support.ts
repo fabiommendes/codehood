@@ -1,9 +1,23 @@
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import {
+	copyFileSync,
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@/db/client";
-import { TEST_DB_PATH, TEST_SEEDED_DB_PATH } from "./env";
+import {
+	TEST_DB_PATH,
+	TEST_REPOSITORY_ROOT,
+	TEST_RESOURCE_ROOT,
+	TEST_SEEDED_DB_PATH,
+	TEST_SEEDED_REPOSITORY_ROOT,
+	TEST_SEEDED_RESOURCE_ROOT,
+} from "./env";
 
 /// The instructors the dev seed creates; their courses are the ones it fills.
 export const SEEDED_INSTRUCTORS = ["ada", "alan", "instructor"];
@@ -46,16 +60,36 @@ export function openSeededDatabase(): SeededDatabase {
 }
 
 /**
- * Puts the seed back in the worker's own database, the one its server reads.
+ * Puts the seed back in the worker's database and file directories.
  *
- * For an `e2e` spec whose pages show seeded rows. The spec files that ran
- * before it in the same worker may have emptied the database
- * (`resetDatabase`) or changed the seeded rows, so every table is emptied and
- * refilled from the seeded database `test/run.ts` prepares, in one
- * transaction the server sees committed as a whole. The rows keep their ids,
- * so URLs built from the seed resolve.
+ * Every table is emptied and refilled from the seeded database `test/run.ts`
+ * prepares, in one transaction a running server sees committed as a whole.
+ * The rows keep their ids, so URLs built from the seed resolve, and the blobs
+ * and team repositories the seed wrote are copied back beside them.
+ * Specs ask for it through `test.use({ seeded: true })` (`test/fixtures.ts`).
  */
 export async function restoreSeededDatabase(): Promise<void> {
+	await replaceRows(true);
+	resetDirectory(TEST_RESOURCE_ROOT, TEST_SEEDED_RESOURCE_ROOT);
+	resetDirectory(TEST_REPOSITORY_ROOT, TEST_SEEDED_REPOSITORY_ROOT);
+}
+
+/**
+ * Leaves the worker's database and file directories as every worker starts: no rows, no files.
+ *
+ * New rows reuse the ids of deleted ones, so a team repository left on disk
+ * would collide with the next team that gets its id.
+ */
+export async function emptyWorkerData(): Promise<void> {
+	await replaceRows(false);
+	resetDirectory(TEST_RESOURCE_ROOT);
+	resetDirectory(TEST_REPOSITORY_ROOT);
+}
+
+// Private utilities -----------------------------------------------------------
+
+/// Empties every table of the worker's database, then refills it from the seed when `fromSeed`.
+async function replaceRows(fromSeed: boolean): Promise<void> {
 	// A client of its own: the ATTACH stays off the connection the spec uses,
 	// and closing it drops the attachment.
 	const client = new PrismaClient({
@@ -82,9 +116,11 @@ export async function restoreSeededDatabase(): Promise<void> {
 			async (tx) => {
 				for (const { name } of tables) {
 					await tx.$executeRawUnsafe(`DELETE FROM main."${name}"`);
-					await tx.$executeRawUnsafe(
-						`INSERT INTO main."${name}" SELECT * FROM seed."${name}"`,
-					);
+					if (fromSeed) {
+						await tx.$executeRawUnsafe(
+							`INSERT INTO main."${name}" SELECT * FROM seed."${name}"`,
+						);
+					}
 				}
 			},
 			{ timeout: 60_000 },
@@ -92,4 +128,13 @@ export async function restoreSeededDatabase(): Promise<void> {
 	} finally {
 		await client.$disconnect();
 	}
+}
+
+/// Empties `directory`, then fills it with a copy of `source` when given.
+function resetDirectory(directory: string, source?: string): void {
+	rmSync(directory, { recursive: true, force: true });
+	if (source && existsSync(source)) {
+		cpSync(source, directory, { recursive: true });
+	}
+	mkdirSync(directory, { recursive: true });
 }

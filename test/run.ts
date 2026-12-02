@@ -1,5 +1,6 @@
 import { execSync, spawnSync } from "node:child_process";
 import {
+	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readFileSync,
@@ -152,6 +153,7 @@ const {
 	TEST_BASE_URL,
 	TEST_DATABASE_URL,
 	TEST_SEEDED_DB_PATH,
+	TEST_EMPTY_DB_PATH,
 	TEST_DB_DIR,
 	TEST_DIST_DIR,
 	TEST_AUTOSAVE_ROOT,
@@ -203,31 +205,36 @@ execSync(
 	},
 );
 
-// The demo accounts and courses used to appear on the first request, seeded by
-// a middleware that no longer exists. Seed them here instead, so a spec that
-// logs in as `admin` still finds one.
+// The schema without rows: every worker's database starts as a copy of it,
+// and a spec that reads the seed asks for it (`test.use({ seeded: true })`).
+copyFileSync(TEST_SEEDED_DB_PATH, TEST_EMPTY_DB_PATH);
+
+// The seed, which the workers copy back when a spec asks for it and which
+// `openSeededDatabase` reads.
 execSync("node_modules/.bin/tsx prisma/seed.ts", {
 	env: process.env,
 	stdio: "inherit",
 });
 
-// `TEST_FILL=<scale>` adds bulk data in courses of its own to the seeded
-// database, before the workers copy it: the same specs then run against full
+// `TEST_FILL=<scale>` adds bulk data in courses of its own to the empty
+// database every worker starts from, before the workers copy it: the same specs then run against full
 // tables, which shows the queries that depend on the size of the whole table.
 if (process.env.TEST_FILL) {
 	execSync(
-		`node_modules/.bin/tsx test/fill/fill.ts --url "${TEST_DATABASE_URL}" --scale ${Number(process.env.TEST_FILL)}`,
+		`node_modules/.bin/tsx test/fill/fill.ts --url "file:${TEST_EMPTY_DB_PATH}" --scale ${Number(process.env.TEST_FILL)}`,
 		{ env: process.env, stdio: "inherit" },
 	);
 }
 
-// The workers copy the database file alone, so what the seed left in its
-// `-wal` is folded into the file first.
-const seeded = new PrismaClient({
-	adapter: new PrismaBetterSqlite3({ url: `file:${TEST_SEEDED_DB_PATH}` }),
-});
-await seeded.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
-await seeded.$disconnect();
+// The workers copy the database files alone, so what the seed and the fill
+// left in their `-wal` is folded into each file first.
+for (const file of [TEST_SEEDED_DB_PATH, TEST_EMPTY_DB_PATH]) {
+	const client = new PrismaClient({
+		adapter: new PrismaBetterSqlite3({ url: `file:${file}` }),
+	});
+	await client.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)");
+	await client.$disconnect();
+}
 
 // `--rtk` and `--scope` are consumed here rather than forwarded: they select
 // how Playwright is launched, not how it runs.

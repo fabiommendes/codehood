@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_E2E_WORKERS, DEFAULT_TEST_PORT } from "./default-port";
@@ -53,6 +53,11 @@ export const TEST_DB_DIR = existsSync(SHARED_MEMORY)
 /// The database `test/run.ts` pushes the schema to and seeds. Every worker
 /// starts from a copy of it.
 export const TEST_SEEDED_DB_PATH = path.join(TEST_DB_DIR, "test.db");
+
+/// The schema without rows, saved by `test/run.ts` before it seeds: every
+/// worker's database starts as a copy of it, and a spec that needs the seed
+/// asks for it with `test.use({ seeded: true })` (`test/fixtures.ts`).
+export const TEST_EMPTY_DB_PATH = path.join(TEST_DB_DIR, "empty.db");
 
 /// What one `e2e` worker and its server share, and no other worker touches.
 export interface E2eSlot {
@@ -119,7 +124,7 @@ export const TEST_DB_PATH = UNIT_WORKER
 export const TEST_DATABASE_URL = `file:${TEST_DB_PATH}`;
 
 /// Where `test/run.ts` seeds the blobs every worker starts from.
-const SEEDED_RESOURCE_ROOT = path.join(TEST_TMP_DIR, "resources");
+export const TEST_SEEDED_RESOURCE_ROOT = path.join(TEST_TMP_DIR, "resources");
 
 /**
  * Where test blobs get written — kept out of the real `storage/resources` a
@@ -129,10 +134,10 @@ export const TEST_RESOURCE_ROOT = UNIT_WORKER
 	? path.join(TEST_TMP_DIR, `resources-worker-${WORKER_INDEX}`)
 	: E2E_WORKER
 		? SLOT.resourceRoot
-		: SEEDED_RESOURCE_ROOT;
+		: TEST_SEEDED_RESOURCE_ROOT;
 
 /// Where `test/run.ts` seeds the team repositories every worker starts from.
-const SEEDED_REPOSITORY_ROOT = path.join(TEST_TMP_DIR, "repos");
+export const TEST_SEEDED_REPOSITORY_ROOT = path.join(TEST_TMP_DIR, "repos");
 
 /**
  * Where the bare repositories of teams get written — kept out of the real
@@ -142,7 +147,7 @@ export const TEST_REPOSITORY_ROOT = UNIT_WORKER
 	? path.join(TEST_TMP_DIR, `repos-worker-${WORKER_INDEX}`)
 	: E2E_WORKER
 		? SLOT.repositoryRoot
-		: SEEDED_REPOSITORY_ROOT;
+		: TEST_SEEDED_REPOSITORY_ROOT;
 
 /**
  * Where the autosave log of each exam gets written, one file per exam. Starts
@@ -155,31 +160,11 @@ export const TEST_AUTOSAVE_ROOT = UNIT_WORKER
 		? SLOT.autosaveRoot
 		: path.join(TEST_TMP_DIR, "autosaves");
 
-/// Gives a worker the files the seed wrote under `seeded`, which its copy of
-/// the seeded database points at.
-function copySeeded(seeded: string, target: string): void {
-	if (existsSync(target)) return;
-	if (existsSync(seeded)) {
-		cpSync(seeded, target, { recursive: true });
-	}
-	mkdirSync(target, { recursive: true });
-}
-
-/// Blobs of repository files and attachments.
-function copySeededBlobs(target: string): void {
-	copySeeded(SEEDED_RESOURCE_ROOT, target);
-}
-
-/// Bare repositories of the seeded teams.
-function copySeededRepositories(target: string): void {
-	copySeeded(SEEDED_REPOSITORY_ROOT, target);
-}
-
-/** Creates the database and the blob directory of `slot`, unless they exist. */
+/** Creates the empty database and the file directories of `slot`, unless they exist. */
 export function prepareE2eSlot(slot: E2eSlot): void {
-	if (!existsSync(slot.dbPath)) copyFileSync(TEST_SEEDED_DB_PATH, slot.dbPath);
-	copySeededBlobs(slot.resourceRoot);
-	copySeededRepositories(slot.repositoryRoot);
+	if (!existsSync(slot.dbPath)) copyFileSync(TEST_EMPTY_DB_PATH, slot.dbPath);
+	mkdirSync(slot.resourceRoot, { recursive: true });
+	mkdirSync(slot.repositoryRoot, { recursive: true });
 }
 
 // `playwright.config.ts` imports this module, and a worker loads the config
@@ -187,10 +172,10 @@ export function prepareE2eSlot(slot: E2eSlot): void {
 // time `src/db/client.ts` opens the database.
 if (UNIT_WORKER) {
 	if (!existsSync(TEST_DB_PATH)) {
-		copyFileSync(TEST_SEEDED_DB_PATH, TEST_DB_PATH);
+		copyFileSync(TEST_EMPTY_DB_PATH, TEST_DB_PATH);
 	}
-	copySeededBlobs(TEST_RESOURCE_ROOT);
-	copySeededRepositories(TEST_REPOSITORY_ROOT);
+	mkdirSync(TEST_RESOURCE_ROOT, { recursive: true });
+	mkdirSync(TEST_REPOSITORY_ROOT, { recursive: true });
 	mkdirSync(TEST_AUTOSAVE_ROOT, { recursive: true });
 	process.env.AUTOSAVE_ROOT = TEST_AUTOSAVE_ROOT;
 	process.env.DATABASE_URL = TEST_DATABASE_URL;

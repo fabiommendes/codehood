@@ -236,10 +236,14 @@ Run them in this order of priority:
    every edit.
 
 Prefer a `unit` spec for a new test: cover the rule in the service and leave to
-`e2e` only what needs a browser or the HTTP layer. A `unit` spec gets a copy of
-the seeded database per worker, so it must not depend on rows another spec file
-left behind. The same holds for `e2e`: each worker has its own server, database
-and blobs, and the order between spec files is not fixed.
+`e2e` only what needs a browser or the HTTP layer. Each worker (and, in `e2e`,
+its server) has a database and blob directories of its own, which start empty:
+the schema, no rows. The order between spec files is not fixed, so a spec must
+not depend on rows another spec file left behind. A spec that needs the seed
+imports `test` from `test/fixtures.ts` and declares `test.use({ seeded: true })`
+(for the file or a `describe`): the seed and its files are put back before each
+of its tests (~30 ms) and emptied after. A spec that only reads the seed can
+open a private copy instead (`openSeededDatabase` in `test/seed-support.ts`).
 
 An `e2e` spec imports `test` and `expect` from `test/fixtures.ts`, not from
 `@playwright/test`: its pages wait for the islands to hydrate after `goto` and

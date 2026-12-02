@@ -4,17 +4,13 @@
  * the histories the seed leaves in `test-02`: hopper (exact times, paste,
  * full wipe, code that starts from unseen text), hamilton (marker, rebase,
  * saved answer that differs, events) and liskov (old batches, a limit).
- *
- * The worker's database is shared with the spec files that run before this
- * one, and many of them empty it, so the seed is put back first.
  */
 import { prisma } from "@/db/client";
 import { urls } from "@/urls";
 import { expect, type Page, test } from "./fixtures";
-import { restoreSeededDatabase } from "./seed-support";
 import { logInAs } from "./stories/helpers";
 
-test.beforeAll(restoreSeededDatabase);
+test.use({ seeded: true });
 
 const exam = urls
 	.course({ discipline: "cs101", instructor: "ada", edition: "2026-2" })

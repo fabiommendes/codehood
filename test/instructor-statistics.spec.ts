@@ -10,7 +10,6 @@
  * practice, draft and simulated attempts, several exams and courses, and the
  * seeded database.
  */
-import { expect, test } from "@playwright/test";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
 import { NotAllowed } from "@/core/error";
@@ -29,8 +28,8 @@ import {
 	makeExam,
 	tag,
 } from "./conditional-write-exam-support";
+import { expect, test } from "./fixtures";
 import { legacyLoadInstructorHome } from "./helpers/legacy-instructor-home";
-import { restoreSeededDatabase, SEEDED_INSTRUCTORS } from "./seed-support";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -580,25 +579,25 @@ test("each attempt's pending count and emptiness equal the exam result's and isE
 	expect(counts.filter(({ empty }) => empty).length).toBe(3);
 });
 
-test("the statistics equal the old home for every instructor of the seed", async () => {
-	// Specs that ran before in this worker may have emptied the seed or left
-	// instructors of their own, so the seed is put back and only its
-	// instructors are compared.
-	await restoreSeededDatabase();
-	const instructors = await prisma.user.findMany({
-		where: { username: { in: SEEDED_INSTRUCTORS }, courses: { some: {} } },
-		select: { username: true, name: true, role: true },
-	});
-	expect(instructors.length).toBeGreaterThan(0);
-	for (const instructor of instructors) {
-		const actor = instructor as UserActor;
-		for (const now of [NOW, at(-30 * DAY), at(30 * DAY)]) {
-			expect(
-				await loadInstructorHome(actor, now),
-				`${instructor.username} at ${now.toISOString()}`,
-			).toEqual(await legacyLoadInstructorHome(actor, now));
+test.describe("on the seed", () => {
+	test.use({ seeded: true });
+
+	test("the statistics equal the old home for every instructor of the seed", async () => {
+		const instructors = await prisma.user.findMany({
+			where: { courses: { some: {} } },
+			select: { username: true, name: true, role: true },
+		});
+		expect(instructors.length).toBeGreaterThan(0);
+		for (const instructor of instructors) {
+			const actor = instructor as UserActor;
+			for (const now of [NOW, at(-30 * DAY), at(30 * DAY)]) {
+				expect(
+					await loadInstructorHome(actor, now),
+					`${instructor.username} at ${now.toISOString()}`,
+				).toEqual(await legacyLoadInstructorHome(actor, now));
+			}
 		}
-	}
+	});
 });
 
 test("only the course's instructor reads its statistics", async () => {
