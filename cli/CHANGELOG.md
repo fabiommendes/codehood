@@ -5,6 +5,8 @@ CLI shares the server's version and is released with it.
 
 ## Unreleased
 
+## 0.8.0 (2026-12-02)
+
 ### Fixed
 
 - `codehood assignment status` escreve os caracteres de controle do nome e dos

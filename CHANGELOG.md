@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.0 (2026-12-02)
+
 ### Added
 
 - Uma prova pode bloquear copiar o enunciado e colar nos campos de resposta

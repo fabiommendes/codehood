@@ -1,0 +1,2479 @@
+{
+	"schema": 1,
+	"version": "0.8.0",
+	"commit": "ff6b242",
+	"date": "2026-12-02",
+	"tools": {
+		"scc": "4.1.0",
+		"fta": "3.1.0",
+		"typeCoverage": "2.31.2"
+	},
+	"totals": {
+		"product": {
+			"files": 746,
+			"code": 106816,
+			"comment": 18440,
+			"blank": 8650,
+			"cyclo": {
+				"sum": 9726,
+				"mean": 13.04,
+				"p90": 34,
+				"max": 255
+			},
+			"halstead": {
+				"volume": 2211811,
+				"effort": 125539970,
+				"bugs": 737.27
+			},
+			"fta": {
+				"mean": 37.74,
+				"p90": 62.99
+			},
+			"typeCoverage": 99.92
+		},
+		"all": {
+			"files": 1335,
+			"code": 254342,
+			"comment": 26537,
+			"blank": 25172,
+			"cyclo": {
+				"sum": 15109,
+				"mean": 11.32,
+				"p90": 28,
+				"max": 287
+			},
+			"halstead": {
+				"volume": 6875466,
+				"effort": 402763508,
+				"bugs": 2291.82
+			},
+			"fta": {
+				"mean": 40.89,
+				"p90": 68.57
+			},
+			"typeCoverage": 99.57
+		}
+	},
+	"byGroup": {
+		"packages": {
+			"files": 38,
+			"code": 3676,
+			"comment": 1155,
+			"blank": 367,
+			"cyclo": {
+				"sum": 479,
+				"mean": 12.61,
+				"p90": 40,
+				"max": 92
+			},
+			"halstead": {
+				"volume": 80319,
+				"effort": 3815479,
+				"bugs": 26.77
+			},
+			"fta": {
+				"mean": 34.19,
+				"p90": 62.12
+			},
+			"typeCoverage": 99.84
+		},
+		"scripts": {
+			"files": 63,
+			"code": 9189,
+			"comment": 1230,
+			"blank": 696,
+			"cyclo": {
+				"sum": 1187,
+				"mean": 18.84,
+				"p90": 43,
+				"max": 140
+			},
+			"halstead": {
+				"volume": 271949,
+				"effort": 16597073,
+				"bugs": 90.65
+			},
+			"fta": {
+				"mean": 46.83,
+				"p90": 63.46
+			},
+			"typeCoverage": 99.8
+		},
+		"src": {
+			"files": 708,
+			"code": 103140,
+			"comment": 17285,
+			"blank": 8283,
+			"cyclo": {
+				"sum": 9247,
+				"mean": 13.06,
+				"p90": 34,
+				"max": 255
+			},
+			"halstead": {
+				"volume": 2131491,
+				"effort": 121724491,
+				"bugs": 710.5
+			},
+			"fta": {
+				"mean": 37.93,
+				"p90": 63.19
+			},
+			"typeCoverage": 99.93
+		},
+		"test": {
+			"files": 526,
+			"code": 138337,
+			"comment": 6867,
+			"blank": 15826,
+			"cyclo": {
+				"sum": 4196,
+				"mean": 7.98,
+				"p90": 19,
+				"max": 287
+			},
+			"halstead": {
+				"volume": 4391706,
+				"effort": 260626464,
+				"bugs": 1463.9
+			},
+			"fta": {
+				"mean": 44.65,
+				"p90": 71.61
+			},
+			"typeCoverage": 99.37
+		}
+	},
+	"byLayer": {
+		"0 base": {
+			"files": 125,
+			"code": 11559,
+			"comment": 3418,
+			"blank": 1518,
+			"cyclo": {
+				"sum": 1041,
+				"mean": 8.33,
+				"p90": 27,
+				"max": 92
+			},
+			"halstead": {
+				"volume": 240471,
+				"effort": 8244248,
+				"bugs": 80.16
+			},
+			"fta": {
+				"mean": 27.81,
+				"p90": 58.15
+			},
+			"typeCoverage": 99.9
+		},
+		"1 domínio": {
+			"files": 50,
+			"code": 3237,
+			"comment": 769,
+			"blank": 306,
+			"cyclo": {
+				"sum": 450,
+				"mean": 9,
+				"p90": 24,
+				"max": 55
+			},
+			"halstead": {
+				"volume": 71319,
+				"effort": 3346591,
+				"bugs": 23.77
+			},
+			"fta": {
+				"mean": 29.32,
+				"p90": 56.72
+			},
+			"typeCoverage": 99.62
+		},
+		"2 serviços puros": {
+			"files": 58,
+			"code": 10546,
+			"comment": 2597,
+			"blank": 871,
+			"cyclo": {
+				"sum": 1615,
+				"mean": 27.84,
+				"p90": 70,
+				"max": 165
+			},
+			"halstead": {
+				"volume": 254851,
+				"effort": 18003911,
+				"bugs": 84.95
+			},
+			"fta": {
+				"mean": 50.43,
+				"p90": 67.77
+			},
+			"typeCoverage": 99.86
+		},
+		"3 instrumentação": {
+			"files": 6,
+			"code": 409,
+			"comment": 101,
+			"blank": 47,
+			"cyclo": {
+				"sum": 54,
+				"mean": 9,
+				"p90": 16,
+				"max": 16
+			},
+			"halstead": {
+				"volume": 9353,
+				"effort": 307046,
+				"bugs": 3.12
+			},
+			"fta": {
+				"mean": 39.12,
+				"p90": 50.66
+			},
+			"typeCoverage": 99.19
+		},
+		"4 dados": {
+			"files": 95,
+			"code": 29802,
+			"comment": 6153,
+			"blank": 2277,
+			"cyclo": {
+				"sum": 2203,
+				"mean": 23.19,
+				"p90": 59,
+				"max": 157
+			},
+			"halstead": {
+				"volume": 657160,
+				"effort": 47573563,
+				"bugs": 219.05
+			},
+			"fta": {
+				"mean": 46.61,
+				"p90": 72.6
+			},
+			"typeCoverage": 99.98
+		},
+		"5 interface": {
+			"files": 108,
+			"code": 10352,
+			"comment": 1987,
+			"blank": 815,
+			"cyclo": {
+				"sum": 990,
+				"mean": 9.17,
+				"p90": 25,
+				"max": 52
+			},
+			"halstead": {
+				"volume": 207235,
+				"effort": 8158241,
+				"bugs": 69.08
+			},
+			"fta": {
+				"mean": 38.82,
+				"p90": 57.03
+			},
+			"typeCoverage": 99.96
+		},
+		"6 componentes": {
+			"files": 209,
+			"code": 26582,
+			"comment": 2737,
+			"blank": 1712,
+			"cyclo": {
+				"sum": 2289,
+				"mean": 10.95,
+				"p90": 25,
+				"max": 255
+			},
+			"halstead": {
+				"volume": 505743,
+				"effort": 27600441,
+				"bugs": 168.58
+			},
+			"fta": {
+				"mean": 37.47,
+				"p90": 61.21
+			},
+			"typeCoverage": 99.94
+		},
+		"7 páginas": {
+			"files": 95,
+			"code": 14329,
+			"comment": 678,
+			"blank": 1104,
+			"cyclo": {
+				"sum": 1084,
+				"mean": 11.41,
+				"p90": 30,
+				"max": 82
+			},
+			"halstead": {
+				"volume": 265679,
+				"effort": 12305928,
+				"bugs": 88.56
+			},
+			"fta": {
+				"mean": 37.87,
+				"p90": 63.2
+			},
+			"typeCoverage": 99.92
+		},
+		"scripts": {
+			"files": 63,
+			"code": 9189,
+			"comment": 1230,
+			"blank": 696,
+			"cyclo": {
+				"sum": 1187,
+				"mean": 18.84,
+				"p90": 43,
+				"max": 140
+			},
+			"halstead": {
+				"volume": 271949,
+				"effort": 16597073,
+				"bugs": 90.65
+			},
+			"fta": {
+				"mean": 46.83,
+				"p90": 63.46
+			},
+			"typeCoverage": 99.8
+		},
+		"test": {
+			"files": 526,
+			"code": 138337,
+			"comment": 6867,
+			"blank": 15826,
+			"cyclo": {
+				"sum": 4196,
+				"mean": 7.98,
+				"p90": 19,
+				"max": 287
+			},
+			"halstead": {
+				"volume": 4391706,
+				"effort": 260626464,
+				"bugs": 1463.9
+			},
+			"fta": {
+				"mean": 44.65,
+				"p90": 71.61
+			},
+			"typeCoverage": 99.37
+		}
+	},
+	"byType": {
+		"astro": {
+			"files": 152,
+			"code": 19540,
+			"comment": 1068,
+			"blank": 1522,
+			"cyclo": {
+				"sum": 1626,
+				"mean": 10.7,
+				"p90": 31,
+				"max": 82
+			},
+			"halstead": {
+				"volume": 365915,
+				"effort": 16270254,
+				"bugs": 121.97
+			},
+			"fta": {
+				"mean": 37.27,
+				"p90": 61.95
+			},
+			"typeCoverage": null
+		},
+		"js": {
+			"files": 7,
+			"code": 515,
+			"comment": 148,
+			"blank": 59,
+			"cyclo": {
+				"sum": 81,
+				"mean": 11.57,
+				"p90": 39,
+				"max": 39
+			},
+			"halstead": {
+				"volume": 13997,
+				"effort": 548307,
+				"bugs": 4.67
+			},
+			"fta": {
+				"mean": 41.53,
+				"p90": 59.62
+			},
+			"typeCoverage": 81.83
+		},
+		"ts": {
+			"files": 1085,
+			"code": 217205,
+			"comment": 23851,
+			"blank": 22685,
+			"cyclo": {
+				"sum": 12166,
+				"mean": 11.21,
+				"p90": 28,
+				"max": 287
+			},
+			"halstead": {
+				"volume": 6183992,
+				"effort": 365820828,
+				"bugs": 2061.33
+			},
+			"fta": {
+				"mean": 41.36,
+				"p90": 69.29
+			},
+			"typeCoverage": 99.59
+		},
+		"tsx": {
+			"files": 91,
+			"code": 17082,
+			"comment": 1470,
+			"blank": 906,
+			"cyclo": {
+				"sum": 1236,
+				"mean": 13.58,
+				"p90": 25,
+				"max": 255
+			},
+			"halstead": {
+				"volume": 311561,
+				"effort": 20124118,
+				"bugs": 103.85
+			},
+			"fta": {
+				"mean": 41.29,
+				"p90": 64.63
+			},
+			"typeCoverage": 99.97
+		}
+	},
+	"byModule": {
+		"packages/runner": {
+			"files": 31,
+			"code": 3254,
+			"comment": 962,
+			"blank": 311,
+			"cyclo": {
+				"sum": 431,
+				"mean": 13.9,
+				"p90": 38,
+				"max": 92
+			},
+			"halstead": {
+				"volume": 72176,
+				"effort": 3445723,
+				"bugs": 24.06
+			},
+			"fta": {
+				"mean": 36.8,
+				"p90": 62.12
+			},
+			"typeCoverage": 99.82,
+			"layer": "0 base",
+			"ca": 9,
+			"ce": 1,
+			"instability": 0.1
+		},
+		"packages/runner-api": {
+			"files": 3,
+			"code": 154,
+			"comment": 142,
+			"blank": 32,
+			"cyclo": {
+				"sum": 5,
+				"mean": 1.67,
+				"p90": 3,
+				"max": 3
+			},
+			"halstead": {
+				"volume": 2799,
+				"effort": 56383,
+				"bugs": 0.93
+			},
+			"fta": {
+				"mean": 25.24,
+				"p90": 55.09
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 3,
+			"ce": 0,
+			"instability": 0
+		},
+		"packages/runner-scheme": {
+			"files": 4,
+			"code": 268,
+			"comment": 51,
+			"blank": 24,
+			"cyclo": {
+				"sum": 43,
+				"mean": 10.75,
+				"p90": 40,
+				"max": 40
+			},
+			"halstead": {
+				"volume": 5344,
+				"effort": 313373,
+				"bugs": 1.78
+			},
+			"fta": {
+				"mean": 20.67,
+				"p90": 59.3
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 0,
+			"ce": 1,
+			"instability": 1
+		},
+		"scripts": {
+			"files": 63,
+			"code": 9189,
+			"comment": 1230,
+			"blank": 696,
+			"cyclo": {
+				"sum": 1187,
+				"mean": 18.84,
+				"p90": 43,
+				"max": 140
+			},
+			"halstead": {
+				"volume": 271949,
+				"effort": 16597073,
+				"bugs": 90.65
+			},
+			"fta": {
+				"mean": 46.83,
+				"p90": 63.46
+			},
+			"typeCoverage": 99.8,
+			"layer": "scripts",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"src": {
+			"files": 1,
+			"code": 133,
+			"comment": 77,
+			"blank": 21,
+			"cyclo": {
+				"sum": 26,
+				"mean": 26,
+				"p90": 26,
+				"max": 26
+			},
+			"halstead": {
+				"volume": 4301,
+				"effort": 154231,
+				"bugs": 1.43
+			},
+			"fta": {
+				"mean": 53.97,
+				"p90": 53.97
+			},
+			"typeCoverage": 100,
+			"layer": "5 interface",
+			"ca": 0,
+			"ce": 7,
+			"instability": 1
+		},
+		"src/actions": {
+			"files": 20,
+			"code": 2196,
+			"comment": 385,
+			"blank": 150,
+			"cyclo": {
+				"sum": 164,
+				"mean": 8.2,
+				"p90": 20,
+				"max": 30
+			},
+			"halstead": {
+				"volume": 38161,
+				"effort": 1553665,
+				"bugs": 12.72
+			},
+			"fta": {
+				"mean": 41.58,
+				"p90": 56.2
+			},
+			"typeCoverage": 100,
+			"layer": "5 interface",
+			"ca": 3,
+			"ce": 15,
+			"instability": 0.83
+		},
+		"src/api": {
+			"files": 16,
+			"code": 2835,
+			"comment": 532,
+			"blank": 276,
+			"cyclo": {
+				"sum": 224,
+				"mean": 14,
+				"p90": 35,
+				"max": 52
+			},
+			"halstead": {
+				"volume": 63821,
+				"effort": 3048332,
+				"bugs": 21.27
+			},
+			"fta": {
+				"mean": 39.88,
+				"p90": 66.59
+			},
+			"typeCoverage": 99.96,
+			"layer": "5 interface",
+			"ca": 3,
+			"ce": 12,
+			"instability": 0.8
+		},
+		"src/auth": {
+			"files": 8,
+			"code": 709,
+			"comment": 395,
+			"blank": 143,
+			"cyclo": {
+				"sum": 73,
+				"mean": 9.13,
+				"p90": 43,
+				"max": 43
+			},
+			"halstead": {
+				"volume": 14591,
+				"effort": 845439,
+				"bugs": 4.86
+			},
+			"fta": {
+				"mean": 26.12,
+				"p90": 65.55
+			},
+			"typeCoverage": 100,
+			"layer": "4 dados",
+			"ca": 17,
+			"ce": 8,
+			"instability": 0.32
+		},
+		"src/commands": {
+			"files": 16,
+			"code": 1290,
+			"comment": 62,
+			"blank": 89,
+			"cyclo": {
+				"sum": 166,
+				"mean": 10.38,
+				"p90": 25,
+				"max": 41
+			},
+			"halstead": {
+				"volume": 29248,
+				"effort": 1103688,
+				"bugs": 9.75
+			},
+			"fta": {
+				"mean": 41.9,
+				"p90": 58.9
+			},
+			"typeCoverage": 100,
+			"layer": "5 interface",
+			"ca": 0,
+			"ce": 9,
+			"instability": 1
+		},
+		"src/components": {
+			"files": 20,
+			"code": 1213,
+			"comment": 133,
+			"blank": 115,
+			"cyclo": {
+				"sum": 103,
+				"mean": 5.15,
+				"p90": 10,
+				"max": 34
+			},
+			"halstead": {
+				"volume": 19926,
+				"effort": 629416,
+				"bugs": 6.64
+			},
+			"fta": {
+				"mean": 23.09,
+				"p90": 45.9
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 10,
+			"ce": 13,
+			"instability": 0.57
+		},
+		"src/components/admin": {
+			"files": 5,
+			"code": 754,
+			"comment": 38,
+			"blank": 36,
+			"cyclo": {
+				"sum": 22,
+				"mean": 4.4,
+				"p90": 9,
+				"max": 9
+			},
+			"halstead": {
+				"volume": 9413,
+				"effort": 234533,
+				"bugs": 3.14
+			},
+			"fta": {
+				"mean": 39.56,
+				"p90": 61.07
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 1,
+			"ce": 10,
+			"instability": 0.91
+		},
+		"src/components/assignment": {
+			"files": 8,
+			"code": 1913,
+			"comment": 65,
+			"blank": 95,
+			"cyclo": {
+				"sum": 127,
+				"mean": 15.88,
+				"p90": 34,
+				"max": 34
+			},
+			"halstead": {
+				"volume": 35848,
+				"effort": 2227917,
+				"bugs": 11.95
+			},
+			"fta": {
+				"mean": 50.14,
+				"p90": 74.03
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 1,
+			"ce": 12,
+			"instability": 0.92
+		},
+		"src/components/brand": {
+			"files": 10,
+			"code": 1453,
+			"comment": 95,
+			"blank": 171,
+			"cyclo": {
+				"sum": 41,
+				"mean": 4.1,
+				"p90": 9,
+				"max": 13
+			},
+			"halstead": {
+				"volume": 39232,
+				"effort": 1658583,
+				"bugs": 13.08
+			},
+			"fta": {
+				"mean": 35.73,
+				"p90": 62.43
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 6,
+			"ce": 1,
+			"instability": 0.14
+		},
+		"src/components/check-in": {
+			"files": 3,
+			"code": 278,
+			"comment": 4,
+			"blank": 38,
+			"cyclo": {
+				"sum": 16,
+				"mean": 5.33,
+				"p90": 11,
+				"max": 11
+			},
+			"halstead": {
+				"volume": 3549,
+				"effort": 65808,
+				"bugs": 1.18
+			},
+			"fta": {
+				"mean": 35.79,
+				"p90": 57.91
+			},
+			"typeCoverage": null,
+			"layer": "6 componentes",
+			"ca": 2,
+			"ce": 10,
+			"instability": 0.83
+		},
+		"src/components/design": {
+			"files": 7,
+			"code": 211,
+			"comment": 15,
+			"blank": 15,
+			"cyclo": {
+				"sum": 12,
+				"mean": 1.71,
+				"p90": 5,
+				"max": 5
+			},
+			"halstead": {
+				"volume": 2135,
+				"effort": 29332,
+				"bugs": 0.71
+			},
+			"fta": {
+				"mean": 14.05,
+				"p90": 46.46
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 1,
+			"ce": 4,
+			"instability": 0.8
+		},
+		"src/components/dev": {
+			"files": 4,
+			"code": 514,
+			"comment": 62,
+			"blank": 31,
+			"cyclo": {
+				"sum": 47,
+				"mean": 11.75,
+				"p90": 32,
+				"max": 32
+			},
+			"halstead": {
+				"volume": 13560,
+				"effort": 623253,
+				"bugs": 4.52
+			},
+			"fta": {
+				"mean": 42.68,
+				"p90": 61.16
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 1,
+			"ce": 0,
+			"instability": 0
+		},
+		"src/components/exam": {
+			"files": 33,
+			"code": 5503,
+			"comment": 764,
+			"blank": 354,
+			"cyclo": {
+				"sum": 552,
+				"mean": 16.73,
+				"p90": 27,
+				"max": 255
+			},
+			"halstead": {
+				"volume": 114521,
+				"effort": 9025085,
+				"bugs": 38.17
+			},
+			"fta": {
+				"mean": 37.98,
+				"p90": 61.21
+			},
+			"typeCoverage": 99.88,
+			"layer": "6 componentes",
+			"ca": 7,
+			"ce": 20,
+			"instability": 0.74
+		},
+		"src/components/form": {
+			"files": 4,
+			"code": 456,
+			"comment": 58,
+			"blank": 35,
+			"cyclo": {
+				"sum": 46,
+				"mean": 11.5,
+				"p90": 24,
+				"max": 24
+			},
+			"halstead": {
+				"volume": 8934,
+				"effort": 457319,
+				"bugs": 2.98
+			},
+			"fta": {
+				"mean": 41.18,
+				"p90": 57.71
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 12,
+			"ce": 3,
+			"instability": 0.2
+		},
+		"src/components/grading": {
+			"files": 56,
+			"code": 6978,
+			"comment": 528,
+			"blank": 334,
+			"cyclo": {
+				"sum": 626,
+				"mean": 11.18,
+				"p90": 24,
+				"max": 93
+			},
+			"halstead": {
+				"volume": 127708,
+				"effort": 6671186,
+				"bugs": 42.57
+			},
+			"fta": {
+				"mean": 41.85,
+				"p90": 58.83
+			},
+			"typeCoverage": 99.92,
+			"layer": "6 componentes",
+			"ca": 3,
+			"ce": 21,
+			"instability": 0.88
+		},
+		"src/components/nav": {
+			"files": 7,
+			"code": 539,
+			"comment": 50,
+			"blank": 32,
+			"cyclo": {
+				"sum": 65,
+				"mean": 9.29,
+				"p90": 25,
+				"max": 25
+			},
+			"halstead": {
+				"volume": 8516,
+				"effort": 292273,
+				"bugs": 2.84
+			},
+			"fta": {
+				"mean": 36.55,
+				"p90": 54.46
+			},
+			"typeCoverage": null,
+			"layer": "6 componentes",
+			"ca": 3,
+			"ce": 7,
+			"instability": 0.7
+		},
+		"src/components/question": {
+			"files": 5,
+			"code": 634,
+			"comment": 75,
+			"blank": 49,
+			"cyclo": {
+				"sum": 19,
+				"mean": 3.8,
+				"p90": 13,
+				"max": 13
+			},
+			"halstead": {
+				"volume": 9537,
+				"effort": 398057,
+				"bugs": 3.18
+			},
+			"fta": {
+				"mean": 21.67,
+				"p90": 64.63
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 5,
+			"ce": 10,
+			"instability": 0.67
+		},
+		"src/components/report": {
+			"files": 4,
+			"code": 771,
+			"comment": 43,
+			"blank": 58,
+			"cyclo": {
+				"sum": 52,
+				"mean": 13,
+				"p90": 35,
+				"max": 35
+			},
+			"halstead": {
+				"volume": 15076,
+				"effort": 766887,
+				"bugs": 5.03
+			},
+			"fta": {
+				"mean": 56.99,
+				"p90": 63.75
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 5,
+			"ce": 7,
+			"instability": 0.58
+		},
+		"src/components/repository": {
+			"files": 3,
+			"code": 123,
+			"comment": 15,
+			"blank": 11,
+			"cyclo": {
+				"sum": 10,
+				"mean": 3.33,
+				"p90": 5,
+				"max": 5
+			},
+			"halstead": {
+				"volume": 2118,
+				"effort": 48145,
+				"bugs": 0.71
+			},
+			"fta": {
+				"mean": 32.99,
+				"p90": 47.22
+			},
+			"typeCoverage": null,
+			"layer": "6 componentes",
+			"ca": 2,
+			"ce": 5,
+			"instability": 0.71
+		},
+		"src/components/roll-call": {
+			"files": 4,
+			"code": 822,
+			"comment": 72,
+			"blank": 43,
+			"cyclo": {
+				"sum": 28,
+				"mean": 7,
+				"p90": 23,
+				"max": 23
+			},
+			"halstead": {
+				"volume": 12542,
+				"effort": 582859,
+				"bugs": 4.18
+			},
+			"fta": {
+				"mean": 38.03,
+				"p90": 67.02
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 4,
+			"ce": 7,
+			"instability": 0.64
+		},
+		"src/components/runner": {
+			"files": 13,
+			"code": 2780,
+			"comment": 471,
+			"blank": 190,
+			"cyclo": {
+				"sum": 355,
+				"mean": 27.31,
+				"p90": 56,
+				"max": 121
+			},
+			"halstead": {
+				"volume": 57887,
+				"effort": 3133282,
+				"bugs": 19.3
+			},
+			"fta": {
+				"mean": 48.89,
+				"p90": 67.53
+			},
+			"typeCoverage": 99.98,
+			"layer": "6 componentes",
+			"ca": 5,
+			"ce": 6,
+			"instability": 0.55
+		},
+		"src/components/schedule": {
+			"files": 3,
+			"code": 296,
+			"comment": 22,
+			"blank": 13,
+			"cyclo": {
+				"sum": 41,
+				"mean": 13.67,
+				"p90": 33,
+				"max": 33
+			},
+			"halstead": {
+				"volume": 5080,
+				"effort": 193378,
+				"bugs": 1.69
+			},
+			"fta": {
+				"mean": 35.33,
+				"p90": 55.23
+			},
+			"typeCoverage": null,
+			"layer": "6 componentes",
+			"ca": 2,
+			"ce": 9,
+			"instability": 0.82
+		},
+		"src/components/ui": {
+			"files": 15,
+			"code": 896,
+			"comment": 197,
+			"blank": 65,
+			"cyclo": {
+				"sum": 84,
+				"mean": 5.6,
+				"p90": 13,
+				"max": 19
+			},
+			"halstead": {
+				"volume": 12853,
+				"effort": 362121,
+				"bugs": 4.28
+			},
+			"fta": {
+				"mean": 34.55,
+				"p90": 53.12
+			},
+			"typeCoverage": 100,
+			"layer": "6 componentes",
+			"ca": 21,
+			"ce": 2,
+			"instability": 0.09
+		},
+		"src/config": {
+			"files": 6,
+			"code": 303,
+			"comment": 210,
+			"blank": 48,
+			"cyclo": {
+				"sum": 37,
+				"mean": 6.17,
+				"p90": 15,
+				"max": 15
+			},
+			"halstead": {
+				"volume": 5768,
+				"effort": 127241,
+				"bugs": 1.92
+			},
+			"fta": {
+				"mean": 31.07,
+				"p90": 51.92
+			},
+			"typeCoverage": 98.8,
+			"layer": "1 domínio",
+			"ca": 18,
+			"ce": 5,
+			"instability": 0.22
+		},
+		"src/core": {
+			"files": 8,
+			"code": 868,
+			"comment": 318,
+			"blank": 129,
+			"cyclo": {
+				"sum": 128,
+				"mean": 16,
+				"p90": 54,
+				"max": 54
+			},
+			"halstead": {
+				"volume": 16519,
+				"effort": 885602,
+				"bugs": 5.51
+			},
+			"fta": {
+				"mean": 39.01,
+				"p90": 64.93
+			},
+			"typeCoverage": 99.79,
+			"layer": "0 base",
+			"ca": 24,
+			"ce": 3,
+			"instability": 0.11
+		},
+		"src/core/schemas": {
+			"files": 40,
+			"code": 3857,
+			"comment": 860,
+			"blank": 682,
+			"cyclo": {
+				"sum": 105,
+				"mean": 2.63,
+				"p90": 3,
+				"max": 25
+			},
+			"halstead": {
+				"volume": 78989,
+				"effort": 1355904,
+				"bugs": 26.33
+			},
+			"fta": {
+				"mean": 17.68,
+				"p90": 52.43
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 26,
+			"ce": 6,
+			"instability": 0.19
+		},
+		"src/db": {
+			"files": 15,
+			"code": 1307,
+			"comment": 500,
+			"blank": 137,
+			"cyclo": {
+				"sum": 106,
+				"mean": 7.07,
+				"p90": 23,
+				"max": 28
+			},
+			"halstead": {
+				"volume": 25281,
+				"effort": 856372,
+				"bugs": 8.43
+			},
+			"fta": {
+				"mean": 36.75,
+				"p90": 56.85
+			},
+			"typeCoverage": 99.73,
+			"layer": "4 dados",
+			"ca": 12,
+			"ce": 11,
+			"instability": 0.48
+		},
+		"src/db/bootstrap": {
+			"files": 2,
+			"code": 4510,
+			"comment": 362,
+			"blank": 173,
+			"cyclo": {
+				"sum": 93,
+				"mean": 46.5,
+				"p90": 87,
+				"max": 87
+			},
+			"halstead": {
+				"volume": 114255,
+				"effort": 8910017,
+				"bugs": 38.09
+			},
+			"fta": {
+				"mean": 82.67,
+				"p90": 98.5
+			},
+			"typeCoverage": 100,
+			"layer": "4 dados",
+			"ca": 0,
+			"ce": 14,
+			"instability": 1
+		},
+		"src/db/index": {
+			"files": 1,
+			"code": 352,
+			"comment": 11,
+			"blank": 9,
+			"cyclo": {
+				"sum": 1,
+				"mean": 1,
+				"p90": 1,
+				"max": 1
+			},
+			"halstead": {
+				"volume": 3675,
+				"effort": 13558,
+				"bugs": 1.22
+			},
+			"fta": {
+				"mean": 16.97,
+				"p90": 16.97
+			},
+			"typeCoverage": 100,
+			"layer": "4 dados",
+			"ca": 26,
+			"ce": 3,
+			"instability": 0.1
+		},
+		"src/db/services": {
+			"files": 44,
+			"code": 21474,
+			"comment": 4586,
+			"blank": 1644,
+			"cyclo": {
+				"sum": 1864,
+				"mean": 42.36,
+				"p90": 101,
+				"max": 157
+			},
+			"halstead": {
+				"volume": 474044,
+				"effort": 36287930,
+				"bugs": 158.01
+			},
+			"fta": {
+				"mean": 65.64,
+				"p90": 81.97
+			},
+			"typeCoverage": 99.99,
+			"layer": "4 dados",
+			"ca": 11,
+			"ce": 13,
+			"instability": 0.54
+		},
+		"src/fixtures": {
+			"files": 25,
+			"code": 1450,
+			"comment": 299,
+			"blank": 171,
+			"cyclo": {
+				"sum": 66,
+				"mean": 2.64,
+				"p90": 7,
+				"max": 9
+			},
+			"halstead": {
+				"volume": 25313,
+				"effort": 660246,
+				"bugs": 8.44
+			},
+			"fta": {
+				"mean": 23.88,
+				"p90": 51.51
+			},
+			"typeCoverage": 100,
+			"layer": "4 dados",
+			"ca": 0,
+			"ce": 7,
+			"instability": 1
+		},
+		"src/forms": {
+			"files": 6,
+			"code": 517,
+			"comment": 107,
+			"blank": 34,
+			"cyclo": {
+				"sum": 118,
+				"mean": 19.67,
+				"p90": 52,
+				"max": 52
+			},
+			"halstead": {
+				"volume": 11589,
+				"effort": 682937,
+				"bugs": 3.86
+			},
+			"fta": {
+				"mean": 40.07,
+				"p90": 60.07
+			},
+			"typeCoverage": 99.82,
+			"layer": "1 domínio",
+			"ca": 14,
+			"ce": 1,
+			"instability": 0.07
+		},
+		"src/i18n": {
+			"files": 1,
+			"code": 34,
+			"comment": 22,
+			"blank": 8,
+			"cyclo": {
+				"sum": 3,
+				"mean": 3,
+				"p90": 3,
+				"max": 3
+			},
+			"halstead": {
+				"volume": 654,
+				"effort": 8412,
+				"bugs": 0.22
+			},
+			"fta": {
+				"mean": 44.5,
+				"p90": 44.5
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 37,
+			"ce": 1,
+			"instability": 0.03
+		},
+		"src/instrumentation": {
+			"files": 6,
+			"code": 409,
+			"comment": 101,
+			"blank": 47,
+			"cyclo": {
+				"sum": 54,
+				"mean": 9,
+				"p90": 16,
+				"max": 16
+			},
+			"halstead": {
+				"volume": 9353,
+				"effort": 307046,
+				"bugs": 3.12
+			},
+			"fta": {
+				"mean": 39.12,
+				"p90": 50.66
+			},
+			"typeCoverage": 99.19,
+			"layer": "3 instrumentação",
+			"ca": 3,
+			"ce": 1,
+			"instability": 0.25
+		},
+		"src/layouts": {
+			"files": 5,
+			"code": 448,
+			"comment": 30,
+			"blank": 27,
+			"cyclo": {
+				"sum": 43,
+				"mean": 8.6,
+				"p90": 31,
+				"max": 31
+			},
+			"halstead": {
+				"volume": 7308,
+				"effort": 201008,
+				"bugs": 2.44
+			},
+			"fta": {
+				"mean": 34.31,
+				"p90": 57.98
+			},
+			"typeCoverage": null,
+			"layer": "6 componentes",
+			"ca": 5,
+			"ce": 10,
+			"instability": 0.67
+		},
+		"src/loaders": {
+			"files": 12,
+			"code": 1430,
+			"comment": 213,
+			"blank": 66,
+			"cyclo": {
+				"sum": 121,
+				"mean": 10.08,
+				"p90": 24,
+				"max": 29
+			},
+			"halstead": {
+				"volume": 27260,
+				"effort": 1016728,
+				"bugs": 9.09
+			},
+			"fta": {
+				"mean": 46.11,
+				"p90": 57.03
+			},
+			"typeCoverage": 99.89,
+			"layer": "5 interface",
+			"ca": 6,
+			"ce": 13,
+			"instability": 0.68
+		},
+		"src/mdq": {
+			"files": 9,
+			"code": 1252,
+			"comment": 204,
+			"blank": 95,
+			"cyclo": {
+				"sum": 102,
+				"mean": 11.33,
+				"p90": 34,
+				"max": 34
+			},
+			"halstead": {
+				"volume": 24485,
+				"effort": 810061,
+				"bugs": 8.16
+			},
+			"fta": {
+				"mean": 29.79,
+				"p90": 58.49
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 16,
+			"ce": 2,
+			"instability": 0.11
+		},
+		"src/pages": {
+			"files": 24,
+			"code": 2540,
+			"comment": 296,
+			"blank": 209,
+			"cyclo": {
+				"sum": 293,
+				"mean": 12.21,
+				"p90": 47,
+				"max": 53
+			},
+			"halstead": {
+				"volume": 50827,
+				"effort": 3068871,
+				"bugs": 16.94
+			},
+			"fta": {
+				"mean": 35.49,
+				"p90": 63.2
+			},
+			"typeCoverage": 99.79,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 27,
+			"instability": 1
+		},
+		"src/pages/[discipline]/[course]": {
+			"files": 19,
+			"code": 2123,
+			"comment": 84,
+			"blank": 192,
+			"cyclo": {
+				"sum": 254,
+				"mean": 13.37,
+				"p90": 46,
+				"max": 61
+			},
+			"halstead": {
+				"volume": 46880,
+				"effort": 2037968,
+				"bugs": 15.63
+			},
+			"fta": {
+				"mean": 45.56,
+				"p90": 58.27
+			},
+			"typeCoverage": 100,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 25,
+			"instability": 1
+		},
+		"src/pages/[discipline]/[course]/exams": {
+			"files": 11,
+			"code": 2146,
+			"comment": 58,
+			"blank": 135,
+			"cyclo": {
+				"sum": 335,
+				"mean": 30.45,
+				"p90": 79,
+				"max": 82
+			},
+			"halstead": {
+				"volume": 58461,
+				"effort": 3663678,
+				"bugs": 19.49
+			},
+			"fta": {
+				"mean": 52.16,
+				"p90": 69.65
+			},
+			"typeCoverage": null,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 18,
+			"instability": 1
+		},
+		"src/pages/admin": {
+			"files": 6,
+			"code": 903,
+			"comment": 19,
+			"blank": 81,
+			"cyclo": {
+				"sum": 59,
+				"mean": 9.83,
+				"p90": 20,
+				"max": 20
+			},
+			"halstead": {
+				"volume": 14510,
+				"effort": 621844,
+				"bugs": 4.84
+			},
+			"fta": {
+				"mean": 44.57,
+				"p90": 62.69
+			},
+			"typeCoverage": null,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 13,
+			"instability": 1
+		},
+		"src/pages/api": {
+			"files": 8,
+			"code": 284,
+			"comment": 28,
+			"blank": 26,
+			"cyclo": {
+				"sum": 48,
+				"mean": 6,
+				"p90": 12,
+				"max": 12
+			},
+			"halstead": {
+				"volume": 4343,
+				"effort": 72645,
+				"bugs": 1.45
+			},
+			"fta": {
+				"mean": 35.7,
+				"p90": 46.25
+			},
+			"typeCoverage": 100,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 6,
+			"instability": 1
+		},
+		"src/pages/design": {
+			"files": 27,
+			"code": 6333,
+			"comment": 193,
+			"blank": 461,
+			"cyclo": {
+				"sum": 95,
+				"mean": 3.52,
+				"p90": 8,
+				"max": 26
+			},
+			"halstead": {
+				"volume": 90658,
+				"effort": 2840923,
+				"bugs": 30.22
+			},
+			"fta": {
+				"mean": 27.91,
+				"p90": 69.89
+			},
+			"typeCoverage": 100,
+			"layer": "7 páginas",
+			"ca": 0,
+			"ce": 28,
+			"instability": 1
+		},
+		"src/rpc": {
+			"files": 9,
+			"code": 490,
+			"comment": 145,
+			"blank": 43,
+			"cyclo": {
+				"sum": 43,
+				"mean": 4.78,
+				"p90": 24,
+				"max": 24
+			},
+			"halstead": {
+				"volume": 7618,
+				"effort": 214098,
+				"bugs": 2.54
+			},
+			"fta": {
+				"mean": 27.21,
+				"p90": 56.98
+			},
+			"typeCoverage": 100,
+			"layer": "5 interface",
+			"ca": 1,
+			"ce": 9,
+			"instability": 0.9
+		},
+		"src/runner": {
+			"files": 2,
+			"code": 44,
+			"comment": 34,
+			"blank": 13,
+			"cyclo": {
+				"sum": 4,
+				"mean": 2,
+				"p90": 2,
+				"max": 2
+			},
+			"halstead": {
+				"volume": 868,
+				"effort": 14583,
+				"bugs": 0.29
+			},
+			"fta": {
+				"mean": 10.03,
+				"p90": 10.99
+			},
+			"typeCoverage": 100,
+			"layer": "1 domínio",
+			"ca": 7,
+			"ce": 2,
+			"instability": 0.22
+		},
+		"src/runner/plugins": {
+			"files": 36,
+			"code": 2373,
+			"comment": 418,
+			"blank": 211,
+			"cyclo": {
+				"sum": 291,
+				"mean": 8.08,
+				"p90": 24,
+				"max": 55
+			},
+			"halstead": {
+				"volume": 53094,
+				"effort": 2521831,
+				"bugs": 17.7
+			},
+			"fta": {
+				"mean": 28.31,
+				"p90": 57.32
+			},
+			"typeCoverage": 99.66,
+			"layer": "1 domínio",
+			"ca": 1,
+			"ce": 2,
+			"instability": 0.67
+		},
+		"src/services": {
+			"files": 35,
+			"code": 5021,
+			"comment": 1551,
+			"blank": 462,
+			"cyclo": {
+				"sum": 728,
+				"mean": 20.8,
+				"p90": 54,
+				"max": 115
+			},
+			"halstead": {
+				"volume": 119779,
+				"effort": 7968302,
+				"bugs": 39.93
+			},
+			"fta": {
+				"mean": 46.83,
+				"p90": 66.8
+			},
+			"typeCoverage": 99.9,
+			"layer": "2 serviços puros",
+			"ca": 19,
+			"ce": 12,
+			"instability": 0.39
+		},
+		"src/services/answer-edits": {
+			"files": 16,
+			"code": 3895,
+			"comment": 631,
+			"blank": 274,
+			"cyclo": {
+				"sum": 683,
+				"mean": 42.69,
+				"p90": 100,
+				"max": 165
+			},
+			"halstead": {
+				"volume": 94086,
+				"effort": 7490993,
+				"bugs": 31.36
+			},
+			"fta": {
+				"mean": 55.3,
+				"p90": 75.43
+			},
+			"typeCoverage": 99.83,
+			"layer": "2 serviços puros",
+			"ca": 6,
+			"ce": 1,
+			"instability": 0.14
+		},
+		"src/services/git": {
+			"files": 7,
+			"code": 1630,
+			"comment": 415,
+			"blank": 135,
+			"cyclo": {
+				"sum": 204,
+				"mean": 29.14,
+				"p90": 62,
+				"max": 62
+			},
+			"halstead": {
+				"volume": 40985,
+				"effort": 2544616,
+				"bugs": 13.66
+			},
+			"fta": {
+				"mean": 57.33,
+				"p90": 71.59
+			},
+			"typeCoverage": 99.79,
+			"layer": "2 serviços puros",
+			"ca": 8,
+			"ce": 3,
+			"instability": 0.27
+		},
+		"src/typing": {
+			"files": 5,
+			"code": 223,
+			"comment": 212,
+			"blank": 48,
+			"cyclo": {
+				"sum": 5,
+				"mean": 1,
+				"p90": 1,
+				"max": 1
+			},
+			"halstead": {
+				"volume": 2565,
+				"effort": 35542,
+				"bugs": 0.85
+			},
+			"fta": {
+				"mean": 8.74,
+				"p90": 11.2
+			},
+			"typeCoverage": 100,
+			"layer": "0 base",
+			"ca": 11,
+			"ce": 0,
+			"instability": 0
+		},
+		"src/ui": {
+			"files": 34,
+			"code": 1978,
+			"comment": 573,
+			"blank": 170,
+			"cyclo": {
+				"sum": 246,
+				"mean": 7.24,
+				"p90": 15,
+				"max": 34
+			},
+			"halstead": {
+				"volume": 36827,
+				"effort": 1067499,
+				"bugs": 12.28
+			},
+			"fta": {
+				"mean": 35.31,
+				"p90": 54.43
+			},
+			"typeCoverage": 99.91,
+			"layer": "5 interface",
+			"ca": 19,
+			"ce": 13,
+			"instability": 0.41
+		},
+		"src/urls": {
+			"files": 6,
+			"code": 522,
+			"comment": 173,
+			"blank": 61,
+			"cyclo": {
+				"sum": 26,
+				"mean": 4.33,
+				"p90": 10,
+				"max": 10
+			},
+			"halstead": {
+				"volume": 11088,
+				"effort": 350782,
+				"bugs": 3.7
+			},
+			"fta": {
+				"mean": 31.13,
+				"p90": 62.42
+			},
+			"typeCoverage": 99.78,
+			"layer": "0 base",
+			"ca": 32,
+			"ce": 3,
+			"instability": 0.09
+		},
+		"src/utils": {
+			"files": 18,
+			"code": 1127,
+			"comment": 474,
+			"blank": 128,
+			"cyclo": {
+				"sum": 193,
+				"mean": 10.72,
+				"p90": 31,
+				"max": 44
+			},
+			"halstead": {
+				"volume": 25852,
+				"effort": 982466,
+				"bugs": 8.62
+			},
+			"fta": {
+				"mean": 34.18,
+				"p90": 53.41
+			},
+			"typeCoverage": 99.67,
+			"layer": "0 base",
+			"ca": 30,
+			"ce": 6,
+			"instability": 0.17
+		},
+		"test": {
+			"files": 429,
+			"code": 113629,
+			"comment": 4893,
+			"blank": 13831,
+			"cyclo": {
+				"sum": 2862,
+				"mean": 6.67,
+				"p90": 16,
+				"max": 113
+			},
+			"halstead": {
+				"volume": 3584807,
+				"effort": 214360298,
+				"bugs": 1194.94
+			},
+			"fta": {
+				"mean": 44.82,
+				"p90": 71.39
+			},
+			"typeCoverage": 99.33,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/fill": {
+			"files": 4,
+			"code": 2970,
+			"comment": 130,
+			"blank": 107,
+			"cyclo": {
+				"sum": 339,
+				"mean": 84.75,
+				"p90": 287,
+				"max": 287
+			},
+			"halstead": {
+				"volume": 91309,
+				"effort": 8524638,
+				"bugs": 30.44
+			},
+			"fta": {
+				"mean": 61.64,
+				"p90": 115.98
+			},
+			"typeCoverage": 100,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/helpers": {
+			"files": 6,
+			"code": 614,
+			"comment": 105,
+			"blank": 41,
+			"cyclo": {
+				"sum": 84,
+				"mean": 14,
+				"p90": 29,
+				"max": 29
+			},
+			"halstead": {
+				"volume": 12652,
+				"effort": 526141,
+				"bugs": 4.22
+			},
+			"fta": {
+				"mean": 42.73,
+				"p90": 59.64
+			},
+			"typeCoverage": 99.4,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/load": {
+			"files": 16,
+			"code": 3862,
+			"comment": 372,
+			"blank": 243,
+			"cyclo": {
+				"sum": 422,
+				"mean": 26.38,
+				"p90": 56,
+				"max": 85
+			},
+			"halstead": {
+				"volume": 113317,
+				"effort": 7212339,
+				"bugs": 37.77
+			},
+			"fta": {
+				"mean": 55.97,
+				"p90": 73.21
+			},
+			"typeCoverage": 97.72,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/models": {
+			"files": 4,
+			"code": 692,
+			"comment": 141,
+			"blank": 58,
+			"cyclo": {
+				"sum": 77,
+				"mean": 19.25,
+				"p90": 38,
+				"max": 38
+			},
+			"halstead": {
+				"volume": 18224,
+				"effort": 1142492,
+				"bugs": 6.07
+			},
+			"fta": {
+				"mean": 46.08,
+				"p90": 62.33
+			},
+			"typeCoverage": 99.65,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/packages": {
+			"files": 8,
+			"code": 2036,
+			"comment": 83,
+			"blank": 163,
+			"cyclo": {
+				"sum": 50,
+				"mean": 6.25,
+				"p90": 19,
+				"max": 19
+			},
+			"halstead": {
+				"volume": 66375,
+				"effort": 4629094,
+				"bugs": 22.12
+			},
+			"fta": {
+				"mean": 32.42,
+				"p90": 73.17
+			},
+			"typeCoverage": 99.68,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/perf": {
+			"files": 3,
+			"code": 461,
+			"comment": 83,
+			"blank": 34,
+			"cyclo": {
+				"sum": 57,
+				"mean": 19,
+				"p90": 26,
+				"max": 26
+			},
+			"halstead": {
+				"volume": 12844,
+				"effort": 652387,
+				"bugs": 4.28
+			},
+			"fta": {
+				"mean": 53.64,
+				"p90": 59.25
+			},
+			"typeCoverage": 100,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/runner-plugins": {
+			"files": 12,
+			"code": 991,
+			"comment": 50,
+			"blank": 77,
+			"cyclo": {
+				"sum": 26,
+				"mean": 2.17,
+				"p90": 4,
+				"max": 5
+			},
+			"halstead": {
+				"volume": 23059,
+				"effort": 483581,
+				"bugs": 7.69
+			},
+			"fta": {
+				"mean": 25.89,
+				"p90": 58.58
+			},
+			"typeCoverage": 100,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/stories": {
+			"files": 38,
+			"code": 12381,
+			"comment": 893,
+			"blank": 1197,
+			"cyclo": {
+				"sum": 182,
+				"mean": 4.79,
+				"p90": 12,
+				"max": 26
+			},
+			"halstead": {
+				"volume": 449717,
+				"effort": 22296149,
+				"bugs": 149.91
+			},
+			"fta": {
+				"mean": 43.87,
+				"p90": 74.36
+			},
+			"typeCoverage": 99.96,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		},
+		"test/tour": {
+			"files": 6,
+			"code": 701,
+			"comment": 117,
+			"blank": 75,
+			"cyclo": {
+				"sum": 97,
+				"mean": 16.17,
+				"p90": 26,
+				"max": 26
+			},
+			"halstead": {
+				"volume": 19402,
+				"effort": 799345,
+				"bugs": 6.47
+			},
+			"fta": {
+				"mean": 45.92,
+				"p90": 56.75
+			},
+			"typeCoverage": 100,
+			"layer": "test",
+			"ca": null,
+			"ce": null,
+			"instability": null
+		}
+	},
+	"worst": [
+		{
+			"file": "test/fill/fill.ts",
+			"type": "ts",
+			"fta": 115.98,
+			"assessment": "Needs improvement",
+			"cyclo": 287,
+			"code": 2292
+		},
+		{
+			"file": "src/components/exam/ExamAttempt.tsx",
+			"type": "tsx",
+			"fta": 108.6,
+			"assessment": "Needs improvement",
+			"cyclo": 255,
+			"code": 1867
+		},
+		{
+			"file": "src/db/bootstrap.ts",
+			"type": "ts",
+			"fta": 98.5,
+			"assessment": "Needs improvement",
+			"cyclo": 87,
+			"code": 4146
+		},
+		{
+			"file": "src/db/services/answer-edit.service.ts",
+			"type": "ts",
+			"fta": 93.66,
+			"assessment": "Needs improvement",
+			"cyclo": 157,
+			"code": 1577
+		},
+		{
+			"file": "scripts/measure-answer-history.ts",
+			"type": "ts",
+			"fta": 90.52,
+			"assessment": "Needs improvement",
+			"cyclo": 140,
+			"code": 1274
+		},
+		{
+			"file": "src/services/answer-edits/coordinator.ts",
+			"type": "ts",
+			"fta": 87.04,
+			"assessment": "Needs improvement",
+			"cyclo": 165,
+			"code": 839
+		},
+		{
+			"file": "src/db/services/response.service.ts",
+			"type": "ts",
+			"fta": 86.72,
+			"assessment": "Needs improvement",
+			"cyclo": 115,
+			"code": 1388
+		},
+		{
+			"file": "test/stories/instructor-grading.test.ts",
+			"type": "ts",
+			"fta": 85.59,
+			"assessment": "Needs improvement",
+			"cyclo": 26,
+			"code": 2198
+		},
+		{
+			"file": "src/db/services/exam.service.ts",
+			"type": "ts",
+			"fta": 84.58,
+			"assessment": "Needs improvement",
+			"cyclo": 109,
+			"code": 1185
+		},
+		{
+			"file": "src/db/services/team.service.ts",
+			"type": "ts",
+			"fta": 84.06,
+			"assessment": "Needs improvement",
+			"cyclo": 101,
+			"code": 1223
+		},
+		{
+			"file": "src/components/runner/CodeRunner.tsx",
+			"type": "tsx",
+			"fta": 83.8,
+			"assessment": "Needs improvement",
+			"cyclo": 121,
+			"code": 975
+		},
+		{
+			"file": "src/components/grading/replay/AnswerReplay.tsx",
+			"type": "tsx",
+			"fta": 83.17,
+			"assessment": "Needs improvement",
+			"cyclo": 93,
+			"code": 1205
+		},
+		{
+			"file": "src/services/objective-review.ts",
+			"type": "ts",
+			"fta": 82.97,
+			"assessment": "Needs improvement",
+			"cyclo": 115,
+			"code": 922
+		},
+		{
+			"file": "test/stories/student-exams.test.ts",
+			"type": "ts",
+			"fta": 82.84,
+			"assessment": "Needs improvement",
+			"cyclo": 23,
+			"code": 2041
+		},
+		{
+			"file": "src/db/services/repository.service.ts",
+			"type": "ts",
+			"fta": 81.97,
+			"assessment": "Needs improvement",
+			"cyclo": 103,
+			"code": 967
+		}
+	],
+	"architecture": {
+		"modules": 67,
+		"layers": 14,
+		"cycles": 0,
+		"cycleCuts": 0,
+		"typeOnlyCycles": 2,
+		"fileCycles": 0,
+		"crossModuleFileCycles": 0,
+		"tierViolations": 1
+	},
+	"typeCoverage": {
+		"percent": 99.57,
+		"typed": 476530,
+		"identifiers": 478576
+	},
+	"gaps": {
+		"ftaMissing": [],
+		"frontmatterOnly": ["src/pages/courses/index.astro"]
+	},
+	"tests": {
+		"files": 452,
+		"cases": 5254
+	},
+	"mutation": null,
+	"repo": {
+		"total": {
+			"files": 2515,
+			"code": 427830,
+			"comment": 46380,
+			"blank": 50036
+		},
+		"byLanguage": {
+			"TypeScript": {
+				"files": 1211,
+				"code": 238294,
+				"comment": 25400,
+				"blank": 23833
+			},
+			"JSON": {
+				"files": 79,
+				"code": 62839,
+				"comment": 0,
+				"blank": 0
+			},
+			"Python": {
+				"files": 232,
+				"code": 36513,
+				"comment": 7032,
+				"blank": 8355
+			},
+			"Markdown": {
+				"files": 447,
+				"code": 33356,
+				"comment": 0,
+				"blank": 8684
+			},
+			"Astro": {
+				"files": 152,
+				"code": 19540,
+				"comment": 1068,
+				"blank": 1522
+			},
+			"JavaScript": {
+				"files": 49,
+				"code": 17109,
+				"comment": 1830,
+				"blank": 1703
+			},
+			"Elm": {
+				"files": 80,
+				"code": 11619,
+				"comment": 10512,
+				"blank": 4696
+			},
+			"YAML": {
+				"files": 192,
+				"code": 3496,
+				"comment": 67,
+				"blank": 440
+			},
+			"CSS": {
+				"files": 5,
+				"code": 1785,
+				"comment": 145,
+				"blank": 266
+			},
+			"SQL": {
+				"files": 9,
+				"code": 950,
+				"comment": 165,
+				"blank": 161
+			},
+			"License": {
+				"files": 14,
+				"code": 800,
+				"comment": 0,
+				"blank": 186
+			},
+			"HTML": {
+				"files": 3,
+				"code": 529,
+				"comment": 30,
+				"blank": 86
+			},
+			"Shell": {
+				"files": 7,
+				"code": 267,
+				"comment": 64,
+				"blank": 10
+			},
+			"Batch": {
+				"files": 1,
+				"code": 204,
+				"comment": 47,
+				"blank": 27
+			},
+			"Plain Text": {
+				"files": 6,
+				"code": 188,
+				"comment": 0,
+				"blank": 37
+			},
+			"TOML": {
+				"files": 10,
+				"code": 156,
+				"comment": 14,
+				"blank": 28
+			},
+			"SVG": {
+				"files": 3,
+				"code": 129,
+				"comment": 1,
+				"blank": 1
+			},
+			"INI": {
+				"files": 10,
+				"code": 30,
+				"comment": 0,
+				"blank": 0
+			},
+			"TypeScript Typings": {
+				"files": 3,
+				"code": 23,
+				"comment": 5,
+				"blank": 1
+			},
+			"CSV": {
+				"files": 2,
+				"code": 3,
+				"comment": 0,
+				"blank": 0
+			}
+		}
+	}
+}
