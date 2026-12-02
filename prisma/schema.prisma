@@ -1158,8 +1158,10 @@ model Submission {
   /// Every read of an answer asks for the submissions of one question in one
   /// attempt; SQLite indexes no foreign key by itself.
   @@index([responseId, questionId])
-  /// Lets a listing pick the submissions that count without reading a payload.
-  @@index([responseId, questionId, kind, createdAt])
+  /// Lets a listing pick the submissions that count, with their status,
+  /// without reading a row: a row carries its payload, so a scattered read of
+  /// rows reads a page each.
+  @@index([responseId, questionId, kind, createdAt, status])
   /// Deleting a question looks for the submissions that answer it.
   @@index([questionId])
 }

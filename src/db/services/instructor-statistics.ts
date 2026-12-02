@@ -12,6 +12,7 @@
  * question document) and the rule runs on them here.
  */
 
+import type { SubmissionId } from "@/core/schemas/base";
 import {
 	type AdjustmentOp,
 	examResult,
@@ -21,6 +22,7 @@ import {
 	unweighted,
 } from "@/services/exam-result";
 import { hiddenExamStatuses } from "@/services/exam-state";
+import { yieldToEventLoop } from "@/utils/concurrency";
 import type { PrismaTx } from "../client";
 import { countQuestionsWithProblems } from "./question.service";
 
@@ -54,29 +56,46 @@ export interface CourseStatistics {
 const ID_CHUNK = 5000;
 
 /**
- * The ids of the submissions the result of the attempts in the JSON array bound to `?` depends on.
+ * The submissions the result of the attempts in the JSON array bound to `?` depends on, without their payloads.
  *
- * For each question of an attempt: the newest submission of each kind (the
- * newest of all is among them) and every `SUBMIT` and `FINAL`. The `pairs`
- * scan and the subquery are answered by the index on
- * `(responseId, questionId, kind, createdAt)`, so no other row is read.
+ * For each question of an attempt: the newest submissions of each kind (the
+ * newest of all is among them; all of them when several share the newest
+ * time, and {@link examResult} breaks the tie by id) and every `SUBMIT` and
+ * `FINAL`. Every step is answered by the index on
+ * `(responseId, questionId, kind, createdAt, status)`, so no row is read: a
+ * row carries its payload, and the rows of one attempt lie far apart.
  */
 const RESULT_SUBMISSIONS_SQL = `
 	WITH pairs AS (
 		SELECT DISTINCT s.responseId AS r, s.questionId AS q, s.kind AS k
 		FROM json_each(?) a
 		CROSS JOIN Submission s ON s.responseId = a.value
+	),
+	newest AS (
+		SELECT r, q, k, (
+			SELECT max(t.createdAt) FROM Submission t
+			WHERE t.responseId = r AND t.questionId = q AND t.kind = k
+		) AS m FROM pairs
 	)
-	SELECT (
-		SELECT t.id FROM Submission t
-		WHERE t.responseId = r AND t.questionId = q AND t.kind = k
-		ORDER BY t.createdAt DESC, t.id DESC LIMIT 1
-	) AS id FROM pairs
+	SELECT t.id, t.responseId, t.questionId, t.kind, t.status, t.createdAt
+	FROM newest n
+	CROSS JOIN Submission t
+	WHERE t.responseId = n.r AND t.questionId = n.q AND t.kind = n.k AND t.createdAt = n.m
 	UNION
-	SELECT s.id AS id
+	SELECT s.id, s.responseId, s.questionId, s.kind, s.status, s.createdAt
 	FROM json_each(?) a
 	CROSS JOIN Submission s ON s.responseId = a.value
 	WHERE s.kind IN ('SUBMIT', 'FINAL')`;
+
+/// A row of {@link RESULT_SUBMISSIONS_SQL}. The dates come back as the text SQLite stores.
+interface ResultSubmissionRow {
+	id: number | bigint;
+	responseId: number | bigint;
+	questionId: number | bigint;
+	kind: "AUTOSAVE" | "SUBMIT" | "FINAL";
+	status: NonNullable<ResultSubmission["status"]>;
+	createdAt: string;
+}
 
 /**
  * Counts what the home shows for the course `courseId`.
@@ -94,13 +113,17 @@ export async function courseStatistics(
 	tx: PrismaTx,
 	courseId: number,
 ): Promise<CourseStatistics> {
-	const [enrolled, questionsWithProblems, attempts, regrades] =
-		await Promise.all([
-			tx.enrollment.count({ where: { courseId, status: "ACTIVE" } }),
-			countQuestionsWithProblems(tx, courseId),
-			attemptStatistics(tx, courseId),
-			openRegrades(tx, courseId),
-		]);
+	// One after the other, letting other requests in between: the driver is
+	// synchronous, so running them together would not overlap them anyway.
+	const enrolled = await tx.enrollment.count({
+		where: { courseId, status: "ACTIVE" },
+	});
+	await yieldToEventLoop();
+	const questionsWithProblems = await countQuestionsWithProblems(tx, courseId);
+	await yieldToEventLoop();
+	const attempts = await attemptStatistics(tx, courseId);
+	await yieldToEventLoop();
+	const regrades = await openRegrades(tx, courseId);
 	return { enrolled, questionsWithProblems, attempts, regrades };
 }
 
@@ -134,7 +157,7 @@ async function attemptStatistics(
 			where: { exam: visible },
 			select: {
 				exam: { select: { slug: true } },
-				questionRef: { select: { slug: true } },
+				questionRef: { select: { id: true, slug: true } },
 			},
 		}),
 	]);
@@ -143,21 +166,27 @@ async function attemptStatistics(
 
 	// Which questions an exam has is all `pending` reads of it: not their order, not their weight.
 	const slugsOf = new Map<string, string[]>();
+	// A submission to a question the exam no longer has counts for nothing, so this map is all the slugs it needs.
+	const slugById = new Map<number, string>();
 	for (const { exam, questionRef } of examQuestions) {
+		slugById.set(questionRef.id, questionRef.slug);
 		const list = slugsOf.get(exam.slug);
 		if (list) list.push(questionRef.slug);
 		else slugsOf.set(exam.slug, [questionRef.slug]);
 	}
 
 	const ids = rows.map((row) => row.id);
+	// Each step below holds the event loop for tens of milliseconds on a full course.
+	await yieldToEventLoop();
 	const [submissions, adjustments, answered] = await Promise.all([
-		resultSubmissions(tx, ids),
+		resultSubmissions(tx, ids, slugById),
 		activeAdjustments(tx, ids),
 		studentAnswered(
 			tx,
 			rows.filter((row) => row.createdById !== null).map((row) => row.id),
 		),
 	]);
+	await yieldToEventLoop();
 	const passes = await passesOn(
 		tx,
 		[...submissions.values()].flat().map((s) => Number(s.publicId)),
@@ -170,6 +199,7 @@ async function attemptStatistics(
 		else passesOf.set(pass.submission, [pass]);
 	}
 
+	await yieldToEventLoop();
 	for (const row of rows) {
 		const slugs = slugsOf.get(row.exam.slug) ?? [];
 		const own = submissions.get(row.id) ?? [];
@@ -194,46 +224,35 @@ async function attemptStatistics(
 	return byExam;
 }
 
-/// The submissions the results of the attempts `ids` read, by attempt, without their payloads; each `publicId` holds the row id.
+/// The submissions the results of the attempts `ids` read, by attempt, without their payloads; each `publicId` holds the row id. Submissions to questions outside `slugById` are left out.
 async function resultSubmissions(
 	tx: PrismaTx,
 	ids: number[],
+	slugById: ReadonlyMap<number, string>,
 ): Promise<Map<number, ResultSubmission[]>> {
 	const attempts = JSON.stringify(ids);
-	const picked = await tx.$queryRawUnsafe<{ id: number | bigint | null }[]>(
+	const rows = await tx.$queryRawUnsafe<ResultSubmissionRow[]>(
 		RESULT_SUBMISSIONS_SQL,
 		attempts,
 		attempts,
 	);
-	const wanted = picked.flatMap((row) =>
-		row.id === null ? [] : [Number(row.id)],
-	);
 	const byAttempt = new Map<number, ResultSubmission[]>();
-	for (let start = 0; start < wanted.length; start += ID_CHUNK) {
-		const rows = await tx.submission.findMany({
-			where: { id: { in: wanted.slice(start, start + ID_CHUNK) } },
-			select: {
-				id: true,
-				responseId: true,
-				kind: true,
-				status: true,
-				createdAt: true,
-				question: { select: { slug: true } },
-			},
-		});
-		for (const row of rows) {
-			const submission: ResultSubmission = {
-				id: row.id,
-				publicId: String(row.id),
-				question: row.question.slug,
-				kind: row.kind,
-				status: row.status,
-				createdAt: row.createdAt,
-			};
-			const list = byAttempt.get(row.responseId);
-			if (list) list.push(submission);
-			else byAttempt.set(row.responseId, [submission]);
-		}
+	for (const row of rows) {
+		const question = slugById.get(Number(row.questionId));
+		if (question === undefined) continue;
+		const id = Number(row.id) as SubmissionId;
+		const submission: ResultSubmission = {
+			id,
+			publicId: String(id),
+			question,
+			kind: row.kind,
+			status: row.status,
+			createdAt: new Date(row.createdAt),
+		};
+		const attempt = Number(row.responseId);
+		const list = byAttempt.get(attempt);
+		if (list) list.push(submission);
+		else byAttempt.set(attempt, [submission]);
 	}
 	return byAttempt;
 }

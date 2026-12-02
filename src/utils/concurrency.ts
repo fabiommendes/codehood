@@ -46,3 +46,13 @@ export function createSlots(options: SlotOptions): Slots {
 		},
 	};
 }
+
+/**
+ * Resolves after the event loop has run the I/O that waits, so a long run of synchronous database calls lets other requests in.
+ *
+ * The SQLite driver is synchronous and its promises resolve as microtasks, so
+ * a chain of `await`s on it never gives way to anything else.
+ */
+export function yieldToEventLoop(): Promise<void> {
+	return new Promise((resolve) => setImmediate(resolve));
+}
