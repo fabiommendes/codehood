@@ -665,3 +665,47 @@ Implementada em `cli/` (`codehood/push/component.py`, `component_build.py`,
 - Componentes em questões e provas: depende do mdq (ADR 0016).
 - Saída de diagnóstico estruturada da CLI (`--json`), para a CLI Python
   apontar arquivo e linha sem reinterpretar texto.
+
+## Notas dos spikes: kit de estilos (2026-12-06)
+
+Decisão: o componente usa o visual do Codehood por um CSS servido pelo
+servidor (`kit-href` no elemento, `<link>` no shadow root). Sem utilitários do
+Tailwind, sem tema no kit (as variáveis do documento atravessam o shadow root).
+
+- **Spike.** Página com `global.css` compilado, um bloco de controles no DOM da
+  página e outro num shadow root com `<link>` para o kit. Comparei todos os
+  estilos computados (inclusive `::before`/`::after`) de `btn`, `btn-primary`,
+  `select`, `input`, `range`, `toggle`, `checkbox`, `radio`, `badge`, `card`,
+  `kbd`, `progress` e `join`, em claro, escuro (`prefers-color-scheme`) e com
+  `data-theme="codehood-dark"`. Resultado: 0 diferenças, salvo `background-position`
+  (`0%` na página, `0px` no kit minificado: mesmo deslocamento).
+- **`@property`.** O documento registra `--tw-outline-style` e `--tw-content`
+  pelo `global.css`; basta. Num shadow root sem página nenhuma, o foco do
+  `input` e o `::before` do `toggle` ficam iguais com e sem declarar esses
+  valores no kit; por isso o kit não os declara.
+- **Preflight.** Ausente no shadow root, muda o resultado: `kbd` perde a fonte
+  mono e `progress` perde `vertical-align: baseline` (4 diferenças). O kit
+  traz `daisyui/base/reset.css` mais essas duas regras, e `:host` herda fonte e
+  `line-height` da página. O `preflight.css` do Tailwind não serve como import
+  puro (usa `--theme()`, e seu `:host { font-family }` trocaria a fonte).
+- **Não é só daisyUI.** Sem o ajuste do projeto, `btn`, `card`, `select`,
+  `input` e o anel de foco diferiam (raios feitos à mão, borda de campo, cor
+  de foco). Essas regras saíram do `global.css` para `src/styles/kit-overrides.css`,
+  que o `global.css` e o kit importam. A ordem delas no CSS final da página
+  mudou (mesmo conjunto de regras, bytes iguais depois de ordenar).
+- **Sem `@plugin "daisyui"`.** O plugin só emite as classes que acha no código;
+  um `include` fechado exigiria listar todas as classes. O kit importa os CSS
+  prontos de `daisyui/components/*.css`, que trazem todos os modificadores
+  (conferido: `btn-dash`, `badge-dash`, `card-dash`, `card-side`, `card-border`,
+  `join-vertical`, `btn-link`, `btn-wide`, `btn-block`, tamanhos `-xs` a `-xl` e
+  as cores em cada controle).
+- **Tamanho.** 285 050 bytes (22 770 gzip) pelo script; o asset do build do
+  servidor sai com 258 495 bytes (outro minificador/alvo), com o mesmo
+  conteúdo. A cópia vendorizada vem do script, não do asset servido.
+- **Vendor.** `pnpm run components:kit` grava
+  `<CODEHOOD_COMPONENTS_DIR ou ../codehood-components>/vendor/codehood-kit/`
+  (`component-kit.css`, `VENDORED.json`) e o hash em
+  `src/fixtures/components/kit.json`. `test/component-kit-vendor.spec.ts` (unit)
+  falha quando o kit mudou e o registro não, sem depender do repo vizinho.
+- Não verificado: Firefox e WebKit; o wrapper novo da CLI (o elemento ignora
+  `kit-href` até lá).

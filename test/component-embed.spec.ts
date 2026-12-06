@@ -154,13 +154,14 @@ test.describe("an author cannot forge a marker", () => {
 });
 
 test.describe("embedComponents", () => {
+	const KIT = "/_astro/component-kit.AbC123.css";
 	const html = (text: string, name = "x") =>
 		`<p><span class="component-embed" data-component="${name}">${text}</span></p>`;
 
 	test("a ready component becomes its element, with the text inside until it mounts", () => {
-		const out = embedComponents(html("Pendulum"), new Map([["x", READY]]));
+		const out = embedComponents(html("Pendulum"), new Map([["x", READY]]), KIT);
 		expect(out.html).toBe(
-			'<p><codehood-u-abc123 aria-label="Pendulum" asset-base="/components/aa/assets/">Pendulum</codehood-u-abc123></p>',
+			'<p><codehood-u-abc123 aria-label="Pendulum" asset-base="/components/aa/assets/" kit-href="/_astro/component-kit.AbC123.css">Pendulum</codehood-u-abc123></p>',
 		);
 		expect(out.scripts).toEqual(["/components/aa/component.js"]);
 	});
@@ -169,6 +170,7 @@ test.describe("embedComponents", () => {
 		const out = embedComponents(
 			html('a &lt;b&gt; &amp; "q"'),
 			new Map([["x", READY]]),
+			KIT,
 		);
 		expect(out.html).toContain('aria-label="a &lt;b&gt; &amp; &quot;q&quot;"');
 		expect(out.html).toContain('>a &lt;b&gt; &amp; "q"</codehood-u-abc123>');
@@ -180,6 +182,7 @@ test.describe("embedComponents", () => {
 			new Map<string, ResolvedComponent>([
 				["x", { ...READY, assetBase: '"><script>alert(1)</script>' }],
 			]),
+			KIT,
 		);
 		expect(hostile.html).not.toContain("<script");
 		expect(hostile.html).toContain("&quot;&gt;&lt;script&gt;");
@@ -187,10 +190,25 @@ test.describe("embedComponents", () => {
 			const out = embedComponents(
 				html("t"),
 				new Map<string, ResolvedComponent>([["x", { ...READY, tag }]]),
+				KIT,
 			);
 			expect(out.html).toBe("<p>t</p>");
 			expect(out.scripts).toEqual([]);
 		}
+	});
+
+	test("the kit URL is escaped into its attribute and only ready components get it", () => {
+		const out = embedComponents(
+			html("t") + html("p", "p"),
+			new Map<string, ResolvedComponent>([
+				["x", READY],
+				["p", { kind: "pending" }],
+			]),
+			'/a.css" onload="alert(1)',
+		);
+		expect(out.html).toContain('kit-href="/a.css&quot; onload=&quot;alert(1)"');
+		expect(out.html).not.toContain(' onload="');
+		expect(out.html.match(/kit-href=/g)).toHaveLength(1);
 	});
 
 	test("scripts come once per script, whatever the number of markers", () => {
@@ -200,6 +218,7 @@ test.describe("embedComponents", () => {
 				["x", READY],
 				["y", { ...READY, tag: "codehood-u-other" }],
 			]),
+			KIT,
 		);
 		expect(out.scripts).toEqual(["/components/aa/component.js"]);
 		expect(out.html.match(/<codehood-u-/g)).toHaveLength(3);
@@ -214,6 +233,7 @@ test.describe("embedComponents", () => {
 		const out = embedComponents(
 			html("P", "p") + html("F", "f") + html("U", "u") + html("N", "none"),
 			resolved,
+			KIT,
 		);
 		expect(out.scripts).toEqual([]);
 		expect(out.html).toContain("P <em");

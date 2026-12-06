@@ -1,0 +1,38 @@
+@import "daisyui/base/reset.css";
+@import "daisyui/components/button.css";
+@import "daisyui/components/select.css";
+@import "daisyui/components/input.css";
+@import "daisyui/components/range.css";
+@import "daisyui/components/toggle.css";
+@import "daisyui/components/checkbox.css";
+@import "daisyui/components/radio.css";
+@import "daisyui/components/badge.css";
+@import "daisyui/components/card.css";
+@import "daisyui/components/kbd.css";
+@import "daisyui/components/progress.css";
+@import "daisyui/utilities/join.css";
+@import "./kit-overrides.css";
+
+/* What the page gets from Tailwind's preflight and the shadow root does not.
+   The host keeps the text of the page around it (the reset above would set a
+   font of its own on `:host`). */
+:host {
+	font-family: inherit;
+	line-height: inherit;
+}
+
+@layer base {
+	kbd {
+		font-family: var(
+			--default-mono-font-family,
+			ui-monospace,
+			SFMono-Regular,
+			Menlo,
+			monospace
+		);
+	}
+
+	progress {
+		vertical-align: baseline;
+	}
+}
