@@ -35,6 +35,7 @@ import { blobMissingInput, blobMissingResult } from "@/core/schemas/repository";
 import type { ServiceOpts, ServiceOptsWithoutTx } from "@/db/base-service";
 import { defineService, op } from "@/db/define-service";
 import { m } from "@/i18n";
+import { artifactHeaders } from "@/services/component-build";
 import { blobSha } from "@/services/git/objects";
 import { blobSecurityHeaders, contentDisposition } from "@/utils/blob-response";
 import { hashBytes } from "@/utils/content-hash";
@@ -618,6 +619,41 @@ export function makeBlobService(
 		return new Response(new Uint8Array(bytes), { status: 200, headers });
 	}
 
+	/**
+	 * Serves a file of the build whose `component.js` has sha-256 `scriptHash`, behind `/components/<scriptHash>/<path>`.
+	 *
+	 * Public by design, like {@link serve} (ADR 0010). `path` is looked up in
+	 * the build's own file list, so it never reaches the disk. Answers `404`
+	 * for a hash with no build, a path outside the list or a type that may
+	 * not be served.
+	 */
+	async function serveComponentFile(
+		scriptHash: string | undefined,
+		filePath: string | undefined,
+	): Promise<Response> {
+		if (!scriptHash || !SCRIPT_HASH_RE.test(scriptHash) || !filePath) {
+			return notFoundResponse();
+		}
+		const headers = artifactHeaders(filePath);
+		if (!headers) return notFoundResponse();
+
+		// Two builds can share a script and differ in assets; the oldest wins, always.
+		const build = await client.componentBuild.findFirst({
+			where: { scriptHash, state: "OK" },
+			orderBy: { id: "asc" },
+			select: { files: true },
+		});
+		if (!build?.files) return notFoundResponse();
+		const files = JSON.parse(build.files) as { path: string; hash: string }[];
+		const listed = files.find((file) => file.path === filePath);
+		if (!listed) return notFoundResponse();
+
+		const blob = await client.blob.findUnique({ where: { hash: listed.hash } });
+		const bytes = blob && (await readBlob(blob));
+		if (!bytes) return notFoundResponse();
+		return new Response(new Uint8Array(bytes), { status: 200, headers });
+	}
+
 	return {
 		...ops,
 		createFromFile,
@@ -629,6 +665,7 @@ export function makeBlobService(
 		readBlob,
 		openBlob,
 		serve,
+		serveComponentFile,
 		blobPath,
 		attachmentPath,
 	};
@@ -675,6 +712,9 @@ function safeFilename(name: string): string | null {
 		return null;
 	}
 }
+
+/// The folder of an artifact URL: the hex sha-256 of its script.
+const SCRIPT_HASH_RE = /^[0-9a-f]{32,64}$/;
 
 function notFoundResponse(): Response {
 	return new Response(m.errors_not_found_plain(), {

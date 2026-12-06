@@ -201,6 +201,10 @@ export const urls = {
 		/// A stored file by its hash, with the name the browser saves it as.
 		named: route("/files/[hash]/[name]"),
 	},
+	components: {
+		/// A file of a component build, by the hash of its `component.js`: `component.js` itself or `assets/<path>`.
+		file: route("/components/[hash]/[...path]"),
+	},
 	design: {
 		index: route("/design"),
 		brand: route("/design/brand"),
@@ -333,6 +337,27 @@ export function courseSegments(ref: CourseRef): {
 		discipline: ref.discipline,
 		course: `${ref.instructor}_${ref.edition}`,
 	};
+}
+
+/**
+ * The URL of the `component.js` of the build whose script has sha-256 `scriptHash`.
+ *
+ * @example
+ * componentScriptUrl("ab12"); // "/components/ab12/component.js"
+ */
+export function componentScriptUrl(scriptHash: string): Href {
+	return urls.components.file({ hash: scriptHash, path: ["component.js"] });
+}
+
+/**
+ * The URL, with a trailing slash, below which the assets of that build are served.
+ *
+ * @example
+ * componentAssetBase("ab12"); // "/components/ab12/assets/"
+ */
+export function componentAssetBase(scriptHash: string): Href {
+	const base = urls.components.file({ hash: scriptHash, path: ["assets"] });
+	return `${base}/` as Href;
 }
 
 /**

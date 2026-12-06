@@ -23,6 +23,7 @@ const MIGRATED_PREFIXES = [
 	"/500",
 	"/[discipline]/[course]",
 	"/files",
+	"/components",
 	"/design",
 ];
 
