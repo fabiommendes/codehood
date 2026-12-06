@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { FULL_ACCESS, type UserActor } from "@/auth/actor";
@@ -252,6 +253,38 @@ const HONORED: Record<string, Record<string, Case>> = {
 			delete: async (v) => {
 				const { resource } = await row();
 				return db.resource.delete({ id: resource.id }, opts(resource, v));
+			},
+		};
+	})(),
+	component: (() => {
+		const row = async () => {
+			const { course } = await newCourse();
+			const manifest = Buffer.from(`{"name":"sw"} ${uniq()}`);
+			const hash = createHash("sha256").update(manifest).digest("hex");
+			const body = {
+				course: course.id,
+				slug: "sw",
+				files: [{ path: "component.json", hash }],
+				blobs: { [hash]: manifest },
+			};
+			return { component: await db.component.create(body, FULL_ACCESS), body };
+		};
+		return {
+			update: async (v) => {
+				const { component } = await row();
+				return db.component.update(
+					{ id: component.id },
+					{ rev: "x" },
+					opts(component, v),
+				);
+			},
+			upsert: async (v) => {
+				const { component, body } = await row();
+				return db.component.upsert(body, opts(component, v));
+			},
+			delete: async (v) => {
+				const { component } = await row();
+				return db.component.delete({ id: component.id }, opts(component, v));
 			},
 		};
 	})(),
@@ -822,6 +855,7 @@ const UNGUARDED: Record<string, string> = {
 			"timeSlot",
 			"calendarEvent",
 			"resource",
+			"component",
 			"repository",
 			"question",
 			"gradeColumn",
@@ -840,6 +874,7 @@ const UNGUARDED: Record<string, string> = {
 	...Object.fromEntries(
 		[
 			"course.naturalKey",
+			"component.resolve",
 			"exam.findManyInCourses",
 			"repository.listDir",
 			"repository.readFile",

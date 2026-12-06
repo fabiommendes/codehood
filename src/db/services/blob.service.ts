@@ -23,6 +23,7 @@ import { ATTACHMENT_LINK_MODE, RESOURCE_ROOT } from "@/config/instance";
 import { BLOB_GC_GRACE_MS } from "@/core/constants";
 import { InvalidData, NotAllowed } from "@/core/error";
 import type { NotAllowedAction } from "@/core/error-response";
+import { UNNAMED_OWNER_TYPES } from "@/core/schemas/attachment";
 import {
 	blobCreate,
 	blobFilter,
@@ -441,10 +442,27 @@ export function makeBlobService(
 		return row;
 	}
 
-	/// Deletes the attachments whose `REPORT`, `RESOURCE`, `REPOSITORY` or `RESPONSE` owner row is gone, unlinking names no sibling uses.
+	/// Deletes the builds of a source no component has and none serves.
+	async function deleteOrphanComponentBuilds(
+		db: PrismaClient | PrismaTx,
+	): Promise<void> {
+		const sources = await db.component.findMany({
+			select: { sourceHash: true },
+			distinct: ["sourceHash"],
+		});
+		await db.componentBuild.deleteMany({
+			where: {
+				sourceHash: { notIn: sources.map((c) => c.sourceHash) },
+				servedBy: { none: {} },
+			},
+		});
+	}
+
+	/// Deletes the attachments whose `REPORT`, `RESOURCE`, `REPOSITORY`, `COMPONENT`, `COMPONENT_BUILD` or `RESPONSE` owner row is gone, unlinking names no sibling uses.
 	async function deleteOrphanAttachments(
 		db: PrismaClient | PrismaTx,
 	): Promise<void> {
+		await deleteOrphanComponentBuilds(db);
 		const owners = {
 			REPORT: (await db.report.findMany({ select: { id: true } })).map(
 				(r) => r.id,
@@ -455,6 +473,12 @@ export function makeBlobService(
 			REPOSITORY: (await db.repository.findMany({ select: { id: true } })).map(
 				(r) => r.id,
 			),
+			COMPONENT: (await db.component.findMany({ select: { id: true } })).map(
+				(r) => r.id,
+			),
+			COMPONENT_BUILD: (
+				await db.componentBuild.findMany({ select: { id: true } })
+			).map((r) => r.id),
 		};
 		for (const [type, ids] of Object.entries(owners) as [
 			keyof typeof owners,
@@ -483,13 +507,13 @@ export function makeBlobService(
 		for (const row of responseOrphans) await unlinkUnused(db, row);
 	}
 
-	/// Unlinks a name once no attachment served by name still holds it; a `RESPONSE` file never has one.
+	/// Unlinks a name once no attachment served by name still holds it; a file of an unnamed owner never has one.
 	async function unlinkUnused(
 		db: PrismaClient | PrismaTx,
 		row: { hash: string; filename: string },
 	): Promise<void> {
 		const holders = await db.attachment.count({
-			where: { ...row, attachedToType: { not: "RESPONSE" } },
+			where: { ...row, attachedToType: { notIn: [...UNNAMED_OWNER_TYPES] } },
 		});
 		if (holders === 0) await unlink(row.hash, row.filename);
 	}
@@ -497,9 +521,11 @@ export function makeBlobService(
 	/**
 	 * Remove all blobs no attachment points at.
 	 *
-	 * First deletes the attachments of `REPORT`, `RESOURCE`, `REPOSITORY` and `RESPONSE` owners that no
-	 * longer exist (database cascades cannot reach the polymorphic owner), so
-	 * their blobs are collected in the same pass.
+	 * First deletes the builds of a component source that no component has nor
+	 * serves, then the attachments of `REPORT`, `RESOURCE`, `REPOSITORY`,
+	 * `COMPONENT`, `COMPONENT_BUILD` and `RESPONSE` owners that no longer exist
+	 * (database cascades cannot reach the polymorphic owner), so their blobs are
+	 * collected in the same pass.
 	 *
 	 * @throws {@link NotAllowed} If the actor is not SYSTEM.
 	 */

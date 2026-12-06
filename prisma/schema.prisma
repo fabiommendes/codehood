@@ -236,6 +236,10 @@ enum AttachmentOwner {
   EXAM
   /// A student's file in an exam attempt: `attachedToId` is the `Response`.
   RESPONSE
+  /// A file of a component's Elm source: `attachedToId` is the `Component`.
+  COMPONENT
+  /// A file of a component's built artifact: `attachedToId` is the `ComponentBuild`.
+  COMPONENT_BUILD
 }
 
 /// One use of a Blob by one owner, carrying the filename and mime type that
@@ -323,6 +327,7 @@ model Course {
   questions          QuestionRef[]
   enrollments        Enrollment[]
   resources          Resource[]
+  components         Component[]
   invites            Invite[]
   gradeColumns       GradeColumn[]
   reports            Report[]
@@ -637,6 +642,79 @@ model Resource {
   @@unique([courseId, slug])
   @@index([courseId, type])
   @@index([eventId])
+}
+
+// =============================================================================
+// Interactive component Models
+// =============================================================================
+
+/// Elm source of an interactive component of a course, built by the server.
+model Component {
+  id       Int    @id @default(autoincrement())
+  courseId Int
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  /// Logical name, the manifest's `name`: `![text](<slug>.component)`.
+  slug String
+
+  /// sha-256 of the sorted `(path, hash)` pairs of `files`.
+  sourceHash String
+
+  /// JSON `[{ path, hash }]`: the source tree. The bytes are blobs attached
+  /// to this row (`COMPONENT`).
+  files String
+
+  /// The build pages embed, chosen by `chooseServedBuild`. Null: nothing to embed.
+  servedBuildId Int?
+  servedBuild   ComponentBuild? @relation(fields: [servedBuildId], references: [id], onDelete: SetNull)
+
+  /// Revision marker supplied by the writer, opaque to the server.
+  rev String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([courseId, slug])
+  @@index([sourceHash])
+  @@index([servedBuildId])
+}
+
+enum ComponentBuildState {
+  QUEUED
+  RUNNING
+  OK
+  FAILED
+}
+
+/// One run of `codehood-components build` over one source, shared by every
+/// component with that source.
+model ComponentBuild {
+  id         Int                 @id @default(autoincrement())
+  sourceHash String
+  /// Version of `codehood-components` that runs the build.
+  builder    String
+  state      ComponentBuildState @default(QUEUED)
+
+  /// Custom element of the artifact, `codehood-u-<hash>` from `index.json`.
+  tag        String?
+  /// sha-256 of `component.js`: the URL folder `/components/<scriptHash>/`.
+  scriptHash String?
+  /// JSON `[{ path, hash, bytes }]`: `component.js` and every asset, by path
+  /// inside the artifact. The bytes are blobs attached to this row
+  /// (`COMPONENT_BUILD`).
+  files      String?
+  /// Output of the CLI for the instructor, cut at 64 KiB.
+  log        String?
+
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  servedBy Component[]
+
+  @@unique([sourceHash, builder])
+  @@index([state, createdAt])
+  @@index([scriptHash])
 }
 
 // =============================================================================

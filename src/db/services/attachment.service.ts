@@ -10,8 +10,11 @@ import {
 	attachmentSchema,
 	type attachmentToType,
 	attachmentUpdate,
+	UNNAMED_OWNER_TYPES,
 } from "@/core/schemas/attachment";
 import type {
+	ComponentBuildId,
+	ComponentId,
 	ExamId,
 	QuestionRefId,
 	ReportId,
@@ -255,6 +258,20 @@ export function makeAttachmentService(
 				});
 				return response && { ...response, type: "RESPONSE" };
 			}
+			case "COMPONENT": {
+				const component = await tx.component.findUnique({
+					where: { id: raw.attachedToId as ComponentId },
+					select: { id: true, slug: true },
+				});
+				return component && { ...component, type: "COMPONENT" };
+			}
+			case "COMPONENT_BUILD": {
+				const build = await tx.componentBuild.findUnique({
+					where: { id: raw.attachedToId as ComponentBuildId },
+					select: { id: true },
+				});
+				return build && { ...build, type: "COMPONENT_BUILD" };
+			}
 		}
 	}
 
@@ -265,9 +282,9 @@ export function makeAttachmentService(
 		return BLOB_QUOTA_BY_ROLE[role];
 	}
 
-	/// Whether `type` owns files the proxy may serve by name; a student's file in an attempt is read only through the app.
+	/// Whether `type` owns files the proxy may serve by name; a student's file in an attempt and the files of a component are never linked.
 	function isNamed(type: Attachment["attachedTo"]["type"]): boolean {
-		return type !== "RESPONSE";
+		return !(UNNAMED_OWNER_TYPES as readonly string[]).includes(type);
 	}
 
 	/// Links `filename` beside the blob's bytes for an owner that is served by name.
@@ -286,7 +303,11 @@ export function makeAttachmentService(
 		filename: string,
 	): Promise<void> {
 		const holders = await tx.attachment.count({
-			where: { hash, filename, attachedToType: { not: "RESPONSE" } },
+			where: {
+				hash,
+				filename,
+				attachedToType: { notIn: [...UNNAMED_OWNER_TYPES] },
+			},
 		});
 		if (holders === 0) await blob.unlink(hash, filename);
 	}
@@ -529,7 +550,7 @@ export function makeAttachmentService(
 		 *
 		 * Sanitises the filename, unless `exactFilename` says the caller already
 		 * prepared it, derives the mime type and links the name beside the bytes,
-		 * like `create`, except for a `RESPONSE` owner, whose name is never linked. An attachment with the same hash, filename and
+		 * like `create`, except for an owner whose files are never linked (see `UNNAMED_OWNER_TYPES`). An attachment with the same hash, filename and
 		 * owner is returned as is. The uploader follows the rules of `create`: a
 		 * `SYSTEM` call without `uploaderId` charges nobody, so its bytes count in
 		 * no quota.

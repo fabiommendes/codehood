@@ -24,6 +24,8 @@ export {
 	type BlobId,
 	type CalendarEventId,
 	type ClockTime,
+	type ComponentBuildId,
+	type ComponentId,
 	type CourseId,
 	clockTime,
 	type Duration,
@@ -72,6 +74,7 @@ export {
 export * from "./blob";
 export * from "./calendar-event";
 export * from "./calendar-feed";
+export * from "./component";
 export * from "./course";
 export * from "./discipline";
 export * from "./edition";
