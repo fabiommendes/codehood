@@ -17,7 +17,8 @@
 			"!.claude",
 			"!cli",
 			"!src/api/registry/route-patterns.json",
-			"!test/fixtures/models"
+			"!test/fixtures/models",
+			"!src/fixtures/components"
 		]
 	},
 	"formatter": {

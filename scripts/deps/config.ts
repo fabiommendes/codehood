@@ -66,6 +66,7 @@ export const CONFIG = {
 		{ prefix: "src/db/index.ts", module: "src/db/index" },
 		{ prefix: "src/db/bootstrap.ts", module: "src/db/bootstrap" },
 		{ prefix: "src/db/bootstrap-assignments.ts", module: "src/db/bootstrap" },
+		{ prefix: "src/db/bootstrap-components.ts", module: "src/db/bootstrap" },
 		{ prefix: "src/db/services", depth: 3 },
 		{ prefix: "src/services", depth: 3 },
 		{ prefix: "src/runner/plugins/*/test", module: "test/runner-plugins" },
