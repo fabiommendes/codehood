@@ -119,7 +119,7 @@ function refusal(
 	slugs: string[],
 ): string | null {
 	if (index.devPackage) {
-		return "the build used a development copy of codehood/component (devPackage), which the server does not accept";
+		return "the build used a development copy of fabiommendes/codehood-component (devPackage), which the server does not accept";
 	}
 	const stray = slugs.find((slug) => slug !== index.name);
 	if (stray !== undefined) {

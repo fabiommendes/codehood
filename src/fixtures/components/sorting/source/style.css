@@ -5,10 +5,10 @@
   padding: 0.5rem 0;
   max-width: 640px;
   margin: 0 auto;
-  --plain: #5b7fa6;
-  --compared: #e0a100;
-  --moved: #d6453d;
-  --done: #2e9d5b;
+  --plain: var(--color-primary, #5b7fa6);
+  --compared: var(--color-warning, #e0a100);
+  --moved: var(--color-error, #d6453d);
+  --done: var(--color-success, #2e9d5b);
 }
 
 .chart {
@@ -61,9 +61,7 @@
 .values input {
   width: 100%;
   min-width: 0;
-  box-sizing: border-box;
   text-align: center;
-  font: inherit;
 }
 
 .status {
@@ -95,13 +93,10 @@
   gap: 0.5rem 0.75rem;
 }
 
-.controls button {
-  font: inherit;
-  padding: 0.2rem 0.7rem;
-}
-
-.controls .play {
-  min-width: 5.5em;
+.controls .field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .legend {

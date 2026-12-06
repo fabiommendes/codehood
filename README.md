@@ -249,6 +249,42 @@ Assignments keep one bare git repository per team in
 Back up `storage.autosaveRoot` too: once `manage export-autosaves` moves the
 old autosaves out of the database, the log there is their only copy.
 
+### Interactive components
+
+The server compiles the Elm components that instructors embed in course text
+(ADR 0025). The build runs on the server, so the host needs:
+
+- `elm` 0.19.2 in the `PATH`, or its path in `components.elm`.
+- `bwrap` (bubblewrap), which hides the server's files from the build. On
+  Ubuntu 24.04 the apt package brings the AppArmor profile that allows user
+  namespaces. Without it, builds are unavailable unless `components.sandbox` is
+  false, which is for development only.
+- Outbound access to `package.elm-lang.org` and `github.com`, where the
+  compiler downloads packages. The package `fabiommendes/codehood-component` is
+  not downloaded: the CLI carries it.
+- A writable `components.elmHome` (default `./storage/elm-home`), outside
+  `storage.resourceRoot`, which the proxy serves.
+- Optional: a delegated cgroup v2 (`systemd-run --user` able to set
+  `MemoryMax`), which enforces `components.memory`. Without it the build
+  runs with no memory limit, and the startup log says so.
+
+The `components` block of `codehood.config.ts` has `enabled`, `elm`, `elmHome`,
+`timeoutMs`, `memory`, `concurrency` and `sandbox`. At start the server logs
+whether builds are available and whether they have a memory limit.
+
+The compiler of components is the `codehood-components` npm package, pinned to
+an exact version in `package.json` and installed by `pnpm install --prod`.
+Failed builds are queued again with `node dist/manage.mjs components rebuild
+[--course <course>]`; the same command is how a build is retried after a
+network failure.
+
+To update the CLI: publish the new version of `codehood-components` (every
+change raises the version, which keys the build cache), put that exact version
+in `package.json`, run `pnpm install` and `pnpm run components:fixtures`, and
+commit both. A test fails while the seeded fixture was built by another
+version. After the deploy, the queue builds again the components that were
+built by the old version.
+
 ### Performance log
 
 In production the server writes its performance to stdout as JSON lines, next

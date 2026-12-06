@@ -9,9 +9,10 @@ import Array exposing (Array)
 import Codehood.Component as Component
 import Codehood.Html as H exposing (Html)
 import Codehood.Html.Attributes as A
-import Codehood.Html.Events as E
+import Codehood.Style as Style
 import Codehood.Svg as S exposing (Svg)
 import Codehood.Svg.Attributes as SA
+import Codehood.Ui as Ui
 import Json.Decode as Decode
 import Random
 import Set
@@ -30,7 +31,7 @@ type alias Model =
 
 
 type Msg
-    = EditValue Int String
+    = EditValue Int Float
     | Shuffle
     | Shuffled (List Float)
     | Restore
@@ -39,7 +40,7 @@ type Msg
     | StepForward
     | StepBack
     | Rewind
-    | SetSpeed String
+    | SetSpeed Float
     | Tick Float
 
 
@@ -93,30 +94,25 @@ subscriptions model =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        EditValue index text ->
-            case String.toInt (String.trim text) of
-                Just n ->
-                    let
-                        value : Int
-                        value =
-                            clamp 1 maxValue n
+        EditValue index n ->
+            let
+                value : Int
+                value =
+                    clamp 1 maxValue (round n)
 
-                        values : List Int
-                        values =
-                            List.indexedMap
-                                (\i old ->
-                                    if i == index then
-                                        value
+                values : List Int
+                values =
+                    List.indexedMap
+                        (\i old ->
+                            if i == index then
+                                value
 
-                                    else
-                                        old
-                                )
-                                model.initial
-                    in
-                    ( start model.algorithm values model.speed, Cmd.none )
-
-                Nothing ->
-                    ( model, Cmd.none )
+                            else
+                                old
+                        )
+                        model.initial
+            in
+            ( start model.algorithm values model.speed, Cmd.none )
 
         Shuffle ->
             ( model, Random.generate Shuffled (Random.list (List.length model.initial) (Random.float 0 1)) )
@@ -158,10 +154,8 @@ update msg model =
         Rewind ->
             ( { model | position = 0, playing = False, elapsed = 0 }, Cmd.none )
 
-        SetSpeed text ->
-            ( { model | speed = String.toInt text |> Maybe.map (clamp 1 30) |> Maybe.withDefault model.speed }
-            , Cmd.none
-            )
+        SetSpeed value ->
+            ( { model | speed = clamp 1 30 (round value) }, Cmd.none )
 
         Tick dt ->
             let
@@ -287,16 +281,16 @@ viewValues model =
     H.div [ A.class "values" ]
         (List.indexedMap
             (\index value ->
-                H.input
-                    [ A.type_ A.NumberInput
-                    , A.min 1
-                    , A.max (toFloat maxValue)
-                    , A.step 1
-                    , A.value (String.fromInt value)
-                    , A.ariaLabel ("value at position " ++ String.fromInt index)
-                    , E.onInput (EditValue index)
+                Ui.numberInput
+                    [ Ui.small
+                    , Ui.attr (A.ariaLabel ("value at position " ++ String.fromInt index))
                     ]
-                    []
+                    { min = 1
+                    , max = toFloat maxValue
+                    , step = 1
+                    , value = toFloat value
+                    , onInput = EditValue index
+                    }
             )
             model.initial
         )
@@ -326,7 +320,8 @@ viewControls model =
             model.position >= lastPosition model
     in
     H.div [ A.class "controls" ]
-        [ H.button [ E.onClick TogglePlay, A.class "play" ]
+        [ Ui.button
+            [ Ui.primary, Ui.small, Ui.onClick TogglePlay, Ui.attr (A.style Style.MinWidth "5.5em") ]
             [ H.text
                 (if model.playing then
                     "Pause"
@@ -338,36 +333,33 @@ viewControls model =
                     "Play"
                 )
             ]
-        , H.button [ E.onClick StepBack, A.disabled atStart ] [ H.text "Back" ]
-        , H.button [ E.onClick StepForward, A.disabled atEnd ] [ H.text "Step" ]
-        , H.button [ E.onClick Rewind, A.disabled atStart ] [ H.text "Restart" ]
-        , H.label []
+        , Ui.button [ Ui.small, Ui.onClick StepBack, Ui.disabled atStart ] [ H.text "Back" ]
+        , Ui.button [ Ui.small, Ui.onClick StepForward, Ui.disabled atEnd ] [ H.text "Step" ]
+        , Ui.button [ Ui.small, Ui.ghost, Ui.onClick Rewind, Ui.disabled atStart ] [ H.text "Restart" ]
+        , H.label [ A.class "field" ]
             [ H.text "Speed "
-            , H.input
-                [ A.type_ A.RangeInput
-                , A.min 1
-                , A.max 30
-                , A.step 1
-                , A.value (String.fromInt model.speed)
-                , E.onInput SetSpeed
-                ]
-                []
+            , Ui.range [ Ui.primary, Ui.small ]
+                { min = 1
+                , max = 30
+                , step = 1
+                , value = toFloat model.speed
+                , onInput = SetSpeed
+                }
             , H.text (" " ++ String.fromInt model.speed ++ " steps/s")
             ]
-        , H.label []
+        , H.label [ A.class "field" ]
             [ H.text "Algorithm "
-            , H.select [ E.onInput PickAlgorithm ]
-                (List.map
-                    (\algorithm ->
-                        H.option
-                            [ A.value (Sorting.algorithmName algorithm), A.selected (algorithm == model.algorithm) ]
-                            [ H.text (Sorting.algorithmName algorithm) ]
-                    )
-                    Sorting.allAlgorithms
-                )
+            , Ui.select [ Ui.small ]
+                { selected = Sorting.algorithmName model.algorithm
+                , onSelect = PickAlgorithm
+                , choices =
+                    List.map
+                        (\algorithm -> { value = Sorting.algorithmName algorithm, label = Sorting.algorithmName algorithm })
+                        Sorting.allAlgorithms
+                }
             ]
-        , H.button [ E.onClick Shuffle ] [ H.text "Shuffle" ]
-        , H.button [ E.onClick Restore ] [ H.text "Reset values" ]
+        , Ui.button [ Ui.small, Ui.outline, Ui.onClick Shuffle ] [ H.text "Shuffle" ]
+        , Ui.button [ Ui.small, Ui.outline, Ui.onClick Restore ] [ H.text "Reset values" ]
         ]
 
 

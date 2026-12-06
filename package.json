@@ -93,6 +93,7 @@
 		"@xterm/xterm": "6.0.0",
 		"acorn": "8.18.0",
 		"astro": "^7.2.6",
+		"codehood-components": "link:../codehood-components",
 		"commander": "^15.0.0",
 		"dotenv": "^17.4.2",
 		"guida": "1.0.0-beta.2",

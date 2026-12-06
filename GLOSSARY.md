@@ -159,7 +159,7 @@ after 2 hours, for a shared computer.
 Also: component
 Type: domain
 
-A visual program written in Elm with the `codehood/component` package and
+A visual program written in Elm with the `fabiommendes/codehood-component` package and
 embedded in course text as `![text](name.component)`. Instructors push its
 source; the server builds it and never accepts JavaScript.
 

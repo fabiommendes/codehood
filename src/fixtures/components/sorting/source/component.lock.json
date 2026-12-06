@@ -1,7 +1,6 @@
 {
   "lockVersion": 1,
   "packages": {
-    "codehood/component": "1.0.0",
     "elm/browser": "1.0.2",
     "elm/core": "1.0.5",
     "elm/html": "1.0.1",
@@ -10,6 +9,7 @@
     "elm/svg": "1.0.1",
     "elm/time": "1.0.0",
     "elm/url": "1.0.0",
-    "elm/virtual-dom": "1.0.6"
+    "elm/virtual-dom": "1.0.6",
+    "fabiommendes/codehood-component": "1.0.0"
   }
 }

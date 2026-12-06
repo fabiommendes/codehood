@@ -150,7 +150,7 @@ ou formato persistido.
   seguro: a rota só serve artefatos que o servidor compilou de Elm validado,
   e um `astro-island` apontando para lá carrega, no máximo, outro componente
   válido.
-  É a segunda camada: a primeira é o `codehood/component`, que só aceita
+  É a segunda camada: a primeira é o `fabiommendes/codehood-component`, que só aceita
   elementos `codehood-*` e recusa `astro-island`, mais a regra de pacotes e
   a auditoria de terceiros. O CSP torna inerte um furo em qualquer uma delas
   e também no `sanitize-html` do markdown. A T7 não bloqueia a entrega dos
@@ -173,7 +173,7 @@ ou formato persistido.
   `node <pacote>/bin/codehood-components.js`. Precisa de publicação no npm, e
   toda mudança precisa subir a versão: a versão é a chave do cache (D5) e o
   `Cache-Control: immutable` da rota (R14) depende disso. O pacote npm leva
-  dentro o fonte de `codehood/component` na versão correspondente, para que a
+  dentro o fonte de `fabiommendes/codehood-component` na versão correspondente, para que a
   versão da CLI fixe também a do pacote Elm. Aprovado pelo humano em
   2026-12-06.
   - Alternativa descartada: checkout irmão `../codehood-components` com o commit em
@@ -512,7 +512,7 @@ arquivos tocados no fim de cada onda.
 | **T7** | CSP do Astro, hashes calculados no config, `Layout.astro`, docs, checagem de violação no tour e no e2e. | R22 a R25 | T0a | T6 |
 | **T8** | Fixture `sorting`, seed, `components:fixtures`, teste de versão do fixture. | R26 a R28 | T4, T5, T6 | - |
 | **T9** | Push de componentes na CLI Python. | R7 | T2 | T6, T7, T8 |
-| **T10** | README de deploy, ADR, glossário, publicação do `codehood-components` e dependência no `package.json` (conforme D12). | R29, R30, D12 | T4 | qualquer |
+| **T10** | README de deploy, ADR, glossário, publicação do `codehood-components` e dependência no `package.json` (conforme D12). **Feita, exceto a publicação:** README "Interactive components", ADR 0025, glossário e dependência `link:../codehood-components`; falta publicar o pacote e trocar o `link:` pela versão exata. | R29, R30, D12 | T4 | qualquer |
 
 Ordem sugerida: onda 1 = T0a, T0b, T1, T3; onda 2 = T2, T4, T5; onda 3 =
 T6, T7, T9; onda 4 = T8, T10.
@@ -565,9 +565,13 @@ teste da suíte padrão precisa de `elm`.
 
 ## Dependências externas
 
-- `codehood-elm` (`codehood/component`) publicado no registry do Elm, ou a
-  CLI sabendo de onde tirar o fonte dele sem `--codehood-elm`.
-- `codehood-components` com `build` estável e publicado (D12).
+- `codehood-elm` (`fabiommendes/codehood-component`): a CLI o leva em
+  `vendor/codehood-elm/`, então o servidor não depende do registry do Elm.
+  Publicar no registry (repositório público, tag `1.0.0`, `elm publish`) é
+  opcional para o servidor.
+- `codehood-components` publicado no npm (D12). Hoje o `package.json` do
+  servidor usa `link:../codehood-components`; depois de publicar, troque pela
+  versão exata, rode `pnpm install` e `pnpm run components:fixtures`.
 
 ## Notas dos spikes
 

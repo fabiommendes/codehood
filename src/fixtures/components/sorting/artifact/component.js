@@ -604,11 +604,11 @@ function _Debug_crash_UNUSED(identifier, fact1, fact2, fact3, fact4)
 
 function _Debug_regionToString(region)
 {
-	if (region.R.F === region.X.F)
+	if (region.R.E === region.Y.E)
 	{
-		return 'on line ' + region.R.F;
+		return 'on line ' + region.R.E;
 	}
-	return 'on lines ' + region.R.F + ' through ' + region.X.F;
+	return 'on lines ' + region.R.E + ' through ' + region.Y.E;
 }
 
 
@@ -1865,9 +1865,9 @@ var _Platform_worker = F4(function(impl, flagDecoder, debugMetadata, args)
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aG,
-		impl.aP,
-		impl.aM,
+		impl.aN,
+		impl.aZ,
+		impl.aW,
 		function() { return function() {} }
 	);
 });
@@ -2731,7 +2731,7 @@ var _VirtualDom_mapEventTuple = F2(function(func, tuple)
 var _VirtualDom_mapEventRecord = F2(function(func, record)
 {
 	return {
-		s: func(record.s),
+		r: func(record.r),
 		S: record.S,
 		P: record.P
 	}
@@ -3001,7 +3001,7 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		// 3 = Custom
 
 		var value = result.a;
-		var message = !tag ? value : tag < 3 ? value.a : value.s;
+		var message = !tag ? value : tag < 3 ? value.a : value.r;
 		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.S;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
@@ -3955,11 +3955,11 @@ var _Browser_element = _Debugger_element || F4(function(impl, flagDecoder, debug
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aG,
-		impl.aP,
-		impl.aM,
+		impl.aN,
+		impl.aZ,
+		impl.aW,
 		function(sendToApp, initialModel) {
-			var view = impl.aR;
+			var view = impl.a$;
 			/**/
 			var domNode = args['node'];
 			//*/
@@ -3991,12 +3991,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aG,
-		impl.aP,
-		impl.aM,
+		impl.aN,
+		impl.aZ,
+		impl.aW,
 		function(sendToApp, initialModel) {
 			var divertHrefToApp = impl.Q && impl.Q(sendToApp)
-			var view = impl.aR;
+			var view = impl.a$;
 			var title = _VirtualDom_doc.title;
 			var bodyNode = _VirtualDom_doc.body;
 			var currNode = _VirtualDom_virtualize(bodyNode);
@@ -4004,12 +4004,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 			{
 				_VirtualDom_divertHrefToApp = divertHrefToApp;
 				var doc = view(model);
-				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.aw);
+				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.aC);
 				var patches = _VirtualDom_diff(currNode, nextNode);
 				bodyNode = _VirtualDom_applyPatches(bodyNode, currNode, patches, sendToApp);
 				currNode = nextNode;
 				_VirtualDom_divertHrefToApp = 0;
-				(title !== doc.aO) && (_VirtualDom_doc.title = title = doc.aO);
+				(title !== doc.aY) && (_VirtualDom_doc.title = title = doc.aY);
 			});
 		}
 	);
@@ -4065,8 +4065,8 @@ function _Browser_makeAnimator(model, draw)
 
 function _Browser_application(impl)
 {
-	var onUrlChange = impl.aI;
-	var onUrlRequest = impl.aJ;
+	var onUrlChange = impl.aR;
+	var onUrlRequest = impl.aS;
 	var key = function() { key.a(onUrlChange(_Browser_getUrl())); };
 
 	return _Browser_document({
@@ -4086,9 +4086,9 @@ function _Browser_application(impl)
 					var next = $elm$url$Url$fromString(href).a;
 					sendToApp(onUrlRequest(
 						(next
-							&& curr.aj === next.aj
-							&& curr.aa === next.aa
-							&& curr.ag.a === next.ag.a
+							&& curr.ao === next.ao
+							&& curr.ab === next.ab
+							&& curr.al.a === next.al.a
 						)
 							? $elm$browser$Browser$Internal(next)
 							: $elm$browser$Browser$External(href)
@@ -4096,13 +4096,13 @@ function _Browser_application(impl)
 				}
 			});
 		},
-		aG: function(flags)
+		aN: function(flags)
 		{
-			return A3(impl.aG, flags, _Browser_getUrl(), key);
+			return A3(impl.aN, flags, _Browser_getUrl(), key);
 		},
-		aR: impl.aR,
-		aP: impl.aP,
-		aM: impl.aM
+		a$: impl.a$,
+		aZ: impl.aZ,
+		aW: impl.aW
 	});
 }
 
@@ -4168,17 +4168,17 @@ var _Browser_decodeEvent = F2(function(decoder, event)
 function _Browser_visibilityInfo()
 {
 	return (typeof _VirtualDom_doc.hidden !== 'undefined')
-		? { aE: 'hidden', ax: 'visibilitychange' }
+		? { aL: 'hidden', aD: 'visibilitychange' }
 		:
 	(typeof _VirtualDom_doc.mozHidden !== 'undefined')
-		? { aE: 'mozHidden', ax: 'mozvisibilitychange' }
+		? { aL: 'mozHidden', aD: 'mozvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.msHidden !== 'undefined')
-		? { aE: 'msHidden', ax: 'msvisibilitychange' }
+		? { aL: 'msHidden', aD: 'msvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.webkitHidden !== 'undefined')
-		? { aE: 'webkitHidden', ax: 'webkitvisibilitychange' }
-		: { aE: 'hidden', ax: 'visibilitychange' };
+		? { aL: 'webkitHidden', aD: 'webkitvisibilitychange' }
+		: { aL: 'hidden', aD: 'visibilitychange' };
 }
 
 
@@ -4259,12 +4259,12 @@ var _Browser_call = F2(function(functionName, id)
 function _Browser_getViewport()
 {
 	return {
-		an: _Browser_getScene(),
-		aq: {
-			as: _Browser_window.pageXOffset,
-			at: _Browser_window.pageYOffset,
-			ar: _Browser_doc.documentElement.clientWidth,
-			_: _Browser_doc.documentElement.clientHeight
+		as: _Browser_getScene(),
+		aw: {
+			ay: _Browser_window.pageXOffset,
+			az: _Browser_window.pageYOffset,
+			ax: _Browser_doc.documentElement.clientWidth,
+			aa: _Browser_doc.documentElement.clientHeight
 		}
 	};
 }
@@ -4274,8 +4274,8 @@ function _Browser_getScene()
 	var body = _Browser_doc.body;
 	var elem = _Browser_doc.documentElement;
 	return {
-		ar: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
-		_: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
+		ax: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
+		aa: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
 	};
 }
 
@@ -4298,15 +4298,15 @@ function _Browser_getViewportOf(id)
 	return _Browser_withNode(id, function(node)
 	{
 		return {
-			an: {
-				ar: node.scrollWidth,
-				_: node.scrollHeight
+			as: {
+				ax: node.scrollWidth,
+				aa: node.scrollHeight
 			},
-			aq: {
-				as: node.scrollLeft,
-				at: node.scrollTop,
-				ar: node.clientWidth,
-				_: node.clientHeight
+			aw: {
+				ay: node.scrollLeft,
+				az: node.scrollTop,
+				ax: node.clientWidth,
+				aa: node.clientHeight
 			}
 		};
 	});
@@ -4336,18 +4336,18 @@ function _Browser_getElement(id)
 		var x = _Browser_window.pageXOffset;
 		var y = _Browser_window.pageYOffset;
 		return {
-			an: _Browser_getScene(),
-			aq: {
-				as: x,
-				at: y,
-				ar: _Browser_doc.documentElement.clientWidth,
-				_: _Browser_doc.documentElement.clientHeight
+			as: _Browser_getScene(),
+			aw: {
+				ay: x,
+				az: y,
+				ax: _Browser_doc.documentElement.clientWidth,
+				aa: _Browser_doc.documentElement.clientHeight
 			},
-			aB: {
-				as: x + rect.left,
-				at: y + rect.top,
-				ar: rect.width,
-				_: rect.height
+			aI: {
+				ay: x + rect.left,
+				az: y + rect.top,
+				ax: rect.width,
+				aa: rect.height
 			}
 		};
 	});
@@ -4972,7 +4972,7 @@ var $elm$url$Url$Http = 0;
 var $elm$url$Url$Https = 1;
 var $elm$url$Url$Url = F6(
 	function (protocol, host, port_, path, query, fragment) {
-		return {Z: fragment, aa: host, ae: path, ag: port_, aj: protocol, ak: query};
+		return {_: fragment, ab: host, aj: path, al: port_, ao: protocol, ap: query};
 	});
 var $elm$core$String$contains = _String_contains;
 var $elm$core$String$length = _String_length;
@@ -5251,10 +5251,10 @@ var $elm$core$Task$perform = F2(
 			A2($elm$core$Task$map, toMessage, task));
 	});
 var $elm$browser$Browser$element = _Browser_element;
-var $codehood$component$Codehood$Component$Failed = function (a) {
+var $fabiommendes$codehood_component$Codehood$Component$Failed = function (a) {
 	return {$: 0, a: a};
 };
-var $codehood$component$Codehood$Component$Running = F2(
+var $fabiommendes$codehood_component$Codehood$Component$Running = F2(
 	function (a, b) {
 		return {$: 1, a: a, b: b};
 	});
@@ -5270,7 +5270,7 @@ var $elm$core$Tuple$pair = F2(
 	});
 var $elm$json$Json$Decode$string = _Json_decodeString;
 var $elm$json$Json$Decode$value = _Json_decodeValue;
-var $codehood$component$Codehood$Component$envelope = function (flagsDecoder) {
+var $fabiommendes$codehood_component$Codehood$Component$envelope = function (flagsDecoder) {
 	return A3(
 		$elm$json$Json$Decode$map2,
 		$elm$core$Tuple$pair,
@@ -5295,7 +5295,7 @@ var $codehood$component$Codehood$Component$envelope = function (flagsDecoder) {
 						$elm$json$Json$Decode$succeed($elm$json$Json$Encode$null)
 					]))));
 };
-var $codehood$component$Codehood$Internal$Context$Context = $elm$core$Basics$identity;
+var $fabiommendes$codehood_component$Codehood$Internal$Context$Context = $elm$core$Basics$identity;
 var $elm$core$Basics$negate = function (n) {
 	return -n;
 };
@@ -5304,7 +5304,7 @@ var $elm$core$String$dropRight = F2(
 		return (n < 1) ? string : A3($elm$core$String$slice, 0, -n, string);
 	});
 var $elm$core$String$endsWith = _String_endsWith;
-var $codehood$component$Codehood$Internal$Context$dropTrailingSlashes = function (s) {
+var $fabiommendes$codehood_component$Codehood$Internal$Context$dropTrailingSlashes = function (s) {
 	dropTrailingSlashes:
 	while (true) {
 		if (A2($elm$core$String$endsWith, '/', s)) {
@@ -5316,7 +5316,7 @@ var $codehood$component$Codehood$Internal$Context$dropTrailingSlashes = function
 		}
 	}
 };
-var $codehood$component$Codehood$Url$Url = $elm$core$Basics$identity;
+var $fabiommendes$codehood_component$Codehood$Url$Url = $elm$core$Basics$identity;
 var $elm$core$Maybe$andThen = F2(
 	function (callback, maybeValue) {
 		if (!maybeValue.$) {
@@ -5358,7 +5358,7 @@ var $elm$core$List$member = F2(
 			xs);
 	});
 var $elm$core$Basics$not = _Basics_not;
-var $codehood$component$Codehood$Url$isAllowedChar = function (c) {
+var $fabiommendes$codehood_component$Codehood$Url$isAllowedChar = function (c) {
 	var code = $elm$core$Char$toCode(c);
 	return (code > 32) && ((code < 127) && (!A2(
 		$elm$core$List$member,
@@ -5366,7 +5366,7 @@ var $codehood$component$Codehood$Url$isAllowedChar = function (c) {
 		_List_fromArray(
 			['\\', '"', '<', '>', '`']))));
 };
-var $codehood$component$Codehood$Url$isValidHost = function (host) {
+var $fabiommendes$codehood_component$Codehood$Url$isValidHost = function (host) {
 	return (!$elm$core$String$isEmpty(host)) && (A2(
 		$elm$core$String$all,
 		function (c) {
@@ -5374,20 +5374,20 @@ var $codehood$component$Codehood$Url$isValidHost = function (host) {
 		},
 		host) && ((!A2($elm$core$String$startsWith, '.', host)) && ((!A2($elm$core$String$startsWith, '-', host)) && (!A2($elm$core$String$contains, '..', host)))));
 };
-var $codehood$component$Codehood$Url$isValidAuthority = function (authority) {
+var $fabiommendes$codehood_component$Codehood$Url$isValidAuthority = function (authority) {
 	var _v0 = A2($elm$core$String$split, ':', authority);
 	_v0$2:
 	while (true) {
 		if (_v0.b) {
 			if (!_v0.b.b) {
 				var host = _v0.a;
-				return $codehood$component$Codehood$Url$isValidHost(host);
+				return $fabiommendes$codehood_component$Codehood$Url$isValidHost(host);
 			} else {
 				if (!_v0.b.b.b) {
 					var host = _v0.a;
 					var _v1 = _v0.b;
 					var port_ = _v1.a;
-					return $codehood$component$Codehood$Url$isValidHost(host) && ((!$elm$core$String$isEmpty(port_)) && (($elm$core$String$length(port_) <= 5) && A2($elm$core$String$all, $elm$core$Char$isDigit, port_)));
+					return $fabiommendes$codehood_component$Codehood$Url$isValidHost(host) && ((!$elm$core$String$isEmpty(port_)) && (($elm$core$String$length(port_) <= 5) && A2($elm$core$String$all, $elm$core$Char$isDigit, port_)));
 				} else {
 					break _v0$2;
 				}
@@ -5399,7 +5399,7 @@ var $codehood$component$Codehood$Url$isValidAuthority = function (authority) {
 	return false;
 };
 var $elm$core$String$toLower = _String_toLower;
-var $codehood$component$Codehood$Url$splitScheme = function (raw) {
+var $fabiommendes$codehood_component$Codehood$Url$splitScheme = function (raw) {
 	var lower = $elm$core$String$toLower(raw);
 	return A2($elm$core$String$startsWith, 'https://', lower) ? $elm$core$Maybe$Just(
 		_Utils_Tuple2(
@@ -5409,7 +5409,7 @@ var $codehood$component$Codehood$Url$splitScheme = function (raw) {
 			'http',
 			A2($elm$core$String$dropLeft, 7, raw))) : $elm$core$Maybe$Nothing);
 };
-var $codehood$component$Codehood$Url$takeWhileNot = F2(
+var $fabiommendes$codehood_component$Codehood$Url$takeWhileNot = F2(
 	function (stops, chars) {
 		if (!chars.b) {
 			return _List_Nil;
@@ -5419,22 +5419,22 @@ var $codehood$component$Codehood$Url$takeWhileNot = F2(
 			return A2($elm$core$List$member, c, stops) ? _List_Nil : A2(
 				$elm$core$List$cons,
 				c,
-				A2($codehood$component$Codehood$Url$takeWhileNot, stops, rest));
+				A2($fabiommendes$codehood_component$Codehood$Url$takeWhileNot, stops, rest));
 		}
 	});
 var $elm$core$String$foldr = _String_foldr;
 var $elm$core$String$toList = function (string) {
 	return A3($elm$core$String$foldr, $elm$core$List$cons, _List_Nil, string);
 };
-var $codehood$component$Codehood$Url$fromString = function (raw) {
-	return ($elm$core$String$isEmpty(raw) || (!A2($elm$core$String$all, $codehood$component$Codehood$Url$isAllowedChar, raw))) ? $elm$core$Maybe$Nothing : A2(
+var $fabiommendes$codehood_component$Codehood$Url$fromString = function (raw) {
+	return ($elm$core$String$isEmpty(raw) || (!A2($elm$core$String$all, $fabiommendes$codehood_component$Codehood$Url$isAllowedChar, raw))) ? $elm$core$Maybe$Nothing : A2(
 		$elm$core$Maybe$andThen,
 		function (_v0) {
 			var scheme = _v0.a;
 			var rest = _v0.b;
 			var authority = $elm$core$String$fromList(
 				A2(
-					$codehood$component$Codehood$Url$takeWhileNot,
+					$fabiommendes$codehood_component$Codehood$Url$takeWhileNot,
 					_List_fromArray(
 						['/', '?', '#']),
 					$elm$core$String$toList(rest)));
@@ -5442,22 +5442,22 @@ var $codehood$component$Codehood$Url$fromString = function (raw) {
 				$elm$core$String$dropLeft,
 				$elm$core$String$length(authority),
 				rest);
-			return $codehood$component$Codehood$Url$isValidAuthority(authority) ? $elm$core$Maybe$Just(
+			return $fabiommendes$codehood_component$Codehood$Url$isValidAuthority(authority) ? $elm$core$Maybe$Just(
 				scheme + ('://' + ($elm$core$String$toLower(authority) + tail))) : $elm$core$Maybe$Nothing;
 		},
-		$codehood$component$Codehood$Url$splitScheme(raw));
+		$fabiommendes$codehood_component$Codehood$Url$splitScheme(raw));
 };
 var $elm$core$Basics$neq = _Utils_notEqual;
-var $codehood$component$Codehood$Internal$Context$fromAssetBase = function (raw) {
-	var base = $codehood$component$Codehood$Internal$Context$dropTrailingSlashes(raw);
+var $fabiommendes$codehood_component$Codehood$Internal$Context$fromAssetBase = function (raw) {
+	var base = $fabiommendes$codehood_component$Codehood$Internal$Context$dropTrailingSlashes(raw);
 	var isSafePath = A2($elm$core$String$startsWith, '/', raw) && ((!A2($elm$core$String$startsWith, '//', raw)) && (!_Utils_eq(
-		$codehood$component$Codehood$Url$fromString('http://h' + base),
+		$fabiommendes$codehood_component$Codehood$Url$fromString('http://h' + base),
 		$elm$core$Maybe$Nothing)));
 	var isSafeUrl = !_Utils_eq(
-		$codehood$component$Codehood$Url$fromString(base),
+		$fabiommendes$codehood_component$Codehood$Url$fromString(base),
 		$elm$core$Maybe$Nothing);
 	return (isSafePath || isSafeUrl) ? $elm$core$Maybe$Just(
-		{U: base}) : $elm$core$Maybe$Nothing;
+		{V: base}) : $elm$core$Maybe$Nothing;
 };
 var $elm$core$Tuple$mapFirst = F2(
 	function (func, _v0) {
@@ -5469,39 +5469,39 @@ var $elm$core$Tuple$mapFirst = F2(
 	});
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
 var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
-var $codehood$component$Codehood$Component$init = F3(
+var $fabiommendes$codehood_component$Codehood$Component$init = F3(
 	function (flagsDecoder, userInit, raw) {
 		var _v0 = A2(
 			$elm$json$Json$Decode$decodeValue,
-			$codehood$component$Codehood$Component$envelope(flagsDecoder),
+			$fabiommendes$codehood_component$Codehood$Component$envelope(flagsDecoder),
 			raw);
 		if (_v0.$ === 1) {
 			var err = _v0.a;
 			return _Utils_Tuple2(
-				$codehood$component$Codehood$Component$Failed(
+				$fabiommendes$codehood_component$Codehood$Component$Failed(
 					$elm$json$Json$Decode$errorToString(err)),
 				$elm$core$Platform$Cmd$none);
 		} else {
 			var _v1 = _v0.a;
 			var base = _v1.a;
 			var flags = _v1.b;
-			var _v2 = $codehood$component$Codehood$Internal$Context$fromAssetBase(base);
+			var _v2 = $fabiommendes$codehood_component$Codehood$Internal$Context$fromAssetBase(base);
 			if (_v2.$ === 1) {
 				return _Utils_Tuple2(
-					$codehood$component$Codehood$Component$Failed('the asset base is not an absolute path or an http(s) URL'),
+					$fabiommendes$codehood_component$Codehood$Component$Failed('the asset base is not an absolute path or an http(s) URL'),
 					$elm$core$Platform$Cmd$none);
 			} else {
 				var context = _v2.a;
 				return A2(
 					$elm$core$Tuple$mapFirst,
-					$codehood$component$Codehood$Component$Running(context),
+					$fabiommendes$codehood_component$Codehood$Component$Running(context),
 					A2(userInit, context, flags));
 			}
 		}
 	});
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
-var $codehood$component$Codehood$Component$subscriptions = F2(
+var $fabiommendes$codehood_component$Codehood$Component$subscriptions = F2(
 	function (userSubscriptions, state) {
 		if (!state.$) {
 			return $elm$core$Platform$Sub$none;
@@ -5510,7 +5510,7 @@ var $codehood$component$Codehood$Component$subscriptions = F2(
 			return userSubscriptions(model);
 		}
 	});
-var $codehood$component$Codehood$Component$update = F3(
+var $fabiommendes$codehood_component$Codehood$Component$update = F3(
 	function (userUpdate, msg, state) {
 		if (!state.$) {
 			return _Utils_Tuple2(state, $elm$core$Platform$Cmd$none);
@@ -5519,25 +5519,25 @@ var $codehood$component$Codehood$Component$update = F3(
 			var model = state.b;
 			return A2(
 				$elm$core$Tuple$mapFirst,
-				$codehood$component$Codehood$Component$Running(context),
+				$fabiommendes$codehood_component$Codehood$Component$Running(context),
 				A2(userUpdate, msg, model));
 		}
 	});
 var $elm$html$Html$div = _VirtualDom_node('div');
-var $codehood$component$Codehood$Html$div = $elm$html$Html$div;
+var $fabiommendes$codehood_component$Codehood$Html$div = $elm$html$Html$div;
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
 var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
-var $codehood$component$Codehood$Html$text = $elm$html$Html$text;
-var $codehood$component$Codehood$Component$view = F2(
+var $fabiommendes$codehood_component$Codehood$Html$text = $elm$html$Html$text;
+var $fabiommendes$codehood_component$Codehood$Component$view = F2(
 	function (userView, state) {
 		if (!state.$) {
 			var reason = state.a;
 			return A2(
-				$codehood$component$Codehood$Html$div,
+				$fabiommendes$codehood_component$Codehood$Html$div,
 				_List_Nil,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('This component could not start: ' + reason)
+						$fabiommendes$codehood_component$Codehood$Html$text('This component could not start: ' + reason)
 					]));
 		} else {
 			var context = state.a;
@@ -5545,13 +5545,13 @@ var $codehood$component$Codehood$Component$view = F2(
 			return A2(userView, context, model);
 		}
 	});
-var $codehood$component$Codehood$Component$element = function (config) {
+var $fabiommendes$codehood_component$Codehood$Component$element = function (config) {
 	return $elm$browser$Browser$element(
 		{
-			aG: A2($codehood$component$Codehood$Component$init, config.aD, config.aG),
-			aM: $codehood$component$Codehood$Component$subscriptions(config.aM),
-			aP: $codehood$component$Codehood$Component$update(config.aP),
-			aR: $codehood$component$Codehood$Component$view(config.aR)
+			aN: A2($fabiommendes$codehood_component$Codehood$Component$init, config.aK, config.aN),
+			aW: $fabiommendes$codehood_component$Codehood$Component$subscriptions(config.aW),
+			aZ: $fabiommendes$codehood_component$Codehood$Component$update(config.aZ),
+			a$: $fabiommendes$codehood_component$Codehood$Component$view(config.a$)
 		});
 };
 var $elm$core$Bitwise$and = _Bitwise_and;
@@ -5814,12 +5814,12 @@ var $author$project$Sorting$swapIn = F3(
 var $author$project$Sorting$apply = F2(
 	function (step, before) {
 		var value = function (index) {
-			return A2($author$project$Sorting$at, index, before.aQ);
+			return A2($author$project$Sorting$at, index, before.a_);
 		};
 		var shown = _Utils_update(
 			before,
 			{
-				L: $elm$core$Maybe$Just(step)
+				K: $elm$core$Maybe$Just(step)
 			});
 		switch (step.$) {
 			case 0:
@@ -5828,8 +5828,8 @@ var $author$project$Sorting$apply = F2(
 				return _Utils_update(
 					shown,
 					{
-						ay: before.ay + 1,
-						az: 'comparing ' + ($elm$core$String$fromInt(
+						aF: before.aF + 1,
+						aG: 'comparing ' + ($elm$core$String$fromInt(
 							value(i)) + (' and ' + $elm$core$String$fromInt(
 							value(j))))
 					});
@@ -5839,8 +5839,8 @@ var $author$project$Sorting$apply = F2(
 				return _Utils_update(
 					shown,
 					{
-						ay: before.ay + 1,
-						az: 'comparing ' + ($elm$core$String$fromInt(
+						aF: before.aF + 1,
+						aG: 'comparing ' + ($elm$core$String$fromInt(
 							value(i)) + (' with the key ' + $elm$core$String$fromInt(key)))
 					});
 			case 2:
@@ -5849,11 +5849,11 @@ var $author$project$Sorting$apply = F2(
 				return _Utils_update(
 					shown,
 					{
-						az: 'swap ' + ($elm$core$String$fromInt(
+						aG: 'swap ' + ($elm$core$String$fromInt(
 							value(i)) + (' and ' + $elm$core$String$fromInt(
 							value(j)))),
-						aN: before.aN + 1,
-						aQ: A3($author$project$Sorting$swapIn, i, j, before.aQ)
+						aX: before.aX + 1,
+						a_: A3($author$project$Sorting$swapIn, i, j, before.a_)
 					});
 			case 3:
 				var i = step.a;
@@ -5861,20 +5861,20 @@ var $author$project$Sorting$apply = F2(
 				return _Utils_update(
 					shown,
 					{
-						az: 'write ' + ($elm$core$String$fromInt(v) + (' at position ' + $elm$core$String$fromInt(i))),
-						aN: before.aN + 1,
-						aQ: A3($elm$core$Array$set, i, v, before.aQ)
+						aG: 'write ' + ($elm$core$String$fromInt(v) + (' at position ' + $elm$core$String$fromInt(i))),
+						aX: before.aX + 1,
+						a_: A3($elm$core$Array$set, i, v, before.a_)
 					});
 			default:
 				var i = step.a;
-				var sorted = A2($elm$core$Set$insert, i, before.G);
+				var sorted = A2($elm$core$Set$insert, i, before.F);
 				return _Utils_update(
 					shown,
 					{
-						az: _Utils_eq(
+						aG: _Utils_eq(
 							$elm$core$Set$size(sorted),
-							$elm$core$Array$length(before.aQ)) ? 'sorted' : ('position ' + ($elm$core$String$fromInt(i) + ' is sorted')),
-						G: sorted
+							$elm$core$Array$length(before.a_)) ? 'sorted' : ('position ' + ($elm$core$String$fromInt(i) + ' is sorted')),
+						F: sorted
 					});
 		}
 	});
@@ -5922,12 +5922,12 @@ var $elm$core$Tuple$second = function (_v0) {
 var $author$project$Sorting$snapshots = F2(
 	function (values, stepList) {
 		var initial = {
-			ay: 0,
-			az: 'ready',
-			L: $elm$core$Maybe$Nothing,
-			G: $elm$core$Set$empty,
-			aN: 0,
-			aQ: $elm$core$Array$fromList(values)
+			aF: 0,
+			aG: 'ready',
+			K: $elm$core$Maybe$Nothing,
+			F: $elm$core$Set$empty,
+			aX: 0,
+			a_: $elm$core$Array$fromList(values)
 		};
 		return $elm$core$Array$fromList(
 			$elm$core$List$reverse(
@@ -6246,16 +6246,16 @@ var $author$project$Sorting$steps = F2(
 var $author$project$Main$start = F3(
 	function (algorithm, values, speed) {
 		return {
-			v: algorithm,
-			r: 0,
-			x: values,
-			M: A2(
+			u: algorithm,
+			q: 0,
+			w: values,
+			L: A2(
 				$author$project$Sorting$snapshots,
 				values,
 				A2($author$project$Sorting$steps, algorithm, values)),
 			j: false,
 			e: 0,
-			l: speed
+			n: speed
 		};
 	});
 var $author$project$Main$Tick = function (a) {
@@ -6266,7 +6266,7 @@ var $elm$browser$Browser$AnimationManager$Delta = function (a) {
 };
 var $elm$browser$Browser$AnimationManager$State = F3(
 	function (subs, request, oldTime) {
-		return {O: oldTime, am: request, ao: subs};
+		return {O: oldTime, ar: request, au: subs};
 	});
 var $elm$browser$Browser$AnimationManager$init = $elm$core$Task$succeed(
 	A3($elm$browser$Browser$AnimationManager$State, _List_Nil, $elm$core$Maybe$Nothing, 0));
@@ -6278,7 +6278,7 @@ var $elm$core$Process$spawn = _Scheduler_spawn;
 var $elm$browser$Browser$AnimationManager$onEffects = F3(
 	function (router, subs, _v0) {
 		var oldTime = _v0.O;
-		var request = _v0.am;
+		var request = _v0.ar;
 		var _v1 = _Utils_Tuple2(request, subs);
 		if (_v1.a.$ === 1) {
 			if (!_v1.b.b) {
@@ -6327,7 +6327,7 @@ var $elm$time$Time$millisToPosix = $elm$core$Basics$identity;
 var $elm$browser$Browser$AnimationManager$onSelfMsg = F3(
 	function (router, newTime, _v0) {
 		var oldTime = _v0.O;
-		var subs = _v0.ao;
+		var subs = _v0.au;
 		var send = function (sub) {
 			if (!sub.$) {
 				var tagger = sub.a;
@@ -6393,9 +6393,9 @@ var $elm$browser$Browser$AnimationManager$onAnimationFrameDelta = function (tagg
 		$elm$browser$Browser$AnimationManager$Delta(tagger));
 };
 var $elm$browser$Browser$Events$onAnimationFrameDelta = $elm$browser$Browser$AnimationManager$onAnimationFrameDelta;
-var $codehood$component$Codehood$Component$onAnimationFrameDelta = $elm$browser$Browser$Events$onAnimationFrameDelta;
+var $fabiommendes$codehood_component$Codehood$Component$onAnimationFrameDelta = $elm$browser$Browser$Events$onAnimationFrameDelta;
 var $author$project$Main$subscriptions = function (model) {
-	return model.j ? $codehood$component$Codehood$Component$onAnimationFrameDelta($author$project$Main$Tick) : $elm$core$Platform$Sub$none;
+	return model.j ? $fabiommendes$codehood_component$Codehood$Component$onAnimationFrameDelta($author$project$Main$Tick) : $elm$core$Platform$Sub$none;
 };
 var $author$project$Main$Shuffled = function (a) {
 	return {$: 2, a: a};
@@ -6570,7 +6570,7 @@ var $elm$random$Random$generate = F2(
 			A2($elm$random$Random$map, tagger, generator));
 	});
 var $author$project$Main$lastPosition = function (model) {
-	return $elm$core$Array$length(model.M) - 1;
+	return $elm$core$Array$length(model.L) - 1;
 };
 var $elm$random$Random$listHelp = F4(
 	function (revList, n, gen, seed) {
@@ -6601,47 +6601,34 @@ var $elm$random$Random$list = F2(
 			return A4($elm$random$Random$listHelp, _List_Nil, n, gen, seed);
 		};
 	});
-var $elm$core$Maybe$map = F2(
-	function (f, maybe) {
-		if (!maybe.$) {
-			var value = maybe.a;
-			return $elm$core$Maybe$Just(
-				f(value));
-		} else {
-			return $elm$core$Maybe$Nothing;
-		}
-	});
 var $author$project$Main$maxValue = 99;
 var $elm$core$Basics$min = F2(
 	function (x, y) {
 		return (_Utils_cmp(x, y) < 0) ? x : y;
 	});
+var $elm$core$Basics$round = _Basics_round;
 var $elm$core$List$sortBy = _List_sortBy;
-var $elm$core$String$trim = _String_trim;
 var $author$project$Main$update = F2(
 	function (msg, model) {
 		switch (msg.$) {
 			case 0:
 				var index = msg.a;
-				var text = msg.b;
-				var _v1 = $elm$core$String$toInt(
-					$elm$core$String$trim(text));
-				if (!_v1.$) {
-					var n = _v1.a;
-					var value = A3($elm$core$Basics$clamp, 1, $author$project$Main$maxValue, n);
-					var values = A2(
-						$elm$core$List$indexedMap,
-						F2(
-							function (i, old) {
-								return _Utils_eq(i, index) ? value : old;
-							}),
-						model.x);
-					return _Utils_Tuple2(
-						A3($author$project$Main$start, model.v, values, model.l),
-						$elm$core$Platform$Cmd$none);
-				} else {
-					return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
-				}
+				var n = msg.b;
+				var value = A3(
+					$elm$core$Basics$clamp,
+					1,
+					$author$project$Main$maxValue,
+					$elm$core$Basics$round(n));
+				var values = A2(
+					$elm$core$List$indexedMap,
+					F2(
+						function (i, old) {
+							return _Utils_eq(i, index) ? value : old;
+						}),
+					model.w);
+				return _Utils_Tuple2(
+					A3($author$project$Main$start, model.u, values, model.n),
+					$elm$core$Platform$Cmd$none);
 			case 1:
 				return _Utils_Tuple2(
 					model,
@@ -6650,7 +6637,7 @@ var $author$project$Main$update = F2(
 						$author$project$Main$Shuffled,
 						A2(
 							$elm$random$Random$list,
-							$elm$core$List$length(model.x),
+							$elm$core$List$length(model.w),
 							A2($elm$random$Random$float, 0, 1))));
 			case 2:
 				var keys = msg.a;
@@ -6660,13 +6647,13 @@ var $author$project$Main$update = F2(
 					A2(
 						$elm$core$List$sortBy,
 						$elm$core$Tuple$first,
-						A3($elm$core$List$map2, $elm$core$Tuple$pair, keys, model.x)));
+						A3($elm$core$List$map2, $elm$core$Tuple$pair, keys, model.w)));
 				return _Utils_Tuple2(
-					A3($author$project$Main$start, model.v, values, model.l),
+					A3($author$project$Main$start, model.u, values, model.n),
 					$elm$core$Platform$Cmd$none);
 			case 3:
 				return _Utils_Tuple2(
-					A3($author$project$Main$start, model.v, $author$project$Main$defaultValues, model.l),
+					A3($author$project$Main$start, model.u, $author$project$Main$defaultValues, model.n),
 					$elm$core$Platform$Cmd$none);
 			case 4:
 				var name = msg.a;
@@ -6675,10 +6662,10 @@ var $author$project$Main$update = F2(
 						$author$project$Main$start,
 						A2(
 							$elm$core$Maybe$withDefault,
-							model.v,
+							model.u,
 							$author$project$Sorting$algorithmFromString(name)),
-						model.x,
-						model.l),
+						model.w,
+						model.n),
 					$elm$core$Platform$Cmd$none);
 			case 5:
 				return model.j ? _Utils_Tuple2(
@@ -6690,11 +6677,11 @@ var $author$project$Main$update = F2(
 					$author$project$Main$lastPosition(model)) > -1) ? _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{r: 0, j: true, e: 0}),
+						{q: 0, j: true, e: 0}),
 					$elm$core$Platform$Cmd$none) : _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{r: 0, j: true}),
+						{q: 0, j: true}),
 					$elm$core$Platform$Cmd$none));
 			case 6:
 				return _Utils_Tuple2(
@@ -6721,27 +6708,25 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{r: 0, j: false, e: 0}),
+						{q: 0, j: false, e: 0}),
 					$elm$core$Platform$Cmd$none);
 			case 9:
-				var text = msg.a;
+				var value = msg.a;
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
 						{
-							l: A2(
-								$elm$core$Maybe$withDefault,
-								model.l,
-								A2(
-									$elm$core$Maybe$map,
-									A2($elm$core$Basics$clamp, 1, 30),
-									$elm$core$String$toInt(text)))
+							n: A3(
+								$elm$core$Basics$clamp,
+								1,
+								30,
+								$elm$core$Basics$round(value))
 						}),
 					$elm$core$Platform$Cmd$none);
 			default:
 				var dt = msg.a;
-				var interval = 1000 / model.l;
-				var elapsed = model.r + A2($elm$core$Basics$min, dt, 250);
+				var interval = 1000 / model.n;
+				var elapsed = model.q + A2($elm$core$Basics$min, dt, 250);
 				var due = $elm$core$Basics$floor(elapsed / interval);
 				var position = A2(
 					$elm$core$Basics$min,
@@ -6752,17 +6737,17 @@ var $author$project$Main$update = F2(
 					$author$project$Main$lastPosition(model)) > -1) ? _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{r: 0, j: false, e: position}),
+						{q: 0, j: false, e: position}),
 					$elm$core$Platform$Cmd$none) : _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{r: elapsed - (due * interval), e: position}),
+						{q: elapsed - (due * interval), e: position}),
 					$elm$core$Platform$Cmd$none);
 		}
 	});
 var $author$project$Sorting$Snapshot = F6(
 	function (values, sorted, last, description, comparisons, swaps) {
-		return {ay: comparisons, az: description, L: last, G: sorted, aN: swaps, aQ: values};
+		return {aF: comparisons, aG: description, K: last, F: sorted, aX: swaps, a_: values};
 	});
 var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
@@ -6773,27 +6758,27 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 			$elm$json$Json$Encode$string(string));
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
-var $codehood$component$Codehood$Html$Attributes$class = $elm$html$Html$Attributes$class;
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$class = $elm$html$Html$Attributes$class;
 var $author$project$Main$baseline = 200;
 var $elm$svg$Svg$Attributes$class = _VirtualDom_attribute('class');
-var $codehood$component$Codehood$Svg$Attributes$class = $elm$svg$Svg$Attributes$class;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$class = $elm$svg$Svg$Attributes$class;
 var $elm$core$String$fromFloat = _String_fromNumber;
 var $elm$svg$Svg$trustedNode = _VirtualDom_nodeNS('http://www.w3.org/2000/svg');
 var $elm$svg$Svg$line = $elm$svg$Svg$trustedNode('line');
-var $codehood$component$Codehood$Svg$line = $elm$svg$Svg$line;
+var $fabiommendes$codehood_component$Codehood$Svg$line = $elm$svg$Svg$line;
 var $elm$svg$Svg$svg = $elm$svg$Svg$trustedNode('svg');
-var $codehood$component$Codehood$Svg$svg = $elm$svg$Svg$svg;
+var $fabiommendes$codehood_component$Codehood$Svg$svg = $elm$svg$Svg$svg;
 var $elm$svg$Svg$text = $elm$virtual_dom$VirtualDom$text;
-var $codehood$component$Codehood$Svg$text = $elm$svg$Svg$text;
+var $fabiommendes$codehood_component$Codehood$Svg$text = $elm$svg$Svg$text;
 var $elm$svg$Svg$title = $elm$svg$Svg$trustedNode('title');
-var $codehood$component$Codehood$Svg$title = $elm$svg$Svg$title;
+var $fabiommendes$codehood_component$Codehood$Svg$title = $elm$svg$Svg$title;
 var $author$project$Main$barSlot = 40;
 var $elm$svg$Svg$g = $elm$svg$Svg$trustedNode('g');
-var $codehood$component$Codehood$Svg$g = $elm$svg$Svg$g;
+var $fabiommendes$codehood_component$Codehood$Svg$g = $elm$svg$Svg$g;
 var $elm$svg$Svg$Attributes$height = _VirtualDom_attribute('height');
-var $codehood$component$Codehood$Svg$Attributes$height = $elm$svg$Svg$Attributes$height;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$height = $elm$svg$Svg$Attributes$height;
 var $elm$svg$Svg$rect = $elm$svg$Svg$trustedNode('rect');
-var $codehood$component$Codehood$Svg$rect = $elm$svg$Svg$rect;
+var $fabiommendes$codehood_component$Codehood$Svg$rect = $elm$svg$Svg$rect;
 var $author$project$Sorting$Compared = 1;
 var $author$project$Sorting$Moved = 2;
 var $author$project$Sorting$Done = 3;
@@ -6845,11 +6830,11 @@ var $elm$core$Set$member = F2(
 	});
 var $author$project$Sorting$sortedOr = F2(
 	function (index, snapshot) {
-		return A2($elm$core$Set$member, index, snapshot.G) ? 3 : 0;
+		return A2($elm$core$Set$member, index, snapshot.F) ? 3 : 0;
 	});
 var $author$project$Sorting$roleAt = F2(
 	function (snapshot, index) {
-		var _v0 = snapshot.L;
+		var _v0 = snapshot.K;
 		_v0$4:
 		while (true) {
 			if (!_v0.$) {
@@ -6894,129 +6879,129 @@ var $author$project$Main$roleClass = function (role) {
 	}
 };
 var $elm$svg$Svg$Attributes$rx = _VirtualDom_attribute('rx');
-var $codehood$component$Codehood$Svg$Attributes$rx = $elm$svg$Svg$Attributes$rx;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$rx = $elm$svg$Svg$Attributes$rx;
 var $elm$svg$Svg$Attributes$textAnchor = _VirtualDom_attribute('text-anchor');
-var $codehood$component$Codehood$Svg$Attributes$textAnchor = $elm$svg$Svg$Attributes$textAnchor;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$textAnchor = $elm$svg$Svg$Attributes$textAnchor;
 var $elm$svg$Svg$text_ = $elm$svg$Svg$trustedNode('text');
-var $codehood$component$Codehood$Svg$text_ = $elm$svg$Svg$text_;
+var $fabiommendes$codehood_component$Codehood$Svg$text_ = $elm$svg$Svg$text_;
 var $elm$svg$Svg$Attributes$width = _VirtualDom_attribute('width');
-var $codehood$component$Codehood$Svg$Attributes$width = $elm$svg$Svg$Attributes$width;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$width = $elm$svg$Svg$Attributes$width;
 var $elm$svg$Svg$Attributes$x = _VirtualDom_attribute('x');
-var $codehood$component$Codehood$Svg$Attributes$x = $elm$svg$Svg$Attributes$x;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$x = $elm$svg$Svg$Attributes$x;
 var $elm$svg$Svg$Attributes$y = _VirtualDom_attribute('y');
-var $codehood$component$Codehood$Svg$Attributes$y = $elm$svg$Svg$Attributes$y;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$y = $elm$svg$Svg$Attributes$y;
 var $author$project$Main$viewBar = F3(
 	function (snapshot, index, value) {
 		var role = A2($author$project$Sorting$roleAt, snapshot, index);
 		var left = 25 + (index * $author$project$Main$barSlot);
 		var height = value * 1.7;
 		return A2(
-			$codehood$component$Codehood$Svg$g,
+			$fabiommendes$codehood_component$Codehood$Svg$g,
 			_List_fromArray(
 				[
-					$codehood$component$Codehood$Svg$Attributes$class(
+					$fabiommendes$codehood_component$Codehood$Svg$Attributes$class(
 					'bar ' + $author$project$Main$roleClass(role))
 				]),
 			_List_fromArray(
 				[
 					A2(
-					$codehood$component$Codehood$Svg$rect,
+					$fabiommendes$codehood_component$Codehood$Svg$rect,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$Attributes$x(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$x(
 							$elm$core$String$fromFloat(left)),
-							$codehood$component$Codehood$Svg$Attributes$y(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$y(
 							$elm$core$String$fromFloat($author$project$Main$baseline - height)),
-							$codehood$component$Codehood$Svg$Attributes$width('30'),
-							$codehood$component$Codehood$Svg$Attributes$height(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$width('30'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$height(
 							$elm$core$String$fromFloat(height)),
-							$codehood$component$Codehood$Svg$Attributes$rx('3')
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$rx('3')
 						]),
 					_List_Nil),
 					A2(
-					$codehood$component$Codehood$Svg$text_,
+					$fabiommendes$codehood_component$Codehood$Svg$text_,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$Attributes$x(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$x(
 							$elm$core$String$fromFloat(left + 15)),
-							$codehood$component$Codehood$Svg$Attributes$y(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$y(
 							$elm$core$String$fromFloat(($author$project$Main$baseline - height) - 5)),
-							$codehood$component$Codehood$Svg$Attributes$textAnchor('middle'),
-							$codehood$component$Codehood$Svg$Attributes$class('value')
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$textAnchor('middle'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$class('value')
 						]),
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$text(
+							$fabiommendes$codehood_component$Codehood$Svg$text(
 							$elm$core$String$fromInt(value))
 						])),
 					A2(
-					$codehood$component$Codehood$Svg$text_,
+					$fabiommendes$codehood_component$Codehood$Svg$text_,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$Attributes$x(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$x(
 							$elm$core$String$fromFloat(left + 15)),
-							$codehood$component$Codehood$Svg$Attributes$y('219'),
-							$codehood$component$Codehood$Svg$Attributes$textAnchor('middle'),
-							$codehood$component$Codehood$Svg$Attributes$class('index')
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$y('219'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$textAnchor('middle'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$class('index')
 						]),
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$text(
+							$fabiommendes$codehood_component$Codehood$Svg$text(
 							$elm$core$String$fromInt(index))
 						]))
 				]));
 	});
 var $elm$svg$Svg$Attributes$viewBox = _VirtualDom_attribute('viewBox');
-var $codehood$component$Codehood$Svg$Attributes$viewBox = $elm$svg$Svg$Attributes$viewBox;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$viewBox = $elm$svg$Svg$Attributes$viewBox;
 var $elm$svg$Svg$Attributes$x1 = _VirtualDom_attribute('x1');
-var $codehood$component$Codehood$Svg$Attributes$x1 = $elm$svg$Svg$Attributes$x1;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$x1 = $elm$svg$Svg$Attributes$x1;
 var $elm$svg$Svg$Attributes$x2 = _VirtualDom_attribute('x2');
-var $codehood$component$Codehood$Svg$Attributes$x2 = $elm$svg$Svg$Attributes$x2;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$x2 = $elm$svg$Svg$Attributes$x2;
 var $elm$svg$Svg$Attributes$y1 = _VirtualDom_attribute('y1');
-var $codehood$component$Codehood$Svg$Attributes$y1 = $elm$svg$Svg$Attributes$y1;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$y1 = $elm$svg$Svg$Attributes$y1;
 var $elm$svg$Svg$Attributes$y2 = _VirtualDom_attribute('y2');
-var $codehood$component$Codehood$Svg$Attributes$y2 = $elm$svg$Svg$Attributes$y2;
+var $fabiommendes$codehood_component$Codehood$Svg$Attributes$y2 = $elm$svg$Svg$Attributes$y2;
 var $author$project$Main$viewChart = function (snapshot) {
 	return A2(
-		$codehood$component$Codehood$Svg$svg,
+		$fabiommendes$codehood_component$Codehood$Svg$svg,
 		_List_fromArray(
 			[
-				$codehood$component$Codehood$Svg$Attributes$viewBox('0 0 440 230'),
-				$codehood$component$Codehood$Svg$Attributes$class('chart')
+				$fabiommendes$codehood_component$Codehood$Svg$Attributes$viewBox('0 0 440 230'),
+				$fabiommendes$codehood_component$Codehood$Svg$Attributes$class('chart')
 			]),
 		A2(
 			$elm$core$List$cons,
 			A2(
-				$codehood$component$Codehood$Svg$title,
+				$fabiommendes$codehood_component$Codehood$Svg$title,
 				_List_Nil,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Svg$text('The array as bars')
+						$fabiommendes$codehood_component$Codehood$Svg$text('The array as bars')
 					])),
 			A2(
 				$elm$core$List$cons,
 				A2(
-					$codehood$component$Codehood$Svg$line,
+					$fabiommendes$codehood_component$Codehood$Svg$line,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Svg$Attributes$x1('10'),
-							$codehood$component$Codehood$Svg$Attributes$y1(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$x1('10'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$y1(
 							$elm$core$String$fromFloat($author$project$Main$baseline)),
-							$codehood$component$Codehood$Svg$Attributes$x2('430'),
-							$codehood$component$Codehood$Svg$Attributes$y2(
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$x2('430'),
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$y2(
 							$elm$core$String$fromFloat($author$project$Main$baseline)),
-							$codehood$component$Codehood$Svg$Attributes$class('axis')
+							$fabiommendes$codehood_component$Codehood$Svg$Attributes$class('axis')
 						]),
 					_List_Nil),
 				A2(
 					$elm$core$List$indexedMap,
 					$author$project$Main$viewBar(snapshot),
-					$elm$core$Array$toList(snapshot.aQ)))));
+					$elm$core$Array$toList(snapshot.a_)))));
 };
+var $fabiommendes$codehood_component$Codehood$Style$MinWidth = 39;
 var $author$project$Main$PickAlgorithm = function (a) {
 	return {$: 4, a: a};
 };
-var $codehood$component$Codehood$Html$Attributes$RangeInput = 2;
 var $author$project$Main$Restore = {$: 3};
 var $author$project$Main$Rewind = {$: 8};
 var $author$project$Main$SetSpeed = function (a) {
@@ -7026,8 +7011,74 @@ var $author$project$Main$Shuffle = {$: 1};
 var $author$project$Main$StepBack = {$: 7};
 var $author$project$Main$StepForward = {$: 6};
 var $author$project$Main$TogglePlay = {$: 5};
+var $fabiommendes$codehood_component$Codehood$Ui$Attr = function (a) {
+	return {$: 2, a: a};
+};
+var $fabiommendes$codehood_component$Codehood$Ui$attr = $fabiommendes$codehood_component$Codehood$Ui$Attr;
 var $elm$html$Html$button = _VirtualDom_node('button');
-var $codehood$component$Codehood$Html$button = $elm$html$Html$button;
+var $fabiommendes$codehood_component$Codehood$Html$button = $elm$html$Html$button;
+var $elm$core$List$maybeCons = F3(
+	function (f, mx, xs) {
+		var _v0 = f(mx);
+		if (!_v0.$) {
+			var x = _v0.a;
+			return A2($elm$core$List$cons, x, xs);
+		} else {
+			return xs;
+		}
+	});
+var $elm$core$List$filterMap = F2(
+	function (f, xs) {
+		return A3(
+			$elm$core$List$foldr,
+			$elm$core$List$maybeCons(f),
+			_List_Nil,
+			xs);
+	});
+var $fabiommendes$codehood_component$Codehood$Ui$render = F3(
+	function (base, options, extra) {
+		var classes = A2(
+			$elm$core$List$filterMap,
+			function (option) {
+				switch (option.$) {
+					case 0:
+						var suffix = option.a;
+						return $elm$core$Maybe$Just(base + ('-' + suffix));
+					case 1:
+						var name = option.a;
+						return $elm$core$Maybe$Just(name);
+					default:
+						return $elm$core$Maybe$Nothing;
+				}
+			},
+			options);
+		var attrs = A2(
+			$elm$core$List$filterMap,
+			function (option) {
+				if (option.$ === 2) {
+					var a = option.a;
+					return $elm$core$Maybe$Just(a);
+				} else {
+					return $elm$core$Maybe$Nothing;
+				}
+			},
+			options);
+		return A2(
+			$elm$core$List$cons,
+			$fabiommendes$codehood_component$Codehood$Html$Attributes$class(
+				A2(
+					$elm$core$String$join,
+					' ',
+					A2($elm$core$List$cons, base, classes))),
+			_Utils_ap(extra, attrs));
+	});
+var $fabiommendes$codehood_component$Codehood$Ui$button = F2(
+	function (options, children) {
+		return A2(
+			$fabiommendes$codehood_component$Codehood$Html$button,
+			A3($fabiommendes$codehood_component$Codehood$Ui$render, 'btn', options, _List_Nil),
+			children);
+	});
 var $elm$json$Json$Encode$bool = _Json_wrap;
 var $elm$html$Html$Attributes$boolProperty = F2(
 	function (key, bool) {
@@ -7037,21 +7088,17 @@ var $elm$html$Html$Attributes$boolProperty = F2(
 			$elm$json$Json$Encode$bool(bool));
 	});
 var $elm$html$Html$Attributes$disabled = $elm$html$Html$Attributes$boolProperty('disabled');
-var $codehood$component$Codehood$Html$Attributes$disabled = $elm$html$Html$Attributes$disabled;
-var $elm$html$Html$input = _VirtualDom_node('input');
-var $codehood$component$Codehood$Html$input = $elm$html$Html$input;
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$disabled = $elm$html$Html$Attributes$disabled;
+var $fabiommendes$codehood_component$Codehood$Ui$disabled = function (flag) {
+	return $fabiommendes$codehood_component$Codehood$Ui$Attr(
+		$fabiommendes$codehood_component$Codehood$Html$Attributes$disabled(flag));
+};
+var $fabiommendes$codehood_component$Codehood$Ui$Suffix = function (a) {
+	return {$: 0, a: a};
+};
+var $fabiommendes$codehood_component$Codehood$Ui$ghost = $fabiommendes$codehood_component$Codehood$Ui$Suffix('ghost');
 var $elm$html$Html$label = _VirtualDom_node('label');
-var $codehood$component$Codehood$Html$label = $elm$html$Html$label;
-var $elm$html$Html$Attributes$max = $elm$html$Html$Attributes$stringProperty('max');
-var $codehood$component$Codehood$Html$Attributes$max = function (n) {
-	return $elm$html$Html$Attributes$max(
-		$elm$core$String$fromFloat(n));
-};
-var $elm$html$Html$Attributes$min = $elm$html$Html$Attributes$stringProperty('min');
-var $codehood$component$Codehood$Html$Attributes$min = function (n) {
-	return $elm$html$Html$Attributes$min(
-		$elm$core$String$fromFloat(n));
-};
+var $fabiommendes$codehood_component$Codehood$Html$label = $elm$html$Html$label;
 var $elm$virtual_dom$VirtualDom$Normal = function (a) {
 	return {$: 0, a: a};
 };
@@ -7069,19 +7116,38 @@ var $elm$html$Html$Events$onClick = function (msg) {
 		'click',
 		$elm$json$Json$Decode$succeed(msg));
 };
-var $codehood$component$Codehood$Html$Events$onClick = $elm$html$Html$Events$onClick;
-var $elm$html$Html$Events$alwaysStop = function (x) {
-	return _Utils_Tuple2(x, true);
+var $fabiommendes$codehood_component$Codehood$Ui$onClick = function (message) {
+	return $fabiommendes$codehood_component$Codehood$Ui$Attr(
+		$elm$html$Html$Events$onClick(message));
 };
-var $elm$virtual_dom$VirtualDom$MayStopPropagation = function (a) {
-	return {$: 1, a: a};
+var $fabiommendes$codehood_component$Codehood$Ui$outline = $fabiommendes$codehood_component$Codehood$Ui$Suffix('outline');
+var $fabiommendes$codehood_component$Codehood$Ui$primary = $fabiommendes$codehood_component$Codehood$Ui$Suffix('primary');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$RangeInput = 2;
+var $elm$html$Html$input = _VirtualDom_node('input');
+var $fabiommendes$codehood_component$Codehood$Html$input = $elm$html$Html$input;
+var $elm$html$Html$Attributes$max = $elm$html$Html$Attributes$stringProperty('max');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$max = function (n) {
+	return $elm$html$Html$Attributes$max(
+		$elm$core$String$fromFloat(n));
 };
-var $elm$html$Html$Events$stopPropagationOn = F2(
-	function (event, decoder) {
-		return A2(
-			$elm$virtual_dom$VirtualDom$on,
-			event,
-			$elm$virtual_dom$VirtualDom$MayStopPropagation(decoder));
+var $elm$html$Html$Attributes$min = $elm$html$Html$Attributes$stringProperty('min');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$min = function (n) {
+	return $elm$html$Html$Attributes$min(
+		$elm$core$String$fromFloat(n));
+};
+var $elm$core$String$toFloat = _String_toFloat;
+var $elm$core$String$trim = _String_trim;
+var $fabiommendes$codehood_component$Codehood$Ui$floatDecoder = F2(
+	function (toMsg, text) {
+		var _v0 = $elm$core$String$toFloat(
+			$elm$core$String$trim(text));
+		if (!_v0.$) {
+			var n = _v0.a;
+			return $elm$json$Json$Decode$succeed(
+				toMsg(n));
+		} else {
+			return $elm$json$Json$Decode$fail('not a number');
+		}
 	});
 var $elm$json$Json$Decode$at = F2(
 	function (fields, decoder) {
@@ -7092,26 +7158,19 @@ var $elm$html$Html$Events$targetValue = A2(
 	_List_fromArray(
 		['target', 'value']),
 	$elm$json$Json$Decode$string);
-var $elm$html$Html$Events$onInput = function (tagger) {
+var $fabiommendes$codehood_component$Codehood$Ui$onFloatInput = function (toMsg) {
 	return A2(
-		$elm$html$Html$Events$stopPropagationOn,
+		$elm$html$Html$Events$on,
 		'input',
 		A2(
-			$elm$json$Json$Decode$map,
-			$elm$html$Html$Events$alwaysStop,
-			A2($elm$json$Json$Decode$map, tagger, $elm$html$Html$Events$targetValue)));
+			$elm$json$Json$Decode$andThen,
+			$fabiommendes$codehood_component$Codehood$Ui$floatDecoder(toMsg),
+			$elm$html$Html$Events$targetValue));
 };
-var $codehood$component$Codehood$Html$Events$onInput = $elm$html$Html$Events$onInput;
-var $elm$html$Html$option = _VirtualDom_node('option');
-var $codehood$component$Codehood$Html$option = $elm$html$Html$option;
-var $elm$html$Html$select = _VirtualDom_node('select');
-var $codehood$component$Codehood$Html$select = $elm$html$Html$select;
-var $elm$html$Html$Attributes$selected = $elm$html$Html$Attributes$boolProperty('selected');
-var $codehood$component$Codehood$Html$Attributes$selected = $elm$html$Html$Attributes$selected;
 var $elm$html$Html$Attributes$step = function (n) {
 	return A2($elm$html$Html$Attributes$stringProperty, 'step', n);
 };
-var $codehood$component$Codehood$Html$Attributes$step = function (n) {
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$step = function (n) {
 	return $elm$html$Html$Attributes$step(
 		$elm$core$String$fromFloat(n));
 };
@@ -7123,7 +7182,7 @@ var $elm$virtual_dom$VirtualDom$attribute = F2(
 			_VirtualDom_noJavaScriptOrHtmlUri(value));
 	});
 var $elm$html$Html$Attributes$attribute = $elm$virtual_dom$VirtualDom$attribute;
-var $codehood$component$Codehood$Html$Attributes$type_ = function (inputType) {
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$type_ = function (inputType) {
 	return A2(
 		$elm$html$Html$Attributes$attribute,
 		'type',
@@ -7145,169 +7204,449 @@ var $codehood$component$Codehood$Html$Attributes$type_ = function (inputType) {
 		}());
 };
 var $elm$html$Html$Attributes$value = $elm$html$Html$Attributes$stringProperty('value');
-var $codehood$component$Codehood$Html$Attributes$value = $elm$html$Html$Attributes$value;
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$value = $elm$html$Html$Attributes$value;
+var $fabiommendes$codehood_component$Codehood$Ui$range = F2(
+	function (options, config) {
+		return A2(
+			$fabiommendes$codehood_component$Codehood$Html$input,
+			A3(
+				$fabiommendes$codehood_component$Codehood$Ui$render,
+				'range',
+				options,
+				_List_fromArray(
+					[
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$type_(2),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$min(config.ae),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$max(config.ad),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$step(config.at),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$value(
+						$elm$core$String$fromFloat(config.T)),
+						$fabiommendes$codehood_component$Codehood$Ui$onFloatInput(config.ai)
+					])),
+			_List_Nil);
+	});
+var $elm$html$Html$Events$alwaysStop = function (x) {
+	return _Utils_Tuple2(x, true);
+};
+var $elm$virtual_dom$VirtualDom$MayStopPropagation = function (a) {
+	return {$: 1, a: a};
+};
+var $elm$html$Html$Events$stopPropagationOn = F2(
+	function (event, decoder) {
+		return A2(
+			$elm$virtual_dom$VirtualDom$on,
+			event,
+			$elm$virtual_dom$VirtualDom$MayStopPropagation(decoder));
+	});
+var $elm$html$Html$Events$onInput = function (tagger) {
+	return A2(
+		$elm$html$Html$Events$stopPropagationOn,
+		'input',
+		A2(
+			$elm$json$Json$Decode$map,
+			$elm$html$Html$Events$alwaysStop,
+			A2($elm$json$Json$Decode$map, tagger, $elm$html$Html$Events$targetValue)));
+};
+var $elm$html$Html$option = _VirtualDom_node('option');
+var $fabiommendes$codehood_component$Codehood$Html$option = $elm$html$Html$option;
+var $elm$html$Html$select = _VirtualDom_node('select');
+var $fabiommendes$codehood_component$Codehood$Html$select = $elm$html$Html$select;
+var $elm$html$Html$Attributes$selected = $elm$html$Html$Attributes$boolProperty('selected');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$selected = $elm$html$Html$Attributes$selected;
+var $fabiommendes$codehood_component$Codehood$Ui$select = F2(
+	function (options, config) {
+		return A2(
+			$fabiommendes$codehood_component$Codehood$Html$select,
+			A3(
+				$fabiommendes$codehood_component$Codehood$Ui$render,
+				'select',
+				options,
+				_List_fromArray(
+					[
+						$elm$html$Html$Events$onInput(config.aQ)
+					])),
+			A2(
+				$elm$core$List$map,
+				function (choice) {
+					return A2(
+						$fabiommendes$codehood_component$Codehood$Html$option,
+						_List_fromArray(
+							[
+								$fabiommendes$codehood_component$Codehood$Html$Attributes$value(choice.T),
+								$fabiommendes$codehood_component$Codehood$Html$Attributes$selected(
+								_Utils_eq(choice.T, config.aV))
+							]),
+						_List_fromArray(
+							[
+								$fabiommendes$codehood_component$Codehood$Html$text(choice.aO)
+							]));
+				},
+				config.aE));
+	});
+var $fabiommendes$codehood_component$Codehood$Ui$small = $fabiommendes$codehood_component$Codehood$Ui$Suffix('sm');
+var $elm$core$String$filter = _String_filter;
+var $fabiommendes$codehood_component$Codehood$Style$forbiddenWords = _List_fromArray(
+	['url', 'image', 'expression', 'element(', 'cross-fade', 'paint(', 'src(', 'var(', 'javascript', 'behavior', 'binding']);
+var $elm$core$String$cons = _String_cons;
+var $elm$core$String$fromChar = function (_char) {
+	return A2($elm$core$String$cons, _char, '');
+};
+var $fabiommendes$codehood_component$Codehood$Style$isValueChar = function (c) {
+	return ($elm$core$Char$isAlphaNum(c) && ($elm$core$Char$toCode(c) < 128)) || A2(
+		$elm$core$String$contains,
+		$elm$core$String$fromChar(c),
+		' #%.,()+-_/*!');
+};
+var $fabiommendes$codehood_component$Codehood$Style$isSafeValue = function (value) {
+	var squeezed = A2(
+		$elm$core$String$filter,
+		function (c) {
+			return c !== ' ';
+		},
+		$elm$core$String$toLower(value));
+	return (!$elm$core$String$isEmpty(
+		$elm$core$String$trim(value))) && (($elm$core$String$length(value) <= 200) && (A2($elm$core$String$all, $fabiommendes$codehood_component$Codehood$Style$isValueChar, value) && ((!A2($elm$core$String$contains, '/*', value)) && (!A2(
+		$elm$core$List$any,
+		function (word) {
+			return A2($elm$core$String$contains, word, squeezed);
+		},
+		$fabiommendes$codehood_component$Codehood$Style$forbiddenWords)))));
+};
+var $fabiommendes$codehood_component$Codehood$Style$propertyName = function (property) {
+	switch (property) {
+		case 0:
+			return 'color';
+		case 1:
+			return 'background-color';
+		case 2:
+			return 'opacity';
+		case 3:
+			return 'font-size';
+		case 4:
+			return 'font-weight';
+		case 5:
+			return 'font-style';
+		case 6:
+			return 'font-family';
+		case 7:
+			return 'text-align';
+		case 8:
+			return 'text-decoration';
+		case 9:
+			return 'text-transform';
+		case 10:
+			return 'line-height';
+		case 11:
+			return 'letter-spacing';
+		case 12:
+			return 'white-space';
+		case 13:
+			return 'vertical-align';
+		case 14:
+			return 'text-shadow';
+		case 15:
+			return 'margin';
+		case 16:
+			return 'margin-top';
+		case 17:
+			return 'margin-right';
+		case 18:
+			return 'margin-bottom';
+		case 19:
+			return 'margin-left';
+		case 20:
+			return 'padding';
+		case 21:
+			return 'padding-top';
+		case 22:
+			return 'padding-right';
+		case 23:
+			return 'padding-bottom';
+		case 24:
+			return 'padding-left';
+		case 25:
+			return 'border';
+		case 26:
+			return 'border-top';
+		case 27:
+			return 'border-right';
+		case 28:
+			return 'border-bottom';
+		case 29:
+			return 'border-left';
+		case 30:
+			return 'border-color';
+		case 31:
+			return 'border-width';
+		case 32:
+			return 'border-style';
+		case 33:
+			return 'border-radius';
+		case 34:
+			return 'box-shadow';
+		case 35:
+			return 'box-sizing';
+		case 36:
+			return 'outline';
+		case 37:
+			return 'width';
+		case 38:
+			return 'height';
+		case 39:
+			return 'min-width';
+		case 40:
+			return 'max-width';
+		case 41:
+			return 'min-height';
+		case 42:
+			return 'max-height';
+		case 43:
+			return 'display';
+		case 44:
+			return 'position';
+		case 45:
+			return 'top';
+		case 46:
+			return 'right';
+		case 47:
+			return 'bottom';
+		case 48:
+			return 'left';
+		case 49:
+			return 'z-index';
+		case 50:
+			return 'overflow';
+		case 51:
+			return 'overflow-x';
+		case 52:
+			return 'overflow-y';
+		case 53:
+			return 'visibility';
+		case 54:
+			return 'flex';
+		case 55:
+			return 'flex-direction';
+		case 56:
+			return 'flex-wrap';
+		case 57:
+			return 'flex-grow';
+		case 58:
+			return 'flex-shrink';
+		case 59:
+			return 'flex-basis';
+		case 60:
+			return 'justify-content';
+		case 61:
+			return 'align-items';
+		case 62:
+			return 'align-self';
+		case 63:
+			return 'align-content';
+		case 64:
+			return 'gap';
+		case 65:
+			return 'row-gap';
+		case 66:
+			return 'column-gap';
+		case 67:
+			return 'grid-template-columns';
+		case 68:
+			return 'grid-template-rows';
+		case 69:
+			return 'grid-column';
+		case 70:
+			return 'grid-row';
+		case 71:
+			return 'transform';
+		case 72:
+			return 'transform-origin';
+		case 73:
+			return 'transition';
+		case 74:
+			return 'object-fit';
+		case 75:
+			return 'aspect-ratio';
+		case 76:
+			return 'cursor';
+		case 77:
+			return 'user-select';
+		default:
+			return 'pointer-events';
+	}
+};
+var $elm$virtual_dom$VirtualDom$style = _VirtualDom_style;
+var $elm$html$Html$Attributes$style = $elm$virtual_dom$VirtualDom$style;
+var $fabiommendes$codehood_component$Codehood$Style$style = F2(
+	function (property, value) {
+		return $fabiommendes$codehood_component$Codehood$Style$isSafeValue(value) ? A2(
+			$elm$html$Html$Attributes$style,
+			$fabiommendes$codehood_component$Codehood$Style$propertyName(property),
+			value) : $elm$html$Html$Attributes$class('');
+	});
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$style = $fabiommendes$codehood_component$Codehood$Style$style;
 var $author$project$Main$viewControls = function (model) {
 	var atStart = !model.e;
 	var atEnd = _Utils_cmp(
 		model.e,
 		$author$project$Main$lastPosition(model)) > -1;
 	return A2(
-		$codehood$component$Codehood$Html$div,
+		$fabiommendes$codehood_component$Codehood$Html$div,
 		_List_fromArray(
 			[
-				$codehood$component$Codehood$Html$Attributes$class('controls')
+				$fabiommendes$codehood_component$Codehood$Html$Attributes$class('controls')
 			]),
 		_List_fromArray(
 			[
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$TogglePlay),
-						$codehood$component$Codehood$Html$Attributes$class('play')
+						$fabiommendes$codehood_component$Codehood$Ui$primary,
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$TogglePlay),
+						$fabiommendes$codehood_component$Codehood$Ui$attr(
+						A2($fabiommendes$codehood_component$Codehood$Html$Attributes$style, 39, '5.5em'))
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text(
+						$fabiommendes$codehood_component$Codehood$Html$text(
 						model.j ? 'Pause' : (atEnd ? 'Replay' : 'Play'))
 					])),
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$StepBack),
-						$codehood$component$Codehood$Html$Attributes$disabled(atStart)
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$StepBack),
+						$fabiommendes$codehood_component$Codehood$Ui$disabled(atStart)
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Back')
+						$fabiommendes$codehood_component$Codehood$Html$text('Back')
 					])),
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$StepForward),
-						$codehood$component$Codehood$Html$Attributes$disabled(atEnd)
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$StepForward),
+						$fabiommendes$codehood_component$Codehood$Ui$disabled(atEnd)
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Step')
+						$fabiommendes$codehood_component$Codehood$Html$text('Step')
 					])),
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$Rewind),
-						$codehood$component$Codehood$Html$Attributes$disabled(atStart)
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$ghost,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$Rewind),
+						$fabiommendes$codehood_component$Codehood$Ui$disabled(atStart)
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Restart')
+						$fabiommendes$codehood_component$Codehood$Html$text('Restart')
 					])),
 				A2(
-				$codehood$component$Codehood$Html$label,
-				_List_Nil,
+				$fabiommendes$codehood_component$Codehood$Html$label,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Speed '),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$class('field')
+					]),
+				_List_fromArray(
+					[
+						$fabiommendes$codehood_component$Codehood$Html$text('Speed '),
 						A2(
-						$codehood$component$Codehood$Html$input,
+						$fabiommendes$codehood_component$Codehood$Ui$range,
 						_List_fromArray(
-							[
-								$codehood$component$Codehood$Html$Attributes$type_(2),
-								$codehood$component$Codehood$Html$Attributes$min(1),
-								$codehood$component$Codehood$Html$Attributes$max(30),
-								$codehood$component$Codehood$Html$Attributes$step(1),
-								$codehood$component$Codehood$Html$Attributes$value(
-								$elm$core$String$fromInt(model.l)),
-								$codehood$component$Codehood$Html$Events$onInput($author$project$Main$SetSpeed)
-							]),
-						_List_Nil),
-						$codehood$component$Codehood$Html$text(
-						' ' + ($elm$core$String$fromInt(model.l) + ' steps/s'))
+							[$fabiommendes$codehood_component$Codehood$Ui$primary, $fabiommendes$codehood_component$Codehood$Ui$small]),
+						{ad: 30, ae: 1, ai: $author$project$Main$SetSpeed, at: 1, T: model.n}),
+						$fabiommendes$codehood_component$Codehood$Html$text(
+						' ' + ($elm$core$String$fromInt(model.n) + ' steps/s'))
 					])),
 				A2(
-				$codehood$component$Codehood$Html$label,
-				_List_Nil,
+				$fabiommendes$codehood_component$Codehood$Html$label,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Algorithm '),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$class('field')
+					]),
+				_List_fromArray(
+					[
+						$fabiommendes$codehood_component$Codehood$Html$text('Algorithm '),
 						A2(
-						$codehood$component$Codehood$Html$select,
+						$fabiommendes$codehood_component$Codehood$Ui$select,
 						_List_fromArray(
-							[
-								$codehood$component$Codehood$Html$Events$onInput($author$project$Main$PickAlgorithm)
-							]),
-						A2(
-							$elm$core$List$map,
-							function (algorithm) {
-								return A2(
-									$codehood$component$Codehood$Html$option,
-									_List_fromArray(
-										[
-											$codehood$component$Codehood$Html$Attributes$value(
-											$author$project$Sorting$algorithmName(algorithm)),
-											$codehood$component$Codehood$Html$Attributes$selected(
-											_Utils_eq(algorithm, model.v))
-										]),
-									_List_fromArray(
-										[
-											$codehood$component$Codehood$Html$text(
-											$author$project$Sorting$algorithmName(algorithm))
-										]));
-							},
-							$author$project$Sorting$allAlgorithms))
+							[$fabiommendes$codehood_component$Codehood$Ui$small]),
+						{
+							aE: A2(
+								$elm$core$List$map,
+								function (algorithm) {
+									return {
+										aO: $author$project$Sorting$algorithmName(algorithm),
+										T: $author$project$Sorting$algorithmName(algorithm)
+									};
+								},
+								$author$project$Sorting$allAlgorithms),
+							aQ: $author$project$Main$PickAlgorithm,
+							aV: $author$project$Sorting$algorithmName(model.u)
+						})
 					])),
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$Shuffle)
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$outline,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$Shuffle)
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Shuffle')
+						$fabiommendes$codehood_component$Codehood$Html$text('Shuffle')
 					])),
 				A2(
-				$codehood$component$Codehood$Html$button,
+				$fabiommendes$codehood_component$Codehood$Ui$button,
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$Events$onClick($author$project$Main$Restore)
+						$fabiommendes$codehood_component$Codehood$Ui$small,
+						$fabiommendes$codehood_component$Codehood$Ui$outline,
+						$fabiommendes$codehood_component$Codehood$Ui$onClick($author$project$Main$Restore)
 					]),
 				_List_fromArray(
 					[
-						$codehood$component$Codehood$Html$text('Reset values')
+						$fabiommendes$codehood_component$Codehood$Html$text('Reset values')
 					]))
 			]));
 };
 var $elm$html$Html$li = _VirtualDom_node('li');
-var $codehood$component$Codehood$Html$li = $elm$html$Html$li;
+var $fabiommendes$codehood_component$Codehood$Html$li = $elm$html$Html$li;
 var $elm$html$Html$span = _VirtualDom_node('span');
-var $codehood$component$Codehood$Html$span = $elm$html$Html$span;
+var $fabiommendes$codehood_component$Codehood$Html$span = $elm$html$Html$span;
 var $author$project$Main$legendItem = F2(
 	function (role, label) {
 		return A2(
-			$codehood$component$Codehood$Html$li,
+			$fabiommendes$codehood_component$Codehood$Html$li,
 			_List_Nil,
 			_List_fromArray(
 				[
 					A2(
-					$codehood$component$Codehood$Html$span,
+					$fabiommendes$codehood_component$Codehood$Html$span,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Html$Attributes$class('swatch ' + role)
+							$fabiommendes$codehood_component$Codehood$Html$Attributes$class('swatch ' + role)
 						]),
 					_List_Nil),
-					$codehood$component$Codehood$Html$text(label)
+					$fabiommendes$codehood_component$Codehood$Html$text(label)
 				]));
 	});
 var $elm$html$Html$ul = _VirtualDom_node('ul');
-var $codehood$component$Codehood$Html$ul = $elm$html$Html$ul;
+var $fabiommendes$codehood_component$Codehood$Html$ul = $elm$html$Html$ul;
 var $author$project$Main$viewLegend = A2(
-	$codehood$component$Codehood$Html$ul,
+	$fabiommendes$codehood_component$Codehood$Html$ul,
 	_List_fromArray(
 		[
-			$codehood$component$Codehood$Html$Attributes$class('legend')
+			$fabiommendes$codehood_component$Codehood$Html$Attributes$class('legend')
 		]),
 	_List_fromArray(
 		[
@@ -7317,61 +7656,61 @@ var $author$project$Main$viewLegend = A2(
 			A2($author$project$Main$legendItem, 'done', 'sorted')
 		]));
 var $elm$html$Html$p = _VirtualDom_node('p');
-var $codehood$component$Codehood$Html$p = $elm$html$Html$p;
-var $codehood$component$Codehood$Html$Attributes$role = $elm$html$Html$Attributes$attribute('role');
+var $fabiommendes$codehood_component$Codehood$Html$p = $elm$html$Html$p;
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$role = $elm$html$Html$Attributes$attribute('role');
 var $author$project$Main$viewStatus = F2(
 	function (model, snapshot) {
 		return A2(
-			$codehood$component$Codehood$Html$div,
+			$fabiommendes$codehood_component$Codehood$Html$div,
 			_List_fromArray(
 				[
-					$codehood$component$Codehood$Html$Attributes$class('status'),
-					$codehood$component$Codehood$Html$Attributes$role('status')
+					$fabiommendes$codehood_component$Codehood$Html$Attributes$class('status'),
+					$fabiommendes$codehood_component$Codehood$Html$Attributes$role('status')
 				]),
 			_List_fromArray(
 				[
 					A2(
-					$codehood$component$Codehood$Html$p,
+					$fabiommendes$codehood_component$Codehood$Html$p,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Html$Attributes$class('description')
+							$fabiommendes$codehood_component$Codehood$Html$Attributes$class('description')
 						]),
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Html$text(snapshot.az)
+							$fabiommendes$codehood_component$Codehood$Html$text(snapshot.aG)
 						])),
 					A2(
-					$codehood$component$Codehood$Html$p,
+					$fabiommendes$codehood_component$Codehood$Html$p,
 					_List_fromArray(
 						[
-							$codehood$component$Codehood$Html$Attributes$class('counters')
+							$fabiommendes$codehood_component$Codehood$Html$Attributes$class('counters')
 						]),
 					_List_fromArray(
 						[
 							A2(
-							$codehood$component$Codehood$Html$span,
+							$fabiommendes$codehood_component$Codehood$Html$span,
 							_List_Nil,
 							_List_fromArray(
 								[
-									$codehood$component$Codehood$Html$text(
+									$fabiommendes$codehood_component$Codehood$Html$text(
 									'Step ' + ($elm$core$String$fromInt(model.e) + (' / ' + $elm$core$String$fromInt(
 										$author$project$Main$lastPosition(model)))))
 								])),
 							A2(
-							$codehood$component$Codehood$Html$span,
+							$fabiommendes$codehood_component$Codehood$Html$span,
 							_List_Nil,
 							_List_fromArray(
 								[
-									$codehood$component$Codehood$Html$text(
-									'Comparisons: ' + $elm$core$String$fromInt(snapshot.ay))
+									$fabiommendes$codehood_component$Codehood$Html$text(
+									'Comparisons: ' + $elm$core$String$fromInt(snapshot.aF))
 								])),
 							A2(
-							$codehood$component$Codehood$Html$span,
+							$fabiommendes$codehood_component$Codehood$Html$span,
 							_List_Nil,
 							_List_fromArray(
 								[
-									$codehood$component$Codehood$Html$text(
-									'Swaps: ' + $elm$core$String$fromInt(snapshot.aN))
+									$fabiommendes$codehood_component$Codehood$Html$text(
+									'Swaps: ' + $elm$core$String$fromInt(snapshot.aX))
 								]))
 						]))
 				]));
@@ -7380,48 +7719,68 @@ var $author$project$Main$EditValue = F2(
 	function (a, b) {
 		return {$: 0, a: a, b: b};
 	});
-var $codehood$component$Codehood$Html$Attributes$NumberInput = 1;
-var $codehood$component$Codehood$Html$Attributes$ariaLabel = $elm$html$Html$Attributes$attribute('aria-label');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$ariaLabel = $elm$html$Html$Attributes$attribute('aria-label');
+var $fabiommendes$codehood_component$Codehood$Html$Attributes$NumberInput = 1;
+var $fabiommendes$codehood_component$Codehood$Ui$numberInput = F2(
+	function (options, config) {
+		return A2(
+			$fabiommendes$codehood_component$Codehood$Html$input,
+			A3(
+				$fabiommendes$codehood_component$Codehood$Ui$render,
+				'input',
+				options,
+				_List_fromArray(
+					[
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$type_(1),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$min(config.ae),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$max(config.ad),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$step(config.at),
+						$fabiommendes$codehood_component$Codehood$Html$Attributes$value(
+						$elm$core$String$fromFloat(config.T)),
+						$fabiommendes$codehood_component$Codehood$Ui$onFloatInput(config.ai)
+					])),
+			_List_Nil);
+	});
 var $author$project$Main$viewValues = function (model) {
 	return A2(
-		$codehood$component$Codehood$Html$div,
+		$fabiommendes$codehood_component$Codehood$Html$div,
 		_List_fromArray(
 			[
-				$codehood$component$Codehood$Html$Attributes$class('values')
+				$fabiommendes$codehood_component$Codehood$Html$Attributes$class('values')
 			]),
 		A2(
 			$elm$core$List$indexedMap,
 			F2(
 				function (index, value) {
 					return A2(
-						$codehood$component$Codehood$Html$input,
+						$fabiommendes$codehood_component$Codehood$Ui$numberInput,
 						_List_fromArray(
 							[
-								$codehood$component$Codehood$Html$Attributes$type_(1),
-								$codehood$component$Codehood$Html$Attributes$min(1),
-								$codehood$component$Codehood$Html$Attributes$max($author$project$Main$maxValue),
-								$codehood$component$Codehood$Html$Attributes$step(1),
-								$codehood$component$Codehood$Html$Attributes$value(
-								$elm$core$String$fromInt(value)),
-								$codehood$component$Codehood$Html$Attributes$ariaLabel(
-								'value at position ' + $elm$core$String$fromInt(index)),
-								$codehood$component$Codehood$Html$Events$onInput(
-								$author$project$Main$EditValue(index))
+								$fabiommendes$codehood_component$Codehood$Ui$small,
+								$fabiommendes$codehood_component$Codehood$Ui$attr(
+								$fabiommendes$codehood_component$Codehood$Html$Attributes$ariaLabel(
+									'value at position ' + $elm$core$String$fromInt(index)))
 							]),
-						_List_Nil);
+						{
+							ad: $author$project$Main$maxValue,
+							ae: 1,
+							ai: $author$project$Main$EditValue(index),
+							at: 1,
+							T: value
+						});
 				}),
-			model.x));
+			model.w));
 };
 var $author$project$Main$view = function (model) {
 	var snapshot = A2(
 		$elm$core$Maybe$withDefault,
 		A6($author$project$Sorting$Snapshot, $elm$core$Array$empty, $elm$core$Set$empty, $elm$core$Maybe$Nothing, '', 0, 0),
-		A2($elm$core$Array$get, model.e, model.M));
+		A2($elm$core$Array$get, model.e, model.L));
 	return A2(
-		$codehood$component$Codehood$Html$div,
+		$fabiommendes$codehood_component$Codehood$Html$div,
 		_List_fromArray(
 			[
-				$codehood$component$Codehood$Html$Attributes$class('sorting')
+				$fabiommendes$codehood_component$Codehood$Html$Attributes$class('sorting')
 			]),
 		_List_fromArray(
 			[
@@ -7432,18 +7791,18 @@ var $author$project$Main$view = function (model) {
 				$author$project$Main$viewLegend
 			]));
 };
-var $author$project$Main$main = $codehood$component$Codehood$Component$element(
+var $author$project$Main$main = $fabiommendes$codehood_component$Codehood$Component$element(
 	{
-		aD: $elm$json$Json$Decode$succeed(0),
-		aG: F2(
+		aK: $elm$json$Json$Decode$succeed(0),
+		aN: F2(
 			function (_v0, _v1) {
 				return _Utils_Tuple2(
 					A3($author$project$Main$start, 0, $author$project$Main$defaultValues, 4),
 					$elm$core$Platform$Cmd$none);
 			}),
-		aM: $author$project$Main$subscriptions,
-		aP: $author$project$Main$update,
-		aR: function (_v2) {
+		aW: $author$project$Main$subscriptions,
+		aZ: $author$project$Main$update,
+		a$: function (_v2) {
 			return $author$project$Main$view;
 		}
 	});
@@ -7452,7 +7811,7 @@ _Platform_export({'Main':{'init':$author$project$Main$main($elm$json$Json$Decode
 var program = scope.Elm.Main;
 var script = document.currentScript;
 var scriptBase = script && script.src ? new URL(".", script.src).href : document.baseURI;
-var css = ".sorting {\n  font:\n    14px / 1.4 system-ui,\n    sans-serif;\n  padding: 0.5rem 0;\n  max-width: 640px;\n  margin: 0 auto;\n  --plain: #5b7fa6;\n  --compared: #e0a100;\n  --moved: #d6453d;\n  --done: #2e9d5b;\n}\n\n.chart {\n  display: block;\n  width: 100%;\n  height: auto;\n}\n\n.axis {\n  stroke: currentColor;\n  stroke-opacity: 0.4;\n}\n\n.bar rect {\n  transition: fill 0.1s;\n}\n\n.bar.plain rect {\n  fill: var(--plain);\n}\n.bar.compared rect {\n  fill: var(--compared);\n}\n.bar.moved rect {\n  fill: var(--moved);\n}\n.bar.done rect {\n  fill: var(--done);\n}\n\n.value {\n  font-size: 13px;\n  font-weight: 600;\n  fill: currentColor;\n}\n\n.index {\n  font-size: 10px;\n  fill: currentColor;\n  opacity: 0.55;\n}\n\n.values {\n  display: grid;\n  grid-template-columns: repeat(10, 1fr);\n  gap: 0.2rem;\n  padding: 0 4.545%;\n}\n\n.values input {\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n  text-align: center;\n  font: inherit;\n}\n\n.status {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  gap: 0.25rem 1rem;\n  margin: 0.5rem 0;\n}\n\n.status p {\n  margin: 0;\n}\n\n.description {\n  font-weight: 600;\n}\n\n.counters {\n  display: flex;\n  gap: 1rem;\n  font-variant-numeric: tabular-nums;\n}\n\n.controls {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem 0.75rem;\n}\n\n.controls button {\n  font: inherit;\n  padding: 0.2rem 0.7rem;\n}\n\n.controls .play {\n  min-width: 5.5em;\n}\n\n.legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 1rem;\n  list-style: none;\n  margin: 0.75rem 0 0;\n  padding: 0;\n}\n\n.legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.35rem;\n}\n\n.swatch {\n  display: inline-block;\n  width: 0.9rem;\n  height: 0.9rem;\n  border-radius: 2px;\n}\n\n.swatch.plain {\n  background: var(--plain);\n}\n.swatch.compared {\n  background: var(--compared);\n}\n.swatch.moved {\n  background: var(--moved);\n}\n.swatch.done {\n  background: var(--done);\n}\n";
+var css = ".sorting {\n  font:\n    14px / 1.4 system-ui,\n    sans-serif;\n  padding: 0.5rem 0;\n  max-width: 640px;\n  margin: 0 auto;\n  --plain: var(--color-primary, #5b7fa6);\n  --compared: var(--color-warning, #e0a100);\n  --moved: var(--color-error, #d6453d);\n  --done: var(--color-success, #2e9d5b);\n}\n\n.chart {\n  display: block;\n  width: 100%;\n  height: auto;\n}\n\n.axis {\n  stroke: currentColor;\n  stroke-opacity: 0.4;\n}\n\n.bar rect {\n  transition: fill 0.1s;\n}\n\n.bar.plain rect {\n  fill: var(--plain);\n}\n.bar.compared rect {\n  fill: var(--compared);\n}\n.bar.moved rect {\n  fill: var(--moved);\n}\n.bar.done rect {\n  fill: var(--done);\n}\n\n.value {\n  font-size: 13px;\n  font-weight: 600;\n  fill: currentColor;\n}\n\n.index {\n  font-size: 10px;\n  fill: currentColor;\n  opacity: 0.55;\n}\n\n.values {\n  display: grid;\n  grid-template-columns: repeat(10, 1fr);\n  gap: 0.2rem;\n  padding: 0 4.545%;\n}\n\n.values input {\n  width: 100%;\n  min-width: 0;\n  text-align: center;\n}\n\n.status {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  gap: 0.25rem 1rem;\n  margin: 0.5rem 0;\n}\n\n.status p {\n  margin: 0;\n}\n\n.description {\n  font-weight: 600;\n}\n\n.counters {\n  display: flex;\n  gap: 1rem;\n  font-variant-numeric: tabular-nums;\n}\n\n.controls {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem 0.75rem;\n}\n\n.controls .field {\n  display: flex;\n  align-items: center;\n  gap: 0.4rem;\n}\n\n.legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.25rem 1rem;\n  list-style: none;\n  margin: 0.75rem 0 0;\n  padding: 0;\n}\n\n.legend li {\n  display: flex;\n  align-items: center;\n  gap: 0.35rem;\n}\n\n.swatch {\n  display: inline-block;\n  width: 0.9rem;\n  height: 0.9rem;\n  border-radius: 2px;\n}\n\n.swatch.plain {\n  background: var(--plain);\n}\n.swatch.compared {\n  background: var(--compared);\n}\n.swatch.moved {\n  background: var(--moved);\n}\n.swatch.done {\n  background: var(--done);\n}\n";
 var aspectRatio = null;
 var sheet = new CSSStyleSheet();
 sheet.replaceSync(css);
@@ -7467,6 +7826,19 @@ class CodehoodComponent extends HTMLElement {
     if (aspectRatio) this.style.setProperty("aspect-ratio", aspectRatio);
     var root = this.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [hostSheet, sheet];
+    var kit = this.getAttribute("kit-href");
+    if (kit) {
+      var kitUrl = null;
+      try { kitUrl = new URL(kit, document.baseURI); } catch (e) {}
+      if (kitUrl && kitUrl.origin === location.origin) {
+        var link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = kitUrl.href;
+        root.appendChild(link);
+      } else {
+        console.warn("codehood: kit-href ignored, it is not on the page origin", kit);
+      }
+    }
     var node = document.createElement("div");
     root.appendChild(node);
     var assetBase = this.getAttribute("asset-base") || new URL("assets/", scriptBase).href;
@@ -7478,5 +7850,5 @@ class CodehoodComponent extends HTMLElement {
     program.init({ node: node, flags: startup });
   }
 }
-if (!customElements.get("codehood-u-9bbaac002e25b670f31f9297bcb88ec5")) customElements.define("codehood-u-9bbaac002e25b670f31f9297bcb88ec5", CodehoodComponent);
+if (!customElements.get("codehood-u-7d67ee32b433072e6b070c67531ddc01")) customElements.define("codehood-u-7d67ee32b433072e6b070c67531ddc01", CodehoodComponent);
 })();

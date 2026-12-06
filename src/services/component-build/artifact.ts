@@ -34,7 +34,7 @@ export const buildIndex = z.object({
 			z.object({ path: artifactPath, bytes: z.number().int().nonnegative() }),
 		)
 		.max(500),
-	/// Set when the build used a `codehood/component` that is not the vendored one.
+	/// Set when the build used a `fabiommendes/codehood-component` that is not the vendored one.
 	devPackage: z.boolean().optional(),
 });
 

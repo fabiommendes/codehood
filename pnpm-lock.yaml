@@ -95,6 +95,9 @@ importers:
       astro:
         specifier: ^7.2.6
         version: 7.2.6(@azure/identity@4.13.3(supports-color@7.2.0))(@azure/keyvault-secrets@4.11.2(supports-color@7.2.0))(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@26.3.0)(aws4fetch@1.0.20)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.0)
+      codehood-components:
+        specifier: link:../codehood-components
+        version: link:../codehood-components
       commander:
         specifier: ^15.0.0
         version: 15.0.0
