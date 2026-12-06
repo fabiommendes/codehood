@@ -38,6 +38,17 @@ export default defineConfig({
 			maxFileBytes: env("ASSIGNMENT_MAX_FILE", "10mb"),
 		},
 	},
+	components: {
+		// Builds of interactive components need `elm` 0.19.2 and `bwrap`.
+		enabled: true,
+		elm: env("ELM_BIN", "elm"),
+		elmHome: env("ELM_HOME_DIR", "./storage/elm-home"),
+		timeoutMs: env("COMPONENTS_TIMEOUT_MS", "120000"),
+		memory: env("COMPONENTS_MEMORY", "1gb"),
+		concurrency: env("COMPONENTS_CONCURRENCY", "1"),
+		// false runs builds without bubblewrap: for development only.
+		sandbox: true,
+	},
 	exam: {
 		// Milliseconds a typed answer may wait to be saved while the student keeps typing.
 		autosaveIntervalMs: env("EXAM_AUTOSAVE_INTERVAL_MS", "30000"),

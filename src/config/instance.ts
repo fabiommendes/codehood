@@ -127,6 +127,14 @@ export const RUNNER_ORIGIN: string | null = resolveRunnerOrigin(
 export const EXAM_AUTOSAVE_INTERVAL_MS = config.exam.autosaveIntervalMs;
 
 // =============================================================================
+//  						  COMPONENTS
+// =============================================================================
+
+/// How the server builds interactive components. `memory` stays a byte size
+/// here; `parseByteSize` turns it into a count where the limit is applied.
+export const COMPONENTS = config.components;
+
+// =============================================================================
 //  						    SESSION
 // =============================================================================
 /// `__Host-` requires `Secure`, which only exists in production (HTTP in dev and tests).
@@ -244,4 +252,6 @@ logEnvVariables([
 	["storage.assignment.maxFileBytes", ASSIGNMENT_MAX_FILE_BYTES],
 	["instance.schoolIdPattern", SCHOOL_ID_PATTERN],
 	["exam.autosaveIntervalMs", EXAM_AUTOSAVE_INTERVAL_MS],
+	["components.enabled", COMPONENTS.enabled],
+	["components.sandbox", COMPONENTS.sandbox],
 ]);
