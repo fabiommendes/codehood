@@ -251,6 +251,7 @@ def test_fetch_server_state_reports_course_and_resource_refs():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")
@@ -293,6 +294,7 @@ def test_fetch_server_state_reports_question_versions():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")
@@ -351,6 +353,7 @@ def test_fetch_server_state_course_missing_skips_the_question_listing():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")
@@ -372,6 +375,7 @@ def test_fetch_server_state_course_missing_skips_the_calendar_listings():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")
@@ -410,6 +414,7 @@ def test_fetch_server_state_recomputes_time_slot_refs_locally():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")
@@ -447,6 +452,7 @@ def test_fetch_server_state_reads_every_entity_from_its_listing():
             ],
             f"{BASE}/grade-column": [],
             f"{BASE}/assignment": [],
+            f"{BASE}/component": [],
             f"{BASE}/roll-call": [],
         }
         if request.url.path == BASE:
@@ -464,6 +470,7 @@ def test_fetch_server_state_reads_every_entity_from_its_listing():
             f"{BASE}/calendar-event",
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
             f"{BASE}/roll-call",
         ]
     )
@@ -548,6 +555,7 @@ def test_fetch_server_state_reports_calendar_events_as_markers():
         if request.method == "GET" and request.url.path in (
             f"{BASE}/grade-column",
             f"{BASE}/assignment",
+            f"{BASE}/component",
         ):
             return httpx.Response(200, json=page([]))
         raise AssertionError(f"unexpected request: {request.url}")

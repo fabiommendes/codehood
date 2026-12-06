@@ -28,6 +28,7 @@ from .question import QuestionFile
 
 if TYPE_CHECKING:
     from .assignment import AssignmentFile
+    from .component import ComponentFile
     from .exam import ExamFile
 from .resource import CodeData, FileData, LinkData, MdData, ResourceFile
 
@@ -35,6 +36,7 @@ __all__ = [
     "Payload",
     "assignment_payload",
     "canonical_question",
+    "component_payload",
     "course_payload",
     "event_payload",
     "exam_payload",
@@ -197,6 +199,20 @@ def assignment_payload(file: AssignmentFile) -> Payload:
         "restrictions": file.restrictions,
         "checkpoints": [dict(item) for item in file.checkpoints],
     }
+
+
+def component_payload(file: ComponentFile) -> Payload:
+    """
+    The body of a component's `PUT`, without its `rev`: the slug and the
+    source tree as `{path, hash}` pairs sorted by path.
+
+    The bytes travel in multipart parts named by those hashes.
+    """
+    files: list[JsonValue] = [
+        {"path": entry.path, "hash": entry.sha256}
+        for entry in sorted(file.files, key=lambda entry: entry.path)
+    ]
+    return {"slug": file.slug, "files": files}
 
 
 def time_slot_payload(slot: TimeSlot) -> Payload:

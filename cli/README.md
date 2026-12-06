@@ -285,6 +285,47 @@ remote URL. Add `submissions/` to your course `.gitignore`.
 username of a member.
 
 
+### Interactive components
+
+A component is an Elm program that a page embeds. Each one is a folder of
+`components/`, written and checked with `codehood-components`:
+
+```
+components/pendulo/
+├── component.json        # manifest: name, main, css, assets
+├── component.lock.json   # resolved packages, written by `codehood-components check`
+├── src/Main.elm          # every .elm file under src/ is sent
+├── style.css             # only when the manifest declares it
+└── assets/*.png          # only what the manifest's `assets` select
+```
+
+`codehood push` sends exactly that, and syncs it three ways like everything
+else. The server compiles it; you never send JavaScript, and `.js`, `.mjs` and
+`.html` files are refused before anything leaves your machine. `dist/`,
+`.out/`, `elm-stuff/`, `node_modules/` and every file the manifest does not
+declare are left out.
+
+- The name of the component is the `name` in `component.json`. A folder called
+  otherwise earns a warning.
+- `component.lock.json` is always sent, and the server builds with it, so the
+  build is the one you checked. Without it the push refuses that component and
+  tells you to run `codehood-components check components/<folder>`.
+- The folder is one `components/<folder>` entry for `[push] exclude`: matching
+  the folder (or its `component.json`) keeps the server copy untouched, and
+  matching a file leaves just that file out.
+- A folder that is gone is deleted from the server, as a resource is
+  (`--no-prune` holds it back).
+- After the upload, push waits up to two minutes for the build and prints its
+  state: `ok`, or `failed` with the compiler's log (the push then exits 1). A
+  build that has not ended says so. `--no-wait` skips the wait. To ask later:
+
+```bash
+codehood component status             # every component of the course
+codehood component status pendulo     # one, with the log when it failed
+```
+
+`status` exits 1 when a build failed.
+
 ### Final grades
 
 Codehood does not compute a course's final grade. You compute it on your

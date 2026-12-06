@@ -26,10 +26,10 @@ __all__ = ["ExcludedFile", "scan_excluded"]
 @dataclass(frozen=True)
 class ExcludedFile:
     """
-    A question, exam or resource file that matched an `exclude` pattern.
+    A question, exam or resource file, or a component folder, that matched an `exclude` pattern.
     """
 
-    kind: Literal["question", "resource", "exam"]
+    kind: Literal["question", "resource", "exam", "component"]
     slug: str
     #: Relative to the repository root, `/`-separated.
     path: str

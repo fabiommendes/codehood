@@ -32,6 +32,7 @@ from ..models.repo import CourseKey
 from .assignment import AssignmentFile, InvalidAssignment
 from .base import BaseEntry, BaseState
 from .calendar import Event, EventKey, TimeSlot
+from .component import ComponentFile, InvalidComponent
 from .exam import (
     LIVE_STATUSES,
     ExamFile,
@@ -69,6 +70,7 @@ __all__ = [
     "Decision",
     "DeleteAssignment",
     "DeleteCalendarEvent",
+    "DeleteComponent",
     "DeleteExam",
     "DeleteGradeColumn",
     "DeleteQuestion",
@@ -102,6 +104,7 @@ __all__ = [
     "Skip",
     "UpsertAssignment",
     "UpsertCalendarEvent",
+    "UpsertComponent",
     "UpsertCourse",
     "UpsertExam",
     "UpsertGradeColumn",
@@ -162,6 +165,8 @@ class LocalState:
     repositories: tuple[RepositoryTree, ...] = ()
     #: The files under `assignments/`.
     assignments: tuple[AssignmentFile | InvalidAssignment, ...] = ()
+    #: The folders under `components/`.
+    components: tuple[ComponentFile | InvalidComponent, ...] = ()
     #: Files left out by `[push] exclude`: never written, never pruned.
     excluded: tuple[ExcludedFile, ...] = ()
     #: Versionable files no push stage read, sorted. Reported, never pushed.
@@ -244,6 +249,7 @@ class ServerState:
     #: commit.
     repositories: Mapping[str, str | None] = field(default_factory=dict)
     assignments: Mapping[str, RemoteEntry] = field(default_factory=dict)
+    components: Mapping[str, RemoteEntry] = field(default_factory=dict)
 
 
 #
@@ -473,12 +479,50 @@ class DeleteAssignment:
     slug: str
 
 
+@dataclass(frozen=True)
+class UpsertComponent:
+    """
+    One component to `PUT`: its payload, plus the `rev` that stays out of it.
+
+    `expected_updated_at` is the version the server held when the plan was
+    made, sent as `If-Match`; `None` means the component is new and the `PUT`
+    creates it only (`If-None-Match: *`).
+    """
+
+    slug: str
+    payload: Payload
+    rev: str
+    path: Path
+    #: Sha-256 -> the file its bytes are read from when the server lacks them.
+    blobs: Mapping[str, Path] = field(default_factory=dict)
+    expected_updated_at: str | None = None
+
+    @property
+    def file_count(self) -> int:
+        """
+        How many files the source has.
+        """
+        files = self.payload.get("files")
+        return len(files) if isinstance(files, list) else 0
+
+
+@dataclass(frozen=True)
+class DeleteComponent:
+    """
+    A component to delete by slug: its folder is gone.
+    """
+
+    slug: str
+
+
 Write = (
     UpsertCourse
     | UpsertRepository
     | DeleteRepository
     | UpsertAssignment
     | DeleteAssignment
+    | UpsertComponent
+    | DeleteComponent
     | UpsertResource
     | DeleteResource
     | UpsertQuestion
@@ -509,7 +553,7 @@ class Rejected:
     path: Path
     reason: str
     #: What the refused file holds.
-    kind: Literal["question", "exam", "assignment"] = "question"
+    kind: Literal["question", "exam", "assignment", "component"] = "question"
 
 
 @dataclass(frozen=True)
@@ -728,6 +772,7 @@ type EntityKind = Literal[
     "question",
     "exam",
     "assignment",
+    "component",
     "time_slot",
     "calendar_event",
     "grade_column",
@@ -1178,6 +1223,7 @@ def plan_sync(
             local, remote, drop_repositories=drop_repositories, message=message
         )
         + _sync_assignments(local, base, remote, drop_assignments=drop_assignments)
+        + _sync_components(local, base, remote)
         + _sync_calendar(
             local,
             base,
@@ -1623,6 +1669,74 @@ def _sync_assignments(
     )
 
 
+def _sync_components(local: LocalState, base: BaseState, remote: ServerState) -> Plan:
+    files = {file.slug: file for file in local.components}
+    excluded = _excluded(local, "component")
+
+    def decide(
+        key: str,
+        payload: Payload | None,
+        entry: BaseEntry | None,
+        server: RemoteEntry | None,
+    ) -> Decision:
+        if payload is None and key in excluded:
+            return Skip()
+        file = files.get(key)
+        if isinstance(file, InvalidComponent):
+            return Keep(
+                Rejected(
+                    slug=file.slug,
+                    path=file.path,
+                    reason=file.reason,
+                    kind="component",
+                )
+            )
+
+        def put() -> Put:
+            assert isinstance(file, ComponentFile)
+            return Put(
+                UpsertComponent(
+                    slug=key,
+                    payload=file.payload,
+                    rev=file.rev,
+                    path=file.path,
+                    blobs=file.blobs,
+                    expected_updated_at=server.updated_at if server else None,
+                )
+            )
+
+        return three_way(
+            "component",
+            key,
+            payload,
+            entry,
+            server,
+            local_ref=file.rev if isinstance(file, ComponentFile) else None,
+            server_ref=server.rev if server else None,
+            put=put,
+            prune=lambda: Prune(DeleteComponent(slug=key)),
+        )
+
+    return Plan.of(
+        _sync_kind(
+            "component",
+            {
+                slug: file.payload
+                for slug, file in files.items()
+                if isinstance(file, ComponentFile)
+            },
+            base.components,
+            remote.components,
+            decide,
+            extra=[
+                file.slug
+                for file in local.components
+                if isinstance(file, InvalidComponent)
+            ],
+        )
+    )
+
+
 def _carry_server_set(payload: Payload, entry: BaseEntry | None) -> Payload:
     """
     `payload` with the `duration` and `scheduledAt` it omits taken from the
@@ -1985,6 +2099,7 @@ _WRITE_ORDER: tuple[tuple[type, ...], ...] = (
     (UpsertCourse,),
     (UpsertRepository, DeleteRepository),
     (UpsertAssignment, DeleteAssignment),
+    (UpsertComponent, DeleteComponent),
     (DeleteRollCall, DeleteCalendarEvent),
     (DeleteTimeSlot,),
     (UpsertTimeSlot,),

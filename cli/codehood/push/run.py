@@ -30,12 +30,19 @@ from ..api.teams import list_teams
 from ..grades import ExamResult, ExamState
 from ..models.base import Model
 from .base import BaseEntry, BaseState
+from .component_build import (
+    BUILD_WAIT_SECONDS,
+    BuildOutcome,
+    describe_build,
+    wait_for_build,
+)
 from .exam import ExamStatus
 from .grades import ServerStudent
 from .plan import (
     BaseUpdate,
     DeleteAssignment,
     DeleteCalendarEvent,
+    DeleteComponent,
     DeleteExam,
     DeleteGradeColumn,
     DeleteQuestion,
@@ -51,6 +58,7 @@ from .plan import (
     ServerState,
     UpsertAssignment,
     UpsertCalendarEvent,
+    UpsertComponent,
     UpsertCourse,
     UpsertExam,
     UpsertGradeColumn,
@@ -64,6 +72,7 @@ from .project import (
     RemoteEntry,
     project_assignment,
     project_calendar_event,
+    project_component,
     project_course,
     project_exam,
     project_grade_column,
@@ -138,6 +147,10 @@ class OpResult:
     #: A delete the user declined: nothing failed and nothing changed, so the
     #: base keeps its entry.
     kept: bool = False
+    #: Lines to print after the result's own, such as the state of a build.
+    notes: tuple[str, ...] = ()
+    #: The write went through but the server's build of it failed.
+    build_failed: bool = False
 
 
 class RepositoryApi(Protocol):
@@ -352,6 +365,9 @@ def fetch_server_state(
     assignments = read_all(
         generated.assignment_list, discipline=discipline, course=course, client=client
     )
+    components = read_all(
+        generated.list_component, discipline=discipline, course=course, client=client
+    )
     # A roll call hangs off a calendar event, so none can exist without one.
     roll_calls = (
         {
@@ -424,6 +440,14 @@ def fetch_server_state(
             )
             for assignment in assignments
         },
+        components={
+            component.slug: RemoteEntry(
+                project_component(component),
+                rev=component.rev,
+                updated_at=component.updated_at,
+            )
+            for component in components
+        },
     )
 
 
@@ -456,6 +480,7 @@ def run_plan(
     client: httpx.Client,
     repositories: RepositoryApi | None = None,
     confirm_force: ConfirmForce | None = None,
+    build_wait: float = BUILD_WAIT_SECONDS,
 ) -> Iterator[OpResult]:
     """
     Execute a plan, yielding one result per operation.
@@ -469,7 +494,9 @@ def run_plan(
     Repository ops go through `repositories`, `HttpRepositoryApi` over
     `client` by default. `confirm_force` answers whether to delete an
     assignment together with its teams, given its slug and the number of
-    teams; without it the assignment is never forced.
+    teams; without it the assignment is never forced. `build_wait` is how
+    many seconds to wait for the server to build a pushed component; zero
+    waits for none.
     """
     api = repositories or HttpRepositoryApi(client, discipline, course)
     ops = list(ops)
@@ -492,6 +519,7 @@ def run_plan(
             repositories=api,
             blobs=blobs,
             confirm_force=confirm_force,
+            build_wait=build_wait,
         )
         yield result
         course_failed = isinstance(op, UpsertCourse) and not result.ok
@@ -534,6 +562,7 @@ def apply(base: BaseState, plan: Plan, results: Sequence[OpResult]) -> BaseState
         questions=collections["question"],
         exams=collections["exam"],
         assignments=collections["assignment"],
+        components=collections["component"],
         time_slots=collections["time_slot"],
         calendar_events=collections["calendar_event"],
         grade_columns=collections["grade_column"],
@@ -550,6 +579,7 @@ COLLECTION_OF: dict[EntityKind, str] = {
     "question": "questions",
     "exam": "exams",
     "assignment": "assignments",
+    "component": "components",
     "time_slot": "time_slots",
     "calendar_event": "calendar_events",
     "grade_column": "grade_columns",
@@ -622,6 +652,7 @@ def _run_op(
     repositories: RepositoryApi,
     blobs: _AttachmentBlobs,
     confirm_force: ConfirmForce | None = None,
+    build_wait: float = BUILD_WAIT_SECONDS,
 ) -> OpResult:
     match op:
         case UpsertCourse():
@@ -641,6 +672,19 @@ def _run_op(
                 course=course,
                 client=client,
                 confirm_force=confirm_force,
+            )
+        case UpsertComponent():
+            return _run_upsert_component(
+                op,
+                discipline=discipline,
+                course=course,
+                client=client,
+                blobs=blobs,
+                build_wait=build_wait,
+            )
+        case DeleteComponent():
+            return _run_delete_component(
+                op, discipline=discipline, course=course, client=client
             )
         case UpsertResource():
             return _run_upsert_resource(
@@ -934,6 +978,8 @@ class _AttachmentBlobs:
                 found.update(dict.fromkeys(op.files.values()))
             elif isinstance(op, UpsertExam):
                 found.update(dict.fromkeys(_files_of(op.payload).values()))
+            elif isinstance(op, UpsertComponent):
+                found.update(dict.fromkeys(op.blobs))
         return cls(tuple(found))
 
     def to_send(self, hashes: Iterable[str], client: httpx.Client) -> list[str]:
@@ -978,6 +1024,21 @@ def _put_with_blobs(
     client: httpx.Client,
 ) -> _Stored:
     """
+    `_send_with_blobs`, reduced to the `rev` and `updatedAt` of the answer.
+    """
+    return _Stored.of(_send_with_blobs(url, body, files, paths, blobs, client))
+
+
+def _send_with_blobs(
+    url: str,
+    body: Mapping[str, object],
+    files: Mapping[str, str],
+    paths: Mapping[str, Path],
+    blobs: _AttachmentBlobs,
+    client: httpx.Client,
+    headers: Mapping[str, str] | None = None,
+) -> httpx.Response:
+    """
     `PUT` `body`, as multipart with the bytes of the blobs the server lacks
     when there are any, as JSON when there are none.
 
@@ -997,14 +1058,16 @@ def _put_with_blobs(
                 (h, (names[h], paths[h].read_bytes(), "application/octet-stream"))
                 for h in pending
             ],
-            headers=auth_headers(client),
+            headers={**auth_headers(client), **(headers or {})},
         )
         response = client.send(request)
     else:
-        response = client.put(url, json=body, headers=auth_headers(client))
+        response = client.put(
+            url, json=body, headers={**auth_headers(client), **(headers or {})}
+        )
     response.raise_for_status()
     blobs.sent(pending)
-    return _Stored.of(response)
+    return response
 
 
 def _failed(
@@ -1121,6 +1184,92 @@ def _run_delete_assignment(
                     ),
                 )
             delete(True)
+    except (CodehoodAPIError, httpx.HTTPStatusError) as exc:
+        return OpResult(op=op, ok=False, message=f"failed: {describe_failure(exc)}")
+    return OpResult(op=op, ok=True, message=f"deleted {op.slug}")
+
+
+def _run_upsert_component(
+    op: UpsertComponent,
+    *,
+    discipline: str,
+    course: str,
+    client: httpx.Client,
+    blobs: _AttachmentBlobs,
+    build_wait: float,
+) -> OpResult:
+    """
+    `PUT` a component's source, then report (and wait for) its build.
+
+    The files travel as `{path, hash}` and the server asks for the bytes it
+    lacks in the same request, so a source it already has costs no upload.
+    """
+    body = {**op.payload, "rev": op.rev}
+    files = {entry["path"]: entry["hash"] for entry in _file_entries(op.payload)}
+    condition = (
+        {"If-Match": f'"{op.expected_updated_at}"'}
+        if op.expected_updated_at is not None
+        else {"If-None-Match": "*"}
+    )
+    url = f"/api/course/{discipline}/{course}/component"
+    try:
+        response = _send_with_blobs(
+            url, body, files, op.blobs, blobs, client, condition
+        )
+    except (CodehoodAPIError, httpx.HTTPStatusError) as exc:
+        return _failed(op, exc, files, op.blobs)
+    stored = _Stored.of(response)
+    component = generated.Component.model_validate(response.json())
+
+    def read() -> generated.Build | None:
+        return generated.read_component(
+            discipline=discipline, course=course, slug=op.slug, client=client
+        ).build
+
+    notes: tuple[str, ...]
+    try:
+        outcome = wait_for_build(component.build, read, timeout=build_wait)
+    except (CodehoodAPIError, httpx.HTTPStatusError) as exc:
+        outcome = BuildOutcome(component.build)
+        notes = (
+            f"build {op.slug}: could not read the build again ({describe_failure(exc)})",
+        )
+    else:
+        notes = describe_build(op.slug, outcome)
+    return OpResult(
+        op=op,
+        ok=True,
+        message=f"upserted {op.slug}",
+        rev=stored.rev,
+        updated_at=stored.updated_at,
+        notes=notes,
+        build_failed=outcome.failed,
+    )
+
+
+def _file_entries(payload: Mapping[str, JsonValue]) -> list[dict[str, str]]:
+    """
+    The `{path, hash}` pairs of a component payload.
+    """
+    files = payload.get("files")
+    if not isinstance(files, list):
+        return []
+    entries: list[dict[str, str]] = []
+    for item in files:
+        if isinstance(item, dict):
+            path, digest = item.get("path"), item.get("hash")
+            if isinstance(path, str) and isinstance(digest, str):
+                entries.append({"path": path, "hash": digest})
+    return entries
+
+
+def _run_delete_component(
+    op: DeleteComponent, *, discipline: str, course: str, client: httpx.Client
+) -> OpResult:
+    try:
+        generated.delete_component(
+            discipline=discipline, course=course, slug=op.slug, client=client
+        )
     except (CodehoodAPIError, httpx.HTTPStatusError) as exc:
         return OpResult(op=op, ok=False, message=f"failed: {describe_failure(exc)}")
     return OpResult(op=op, ok=True, message=f"deleted {op.slug}")

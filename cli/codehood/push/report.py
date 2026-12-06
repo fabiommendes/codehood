@@ -55,6 +55,7 @@ KIND_LABELS: dict[EntityKind, str] = {
     "question": "question",
     "exam": "exam",
     "assignment": "assignment",
+    "component": "component",
     "time_slot": "time slot",
     "calendar_event": "calendar event",
     "grade_column": "grade column",

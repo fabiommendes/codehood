@@ -32,6 +32,7 @@ __all__ = [
     "RemoteEntry",
     "project_assignment",
     "project_calendar_event",
+    "project_component",
     "project_course",
     "project_exam",
     "project_grade_column",
@@ -177,6 +178,18 @@ def project_exam(exam: generated.Exam) -> Payload:
     if exam.scheduled_at is not None:
         payload["scheduledAt"] = _instant(exam.scheduled_at)
     return payload
+
+
+def project_component(component: generated.Component) -> Payload:
+    """
+    The payload of a component `PUT`, without its `rev`: the build and the
+    hash of the whole source are what the server derives, not what a push sends.
+    """
+    files: list[JsonValue] = [
+        {"path": item.path, "hash": item.hash}
+        for item in sorted(component.files, key=lambda item: item.path)
+    ]
+    return {"slug": component.slug, "files": files}
 
 
 def project_assignment(assignment: generated.Assignment) -> Payload:
