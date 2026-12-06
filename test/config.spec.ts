@@ -37,8 +37,34 @@ test.describe("defineConfig", () => {
 				assignment: { maxRepoBytes: "50mb", maxFileBytes: "10mb" },
 			},
 			runner: { origin: null, languages: defaultRunners() },
+			components: {
+				enabled: true,
+				elm: "elm",
+				elmHome: "./storage/elm-home",
+				timeoutMs: 120_000,
+				memory: "1gb",
+				concurrency: 1,
+				sandbox: true,
+			},
 			exam: { autosaveIntervalMs: 30_000 },
 		});
+	});
+
+	test("the component build settings may come from the environment as text", () => {
+		const config = defineConfig({
+			components: { timeoutMs: "5000", concurrency: "2" },
+		});
+		expect(config.components.timeoutMs).toBe(5000);
+		expect(config.components.concurrency).toBe(2);
+	});
+
+	test("an Elm cache inside the resource root is refused, since the proxy serves that one", () => {
+		expect(() =>
+			defineConfig({
+				storage: { resourceRoot: "./storage/resources" },
+				components: { elmHome: "./storage/resources/elm" },
+			}),
+		).toThrow(/components\.elmHome/);
 	});
 
 	test("the autosave interval may come from the environment as text", () => {

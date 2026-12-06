@@ -1,0 +1,9 @@
+{
+	"name": "codehood-components",
+	"version": "9.9.9",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"codehood-components": "bin/codehood-components.js"
+	}
+}
