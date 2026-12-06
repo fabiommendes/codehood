@@ -145,6 +145,11 @@ ou formato persistido.
   O `Layout.astro` troca o `'self'` de `script-src` por
   `<origem>/_astro/`, e cada página com componente acrescenta a URL exata de
   cada `component.js` e `frame-src` restrito à origem do runner.
+  É a segunda camada: a primeira é o `codehood/component`, que só aceita
+  elementos `codehood-*` e recusa `astro-island`, mais a regra de pacotes e
+  a auditoria de terceiros. O CSP torna inerte um furo em qualquer uma delas
+  e também no `sanitize-html` do markdown. A T7 não bloqueia a entrega dos
+  componentes. Mantido pelo humano em 2026-12-06.
   - Descartado: nonce. O `import()` do loader de ilhas herda o nonce (medido
     no harness de `codehood-components`).
   - Descartado: só um header extra nas páginas com componente, com
