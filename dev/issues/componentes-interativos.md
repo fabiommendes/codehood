@@ -52,8 +52,10 @@ transporte (rotas, headers, CSP).
 - `Resource` é por curso (`@@unique([courseId, slug])`), não por disciplina.
 - O `build` usa `document.currentScript` para achar a pasta dos assets: o
   `component.js` é script clássico, não módulo.
-- A tag e a pasta do artefato usam 12 hex (48 bits) de SHA-256. Uma colisão
-  custa cerca de 2^24 tentativas, ao alcance de um professor hostil.
+- A tag e a pasta do artefato usavam 12 hex (48 bits) de SHA-256, e uma
+  colisão custaria cerca de 2^24 tentativas. A CLI passou a usar 32 hex
+  (128 bits). O `index.json` traz `devPackage: true` quando o pacote Elm não
+  é o vendorizado; o servidor recusa esse build.
 
 ## Decisões
 
@@ -100,7 +102,7 @@ ou formato persistido.
   `/components/<scriptHash>/assets/<path>`. A rota é do app, não do proxy.
   - Descartado: `/files/<hash>`. O proxy serve essa pasta com os headers dele,
     e o wrapper procura os assets ao lado do script.
-  - Descartado: o hash de 12 hex do `index.json` na URL. Um professor hostil
+  - Descartado: o hash truncado do `index.json` na URL. Um professor hostil
     consegue fabricar uma colisão e fazer a URL de outro curso servir o
     componente dele.
   - Os anexos de `COMPONENT` e `COMPONENT_BUILD` não ganham link nomeado no
@@ -543,6 +545,37 @@ teste da suíte padrão precisa de `elm`.
 - `codehood-elm` (`codehood/component`) publicado no registry do Elm, ou a
   CLI sabendo de onde tirar o fonte dele sem `--codehood-elm`.
 - `codehood-components` com `build` estável e publicado (D12).
+
+## Notas dos spikes
+
+### T0b: medições do build (2026-12-06)
+
+Máquina: Arch, 12 cores, 32 GiB, kernel 7.3, cgroup v2 com `memory` delegado ao `user@1000.service`. `elm` 0.19.2, `bwrap` 0.13.1, `systemd-run` presentes. App: `examples/sorting` de `codehood-components`.
+
+**Build normal**
+- 0,8 a 1,1 s de relógio, quente ou com `ELM_HOME` privado recém-semeado do `~/.elm`. Pico de RSS de um único processo: 250 a 290 MiB (o `elm`; o `node` fica abaixo).
+- `ELM_HOME` privado: 12 MiB depois de semeado. Um `ELM_HOME` vazio exige rede e leva 6 s no primeiro `elm make` (432 MiB de RSS, 1,9 MiB em disco).
+- Achado: a CLI recusa `ELM_HOME` sem `registry.dat` ("no registry.dat to seed"), e dentro do sandbox não há `~/.elm` de onde semear. O servidor precisa criar o `registry.dat` uma vez, fora do sandbox, antes do primeiro build (um `elm make` de um projeto mínimo com `ELM_HOME=<elmHome>`). Fica para a T4.
+- Achado: o `index.json` atual tem `hash`/`tag` de 32 hex (não 12) e `devPackage: true` quando o pacote Elm não é o vendorizado. O schema da T3 aceita 12 a 64 hex. Vale a issue deixar de dizer "12 hex" em D4 e no fato do código, e decidir se o servidor recusa `devPackage`.
+
+**Limite de memória**
+- `systemd-run --user --scope -p MemoryMax=… -p MemorySwapMax=0` funciona e mata ao estourar: 700 MiB contra 200M, e o build contra 64M, saem com SIGKILL em 0,1 a 0,2 s. Build normal com `MemoryMax=1G` passa em 0,9 s.
+- Sem `--collect`, o scope morto fica `failed` na lista do systemd. Usar `--collect`.
+- `RLIMIT_AS` não serve: 1 GiB quebra o próprio `node` (V8), 2 GiB quebra o `elm` (GHC, exit 251), 4 GiB passa. O piso fica entre 2 e 4 GiB, longe de 1 GiB.
+- `RLIMIT_DATA` (`ulimit -d`): 1 GiB quebra o `elm` ("Unable to commit 1048576 bytes"), 2 GiB passa. Também não dá para um limite de 1 GiB.
+
+**Type check exponencial** (`f_n x = f_(n-1) (f_(n-1) x)`, sem anotação)
+- n=4: 0,8 s. n=5 e n=6: sem fim em 150 s; o RSS estabiliza em 1,6 GiB.
+- Com `MemoryMax=1G`, n=5 morre em 14 s (OOM kill). Sem limite de memória só o timeout encerra, e o `SIGKILL` do grupo deixa nenhum `elm` vivo (conferido com `pgrep`).
+- Conclusão: o limite de memória acelera o fim de um build hostil, mas o timeout é obrigatório e suficiente.
+
+**bwrap**
+- Instalado, `kernel.unprivileged_userns_clone=1`. Comando que funcionou (tudo sem sudo): `--unshare-all --share-net --die-with-parent --new-session`, `--ro-bind /usr`, links `/bin /sbin /lib /lib64`, `--ro-bind-try` de `/etc/ssl`, `/etc/ca-certificates`, `/etc/resolv.conf`, `/etc/hosts`, `/etc/nsswitch.conf`, `/etc/ld.so.cache`, `--proc`, `--dev`, `--tmpfs /tmp`, prefixo do `node` (ro), pasta do binário `elm` (ro), pacote da CLI (ro), pasta do build (rw), `ELM_HOME` (rw), `HOME` temporário (rw), `--clearenv`.
+- Build do `sorting` dentro dele: passa em 0,9 s. Rede: `fetch` a `package.elm-lang.org` devolve 200.
+- Dentro: `.env` do worktree, `dev.db`, `~/.ssh` dão `ENOENT`; escrita no pacote da CLI dá `EROFS`; o ambiente só tem `PATH, HOME, TMPDIR, ELM_HOME, CODEHOOD_ELM_BIN, PWD`.
+- Achado: a CLI grava `<source>/.codehood/elm/` dentro da pasta do fonte, então o fonte precisa ser rw (ro dá `EROFS`).
+- Achado: o `elm` do npm vive fora de `/usr` (fnm, etc.): a pasta do binário precisa de bind ro, resolvida com `realpath`. O `env` do sistema aqui é o `coreutils` multicall: não aplicar `realpath` nele (a chamada via nome do link é o que escolhe o programa).
+- Em Ubuntu 24.04, o AppArmor pode negar user namespaces ao `bwrap` fora do pacote do apt: a T3 testa o `bwrap` uma vez (`--unshare-all` e um `true`) e devolve `unavailable` quando ele não sobe, em vez de marcar o build como `failed`.
 
 ## Em aberto
 
