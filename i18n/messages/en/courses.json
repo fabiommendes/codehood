@@ -1,4 +1,6 @@
 {
+	"courses_component_pending": "Component {name}: build pending",
+	"courses_component_failed": "Component {name}: build failed, see codehood push",
 	"courses_home_title": "Home",
 	"courses_home_kicker": "Your term",
 	"courses_term_overview": "Term overview",

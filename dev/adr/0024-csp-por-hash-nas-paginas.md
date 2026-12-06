@@ -28,10 +28,13 @@ a política é a segunda linha de defesa depois da validação do `build`.
   do Solid (`generateHydrationScript()`). Nada de hash copiado à mão: o hash
   vem do texto da fonte, que precisa bater byte a byte com o que o Astro emite.
 - **`script-src` sem `'self'`.** O config não sabe a origem, então o
-  `runnerOriginMiddleware` troca o `'self'` do header por `<origem>/_astro/`.
-  Uma página que carrega scripts de outra pasta declara a pasta com
-  `Astro.csp.insertScriptResource` (as páginas de docs, com `vendor/`; as
-  páginas com componente, com a URL exata de cada `component.js`). Pelo mesmo
+  `runnerOriginMiddleware` troca o `'self'` do header por `<origem>/_astro/` e
+  `<origem>/components/`. `/components/` entra em toda página: o header sai
+  antes de o `AppLayout` renderizar, então a URL exata de cada `component.js`
+  por página não funciona, e a rota só serve artefatos que o servidor compilou
+  de Elm validado. Uma página que carrega scripts de outra pasta declara a
+  pasta com `Astro.csp.insertScriptResource` (as páginas de docs, com
+  `vendor/`). Pelo mesmo
   motivo o middleware também grava o `frame-src` com a origem do runner do
   processo: a do build pode diferir (no e2e, cada worker tem a sua).
 - **`style-src 'self' 'unsafe-inline'`, `base-uri 'self'`, `object-src

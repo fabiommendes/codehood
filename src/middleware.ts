@@ -6,16 +6,21 @@ import { bootComponentBuilds, db } from "@/db";
 import { startProcessMonitor } from "@/instrumentation/perf/process";
 import { measureRequest } from "@/instrumentation/perf/request";
 import { checkGitAtBoot } from "@/services/git/boot";
-import { urls } from "@/urls";
+import { componentsFolder, urls } from "@/urls";
 import { SYSTEM } from "./auth/actor";
 import * as env from "./config/instance";
 import { COMPONENTS, RUNNER_ORIGIN, SESSION_COOKIE } from "./config/instance";
 
 /**
  * Narrows `script-src 'self'` of the policy Astro sends to the `/_astro/`
- * folder of `origin`, so a file served from anywhere else on the origin
- * (a resource named `x.js`) is not a script the page accepts, and sets
- * `frame-src` to the runner origin the server runs with.
+ * and `/components/` folders of `origin`, so a file served from anywhere else
+ * on the origin (a resource named `x.js`) is not a script the page accepts,
+ * and sets `frame-src` to the runner origin the server runs with.
+ *
+ * `/components/` only serves what the server built from a validated Elm
+ * source, so a script the page loads from there is at worst another valid
+ * component. It is allowed on every page: the policy goes out before a page
+ * knows which components it embeds.
  *
  * The config cannot do either: it does not know the origin of a request, and
  * the runner origin of a build can differ from the one of the process.
@@ -26,10 +31,11 @@ function applyRuntimeOrigins(
 	runnerOrigin: string | null,
 ): string {
 	const bundle = new URL("/_astro/", origin).href;
+	const components = new URL(componentsFolder(), origin).href;
 	return policy
 		.replace(
 			/(^|;\s*)script-src 'self'(?=[\s;]|$)/,
-			(_, lead: string) => `${lead}script-src ${bundle}`,
+			(_, lead: string) => `${lead}script-src ${bundle} ${components}`,
 		)
 		.replace(
 			/(^|;\s*)frame-src [^;]*/g,
@@ -43,7 +49,7 @@ function applyRuntimeOrigins(
  * as a second policy beside the one a route already set.
  *
  * The policy Astro builds (`security.csp`) has `'self'` in `script-src`; the
- * folder of the bundle replaces it (see `applyRuntimeOrigins`).
+ * folders of the bundle and of the components replace it (see `applyRuntimeOrigins`).
  */
 export const runnerOriginMiddleware = defineMiddleware(
 	async (context, next) => {

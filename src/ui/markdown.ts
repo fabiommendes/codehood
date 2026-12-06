@@ -9,12 +9,13 @@
  *
  * - Tags of documents: `a`, `blockquote`, `br`, `code`, `del`, `details`,
  *   `div`, `em`, `h1` to `h6`, `hr`, `img`, `kbd`, `li`, `mark`, `ol`, `p`,
- *   `pre`, `s`, `strong`, `sub`, `summary`, `sup`, `table`, `tbody`, `td`,
- *   `th`, `thead`, `tr`, `ul`.
+ *   `pre`, `s`, `span`, `strong`, `sub`, `summary`, `sup`, `table`, `tbody`,
+ *   `td`, `th`, `thead`, `tr`, `ul`.
  * - Tags of inline fragments: the same without the blocks (`blockquote`,
  *   `details`, `div`, headings, `hr`, lists, `p`, `pre`, `summary`, tables).
  * - Attributes: `href` and `title` on `a`; `src`, `alt` and `title` on `img`;
- *   `open` on `details`; `start` on `ol`; `text-align` (left, right, center)
+ *   nothing on `span`, which keeps only the nonce spelled marker of an
+ *   embedded component; `open` on `details`; `start` on `ol`; `text-align` (left, right, center)
  *   as the only `style` of `td` and `th`; the `language-*` class of `code`.
  * - URLs: `http`, `https`, `mailto` and relative ones. Entities, mixed case
  *   and control characters are resolved by the parser before the check.
@@ -29,7 +30,8 @@
  *    generates carry a `class` and a `data-language` that the policy does not
  *    let an author write, so they are spelled with a random per render
  *    `nonce` inside their names (`class="<nonce>code-runner-block"`,
- *    `data-<nonce>language`).
+ *    `data-<nonce>language`). So does the marker of `![text](name.component)`,
+ *    a `span` that `embedComponents` of `component-embed.ts` replaces after.
  * 2. The sanitizer runs over the whole result. It keeps only the nonce
  *    spelled names, and the author cannot know the nonce.
  * 3. The nonce is deleted from the output, and the markers have their real
@@ -50,8 +52,18 @@ const RUNNER_BLOCK_CLASS = "code-runner-block";
 /// Wrapper class of a `run` block whose language has no driver.
 const RUNNER_UNAVAILABLE_CLASS = "code-runner-unavailable";
 
-/// What `md` receives as environment: the secret of the current render.
-type RenderEnv = { nonce?: string };
+/// Wrapper class of the marker of an embedded component. `component-embed.ts`
+/// matches the same spelling.
+const COMPONENT_EMBED_CLASS = "component-embed";
+
+/// The `src` of an image that stands for an interactive component: its
+/// logical name, a lowercase slug, and the `.component` suffix, with no folder,
+/// query or fragment.
+const COMPONENT_SOURCE = /^([a-z][a-z0-9_-]{0,63})\.component$/;
+
+/// What `md` receives as environment: the secret of the current render, and
+/// whether the render is of an inline fragment, which has no markers.
+type RenderEnv = { nonce?: string; inline?: boolean };
 
 function nonceOf(env: unknown): string {
 	const nonce = (env as RenderEnv | undefined)?.nonce;
@@ -64,6 +76,32 @@ function nonceOf(env: unknown): string {
 function createParser(html: boolean): InstanceType<typeof MarkdownIt> {
 	const parser = new MarkdownIt({ html, linkify: true, typographer: true });
 	const defaultFence = parser.renderer.rules.fence;
+	const defaultImage = parser.renderer.rules.image;
+
+	// `![text](name.component)` becomes the marker of an embedded component
+	// (the text only, in an inline fragment). Any other image is untouched, and
+	// so is every image of a text that skips the sanitizer: nothing is a marker
+	// there.
+	parser.renderer.rules.image = (tokens, idx, options, env, self) => {
+		const token = tokens[idx];
+		const src = token?.attrGet("src");
+		const name =
+			html && typeof src === "string"
+				? COMPONENT_SOURCE.exec(src)?.[1]
+				: undefined;
+		if (!token || name === undefined) {
+			return (
+				defaultImage?.(tokens, idx, options, env, self) ??
+				self.renderToken(tokens, idx, options)
+			);
+		}
+		const text = parser.utils.escapeHtml(
+			self.renderInlineAsText(token.children ?? [], options, env),
+		);
+		if ((env as RenderEnv | undefined)?.inline) return text;
+		const nonce = nonceOf(env);
+		return `<span class="${nonce}${COMPONENT_EMBED_CLASS}" data-${nonce}component="${name}">${text}</span>`;
+	};
 
 	// Fenced blocks with `run` after the language become runnable placeholders,
 	// or a static block with a note when no driver runs the language. The
@@ -142,9 +180,11 @@ const INLINE_TAGS = [
 ];
 
 /// Tags of documents: the inline ones, what Markdown generates for blocks,
-/// and `details`/`summary` for the author.
+/// `details`/`summary` for the author, and the `span` of the marker of an
+/// embedded component.
 const BLOCK_TAGS = [
 	...INLINE_TAGS,
+	"span",
 	"blockquote",
 	"details",
 	"div",
@@ -185,6 +225,7 @@ function policy(nonce: string, inline: boolean): sanitizeHtml.IOptions {
 			code: ["class"],
 			div: ["class", `data-${nonce}language`],
 			p: ["class"],
+			span: ["class", `data-${nonce}component`],
 		},
 		allowedClasses: {
 			code: ["language-*"],
@@ -193,6 +234,7 @@ function policy(nonce: string, inline: boolean): sanitizeHtml.IOptions {
 				`${nonce}${RUNNER_UNAVAILABLE_CLASS}`,
 			],
 			p: [`${nonce}text-xs`, `${nonce}text-muted`],
+			span: [`${nonce}${COMPONENT_EMBED_CLASS}`],
 		},
 		allowedStyles: { th: align, td: align },
 		allowedSchemes: ["http", "https", "mailto"],
@@ -302,5 +344,5 @@ export function renderMarkdownInline(text: string): string {
 		return plainMd.renderInline(text, { nonce: "" });
 	}
 	const nonce = newNonce();
-	return sanitize(md.renderInline(text, { nonce }), nonce, true);
+	return sanitize(md.renderInline(text, { nonce, inline: true }), nonce, true);
 }

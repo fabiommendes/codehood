@@ -142,9 +142,14 @@ ou formato persistido.
   hashes que o Astro calcula mais os de `is:inline` e da hidratação do Solid
   (calculados no config); `style-src 'self' 'unsafe-inline'`, que não muda o
   CSS de hoje; `base-uri 'self'` e `object-src 'none'` em todas as páginas.
-  O `Layout.astro` troca o `'self'` de `script-src` por
-  `<origem>/_astro/`, e cada página com componente acrescenta a URL exata de
-  cada `component.js` e `frame-src` restrito à origem do runner.
+  O `runnerOriginMiddleware` troca o `'self'` de `script-src` por
+  `<origem>/_astro/ <origem>/components/` em toda página, e grava `frame-src`
+  restrito à origem do runner. Decidido na T6: o header sai antes de as
+  páginas do `AppLayout` renderizarem, então a URL exata de cada `component.js`
+  por página não funciona de forma confiável. O prefixo `/components/` é
+  seguro: a rota só serve artefatos que o servidor compilou de Elm validado,
+  e um `astro-island` apontando para lá carrega, no máximo, outro componente
+  válido.
   É a segunda camada: a primeira é o `codehood/component`, que só aceita
   elementos `codehood-*` e recusa `astro-island`, mais a regra de pacotes e
   a auditoria de terceiros. O CSP torna inerte um furo em qualquer uma delas
@@ -426,9 +431,10 @@ ou formato persistido.
   `db.component.resolve` e `embedComponents`. Sem marcador, não consulta o
   banco.
 - **R20.** `src/components/ComponentScripts.astro` recebe `scripts`, emite
-  `<script is:inline defer src>` para cada um, chama
-  `Astro.csp.insertScriptResource` com a URL absoluta e, quando há algum,
-  `insertDirective("frame-src <origem do runner>")` (ou `'none'` sem runner).
+  `<script is:inline defer src>` para cada um, uma vez por página mesmo que
+  várias superfícies citem o componente. Não mexe no CSP: `/components/` já
+  está em `script-src` em toda página (D10, R23); `frame-src` já vem do
+  middleware.
 - **R21.** Usam R19 e R20: `resources/[slug].astro` (recurso `MD`), a
   descrição de evento de `ScheduleWeek.astro` e o enunciado em
   `assignment/StudentView.astro` e `ManagerView.astro`.
@@ -447,7 +453,7 @@ ou formato persistido.
   `new Function` do Zod 4 gera violação de `eval` em quase toda página.
 - **R23.** `runnerOriginMiddleware` (`src/middleware.ts`), depois de `next()`,
   troca o `'self'` de `script-src` no header do Astro por
-  `<origem do pedido>/_astro/`. Não dá para fazer no `Layout.astro` (o
+  `<origem do pedido>/_astro/ <origem do pedido>/components/`. Não dá para fazer no `Layout.astro` (o
   `AppLayout` renderiza depois de o header sair) nem com
   `context.csp.insertScriptResource` no middleware (sem efeito), e a origem
   no config vira constante de build. As páginas de docs da API e do RPC
@@ -545,7 +551,7 @@ teste da suíte padrão precisa de `elm`.
   `unknown`; `aria-label` escapado; `scripts` sem repetição.
 - **A10 (e2e, R20, R21, R26).** Na página do recurso `sorting-demo` do seed:
   o elemento `codehood-u-…` é definido e tem `shadowRoot`; o header CSP tem
-  `script-src` com `/_astro/` e a URL exata do `component.js`, sem `'self'`
+  `script-src` com `/_astro/` e `/components/`, sem `'self'`
   e sem `'strict-dynamic'`; nenhum `securitypolicyviolation`.
 - **A11 (e2e, R22 a R25).** Um `<astro-island component-url="/files/...">`
   injetado pelo próprio teste, via `page.evaluate`, não carrega o módulo

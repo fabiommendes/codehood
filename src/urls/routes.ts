@@ -350,6 +350,18 @@ export function componentScriptUrl(scriptHash: string): Href {
 }
 
 /**
+ * The URL, with a trailing slash, below which every built component is served.
+ *
+ * @example
+ * componentsFolder(); // "/components/"
+ */
+export function componentsFolder(): Href {
+	return urls.components
+		.file({ hash: "", path: [""] })
+		.replace(/\/\/[^/]*$/, "/") as Href;
+}
+
+/**
  * The URL, with a trailing slash, below which the assets of that build are served.
  *
  * @example
