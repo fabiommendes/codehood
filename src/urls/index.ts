@@ -22,6 +22,8 @@ export {
 	type Anchor,
 	anchor,
 	type CourseUrls,
+	componentAssetBase,
+	componentScriptUrl,
 	courseRoutes,
 	courseSegments,
 	currentPage,

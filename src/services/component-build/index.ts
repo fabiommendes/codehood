@@ -13,4 +13,5 @@ export {
 	builderVersion,
 	runBuild,
 } from "./run";
+export { artifactHeaders } from "./serve";
 export { type BuildTools, type ComponentsConfig, locateTools } from "./tools";

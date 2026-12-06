@@ -28,6 +28,7 @@ import {
 	componentSourceHash,
 	type ServedBuildCandidate,
 } from "@/services/component-source";
+import { componentAssetBase, componentScriptUrl } from "@/urls";
 import { sanitizeFilename } from "@/utils/filename";
 import {
 	type Prisma,
@@ -463,12 +464,11 @@ export function makeComponentService(
 					const row = bySlug.get(name);
 					const served = row?.servedBuild;
 					if (served?.state === "OK" && served.tag && served.scriptHash) {
-						const base = `/components/${served.scriptHash}`;
 						result.set(name, {
 							kind: "ready",
 							tag: served.tag,
-							scriptUrl: `${base}/component.js`,
-							assetBase: `${base}/assets/`,
+							scriptUrl: componentScriptUrl(served.scriptHash),
+							assetBase: componentAssetBase(served.scriptHash),
 						});
 					} else if (row && canWrite) {
 						const failed = builds.get(row.id)?.state === "FAILED";
