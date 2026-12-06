@@ -24,6 +24,7 @@ export {
 	type CourseUrls,
 	componentAssetBase,
 	componentScriptUrl,
+	componentsFolder,
 	courseRoutes,
 	courseSegments,
 	currentPage,

@@ -53,6 +53,7 @@ test("the policy of a page names /_astro/ and hashes, never 'self' or 'strict-dy
 			.find((directive) => directive.startsWith("script-src ")) ?? "";
 
 	expect(scriptSrc).toContain("/_astro/");
+	expect(scriptSrc).toMatch(/ http\S*\/components\/(?= |$)/);
 	expect(scriptSrc).toContain("'sha256-");
 	expect(scriptSrc).not.toContain("'self'");
 	expect(scriptSrc).not.toContain("'strict-dynamic'");

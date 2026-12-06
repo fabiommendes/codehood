@@ -1,4 +1,6 @@
 {
+	"courses_component_pending": "Componente {name}: build pendente",
+	"courses_component_failed": "Componente {name}: o build falhou, veja codehood push",
 	"courses_home_title": "Início",
 	"courses_home_kicker": "Seu período",
 	"courses_term_overview": "Visão do período",

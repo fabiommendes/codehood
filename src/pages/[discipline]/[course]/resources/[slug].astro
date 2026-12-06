@@ -1,4 +1,5 @@
 ---
+import ComponentScripts from "@/components/ComponentScripts.astro";
 import CourseHeader from "@/components/CourseHeader.astro";
 import CodeRunner from "@/components/runner/CodeRunner";
 import Badge from "@/components/ui/Badge";
@@ -7,6 +8,7 @@ import { RUNNER_ORIGIN } from "@/config/instance";
 import { db, groupResourcesByType } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { embedCourseComponents } from "@/loaders/embed-components";
 import { loadCourse } from "@/loaders/load-course";
 import { loadScheduleNav } from "@/loaders/load-schedule-nav";
 import { runnerLanguage } from "@/runner/languages";
@@ -77,18 +79,24 @@ const runLanguage =
 		: null;
 
 // The CODE branch never interprets its text, only highlights it.
-const bodyHtml =
+const embedded =
 	data.type === "MD"
-		? await highlightCodeBlocks(
-				await highlightRunnerBlocks(renderMarkdownBody(data.content)),
+		? await embedCourseComponents(
+				await highlightCodeBlocks(
+					await highlightRunnerBlocks(renderMarkdownBody(data.content)),
+				),
+				course.id,
+				actor,
 			)
-		: await highlightCode(data.content, data.language);
+		: { html: await highlightCode(data.content, data.language), scripts: [] };
+const bodyHtml = embedded.html;
 ---
 
 <AppLayout title={m.courses_resource_page_title({ resource: resource.title, discipline: course.discipline.name })}
   trail={breadcrumbs(Astro.url, { course, item: resource.title })}
   nav={nav}
 >
+  <ComponentScripts scripts={embedded.scripts} />
   <CourseHeader
     course={course}
     tabs={tabs}

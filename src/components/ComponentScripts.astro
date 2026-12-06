@@ -1,0 +1,17 @@
+---
+// The scripts of the interactive components a page embeds, one tag each, even
+// when several surfaces of the page cite the same component. The CSP of a page
+// accepts `/components/` (see `runnerOriginMiddleware`), so no policy is added
+// here.
+import { claimScripts } from "@/ui/component-embed";
+
+interface Props {
+	/// The script URLs `embedCourseComponents` returned.
+	scripts: readonly string[];
+}
+
+const { scripts } = Astro.props;
+const fresh = claimScripts(Astro.request, scripts);
+---
+
+{fresh.map((src) => <script is:inline defer src={src}></script>)}

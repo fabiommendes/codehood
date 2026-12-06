@@ -1,12 +1,15 @@
 ---
+import ComponentScripts from "@/components/ComponentScripts.astro";
 import OpenRollCallDialog from "@/components/roll-call/OpenRollCallDialog";
 import Link from "@/components/ui/Link.astro";
 // One week of a course's schedule: a heading and a card with a row per
 // meeting or exam. Each row carries an anchor (`event-<id>`, `exam-<slug>`)
 // that the course home and the calendar link to.
 import type { CalendarEventId } from "@/core/schemas/base";
+import type { CourseRef } from "@/core/schemas/course";
 import type { Resource } from "@/db";
 import { m } from "@/i18n";
+import { embedCourseComponents } from "@/loaders/embed-components";
 import type { CalendarEntry } from "@/services/calendar-entries";
 import { examTypeLabels } from "@/services/exam-state";
 import { rollCallOpenable } from "@/services/roll-call-window";
@@ -26,6 +29,8 @@ interface Props {
 	next: CalendarEntry | undefined;
 	/// The pages of the course.
 	links: CourseUrls;
+	/// The course, to embed the interactive components its meetings' descriptions cite; without it they stay as text.
+	course?: CourseRef | undefined;
 	/// Each meeting's resources; a meeting with none is absent.
 	resources: ReadonlyMap<CalendarEventId, Resource[]>;
 	/// Set only for those who run the course's roll calls: the course's URL segments.
@@ -45,6 +50,7 @@ const {
 	entries,
 	next,
 	links,
+	course,
 	resources,
 	rollCallManager,
 	rollCallKeys = new Set<string>(),
@@ -52,6 +58,22 @@ const {
 	checkIns = new Set<string>(),
 	now = new Date(),
 } = Astro.props;
+
+/// The HTML of each meeting's description, and the scripts of the components in them.
+const descriptions = new Map<CalendarEventId, string>();
+const scripts: string[] = [];
+const { actor } = Astro.locals;
+for (const entry of entries) {
+	if (entry.kind !== "event" || !entry.event.description) continue;
+	const html = renderMarkdown(entry.event.description);
+	if (course === undefined || actor === undefined) {
+		descriptions.set(entry.event.id, html);
+		continue;
+	}
+	const embedded = await embedCourseComponents(html, course, actor);
+	descriptions.set(entry.event.id, embedded.html);
+	scripts.push(...embedded.scripts);
+}
 
 /// The key a meeting's roll call is known by.
 function rollCallKey(event: { week: number; timeSlot: { slug: string } }) {
@@ -85,6 +107,7 @@ function faded(entry: CalendarEntry): boolean {
 }
 ---
 
+<ComponentScripts scripts={scripts} />
 <section id={scheduleWeekId(week)} class="scroll-mt-20">
   <h3 class="text-sm font-semibold tracking-wide text-muted uppercase">
     {m.schedule_week({ week })}
@@ -201,7 +224,7 @@ function faded(entry: CalendarEntry): boolean {
                   "prose prose-sm mt-1 max-w-none text-base-content/70 prose-p:my-1 prose-ol:my-1 prose-ul:my-1 prose-li:my-0 prose-a:text-primary prose-a:no-underline hover:prose-a:underline",
                   faded(entry) && "opacity-70",
                 ]}
-                set:html={renderMarkdown(entry.event.description)}
+                set:html={descriptions.get(entry.event.id) ?? ""}
               />
             )}
             {entry.kind === "event" && (

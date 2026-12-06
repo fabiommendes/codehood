@@ -1,4 +1,5 @@
 ---
+import ComponentScripts from "@/components/ComponentScripts.astro";
 // An assignment as a student sees it inside a course: the delivery status
 // first, then the team panel, the deadlines and the statement.
 import Alert from "@/components/ui/Alert";
@@ -6,6 +7,7 @@ import Badge from "@/components/ui/Badge";
 import Link from "@/components/ui/Link.astro";
 import type { Assignment } from "@/db";
 import { m } from "@/i18n";
+import { embedCourseComponents } from "@/loaders/embed-components";
 import { readerStatus } from "@/services/assignment-status";
 import {
 	formatRelative,
@@ -47,6 +49,11 @@ interface Props {
 
 const { assignment, team, pushes, missingFiles, reader, params, listHref } =
 	Astro.props;
+const statementHtml = renderMarkdownBody(assignment.body);
+const { actor } = Astro.locals;
+const statement = actor
+	? await embedCourseComponents(statementHtml, assignment.courseId, actor)
+	: { html: statementHtml, scripts: [] };
 const now = new Date();
 const individual = assignment.teamMax === 1;
 const due = team?.dueAt ?? assignment.dueAt;
@@ -213,6 +220,7 @@ const deadlines = dated.filter((entry) => entry.show);
 
   <section aria-label={m.assignments_statement()}>
     <h3 class="page-subheader">{m.assignments_statement()}</h3>
-    <div class="prose mt-2 max-w-none" set:html={renderMarkdownBody(assignment.body)} />
+    <ComponentScripts scripts={statement.scripts} />
+    <div class="prose mt-2 max-w-none" set:html={statement.html} />
   </section>
 </div>
