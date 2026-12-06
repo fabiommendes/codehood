@@ -5,6 +5,7 @@
 
 export { type BuildIndex, buildIndex } from "./artifact";
 export { artifactContentType } from "./content-type";
+export { type ElmHomeStatus, ensureElmRegistry } from "./elm-home";
 export {
 	type BuildCapabilities,
 	type BuildJob,

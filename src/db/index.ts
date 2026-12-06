@@ -15,6 +15,10 @@ import { makeAuthService } from "./services/auth.service";
 import { makeBlobService } from "./services/blob.service";
 import { makeCalendarEventService } from "./services/calendar-event.service";
 import { makeCalendarFeedService } from "./services/calendar-feed.service";
+import { makeComponentBuildService } from "./services/component-build.service";
+
+export { bootComponentBuilds } from "./services/component-build-loop";
+
 import { makeComponentService } from "./services/component.service";
 import { makeCourseService } from "./services/course.service";
 import { makeDisciplineService } from "./services/discipline.service";
@@ -350,6 +354,7 @@ export const db = {
 	calendarEvent: makeCalendarEventService(),
 	calendarFeed: makeCalendarFeedService(),
 	component: makeComponentService(attachmentService),
+	componentBuild: makeComponentBuildService(attachmentService),
 	course: makeCourseService(),
 	discipline: makeDisciplineService(),
 	edition: makeEditionService(),

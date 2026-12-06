@@ -2,6 +2,7 @@ import { Command } from "commander";
 import { answerHistoryStatsCommand } from "./answer-history-stats";
 import { checkInstructorEnrollmentsCommand } from "./check-instructor-enrollments";
 import { checkJsonCommand } from "./check-json";
+import { componentsCommand } from "./components";
 import { createCourseCommand } from "./create-course";
 import { createEditionCommand } from "./create-edition";
 import { createUserCommand } from "./create-user";
@@ -34,5 +35,6 @@ manage.addCommand(gradeObjectivesCommand);
 manage.addCommand(pruneTeamRepositoriesCommand);
 manage.addCommand(settleCancelledSendsCommand);
 manage.addCommand(exportAutosavesCommand);
+manage.addCommand(componentsCommand);
 
 await manage.parseAsync(process.argv);

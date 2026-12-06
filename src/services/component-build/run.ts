@@ -30,6 +30,8 @@ const LOG_LIMIT = 64 * 1024;
 export interface BuildJob {
 	sourceDir: string;
 	outDir: string;
+	/// Passes `--frozen-lockfile`: the build fails instead of resolving packages anew.
+	frozenLockfile?: boolean;
 }
 
 /** What a build came to. `unavailable` means it did not run, and may be retried later. */
@@ -196,6 +198,7 @@ export async function runBuild(
 			outDir,
 			"--elm-home",
 			elmHome,
+			...(job.frozenLockfile ? ["--frozen-lockfile"] : []),
 		];
 		let command: string[];
 		if (config.sandbox) {
@@ -256,7 +259,7 @@ export async function runBuild(
 }
 
 /// What a finished child left behind.
-interface Execution {
+export interface Execution {
 	code: number | null;
 	signal: NodeJS.Signals | null;
 	timedOut: boolean;
@@ -264,7 +267,7 @@ interface Execution {
 }
 
 /// Runs `command` as the leader of a process group, kills the group on timeout and on exit.
-function execute(
+export function execute(
 	command: string[],
 	env: Record<string, string>,
 	cwd: string,
