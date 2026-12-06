@@ -4,6 +4,7 @@ import type { CourseRef } from "@/core/schemas/course";
 import type { ResolvedComponent } from "@/db";
 import { db } from "@/db";
 import { componentNames, embedComponents } from "@/ui/component-embed";
+import { componentKitHref } from "@/ui/component-kit";
 
 /**
  * Embeds the interactive components that rendered Markdown cites, as `actor` may see them in `course`.
@@ -24,5 +25,5 @@ export async function embedCourseComponents(
 	} catch (error) {
 		if (!(error instanceof NotAllowed)) throw error;
 	}
-	return embedComponents(html, resolved);
+	return embedComponents(html, resolved, componentKitHref);
 }

@@ -70,11 +70,13 @@ function placeholder(
  * A `ready` component becomes its custom element, with the text inside until
  * the script mounts it; `pending` and `failed` ones, which only a writer of
  * the course gets, leave the text and a note; any other name leaves the text.
- * `scripts` has the URL of each script the page needs, once.
+ * `scripts` has the URL of each script the page needs, once. `kitHref` is the
+ * stylesheet of the component kit, which the element adopts in its shadow root.
  */
 export function embedComponents(
 	html: string,
 	resolved: ReadonlyMap<string, ResolvedComponent>,
+	kitHref: string,
 ): { html: string; scripts: string[] } {
 	const scripts = new Set<string>();
 	const embedded = html.replace(
@@ -86,7 +88,7 @@ export function embedComponents(
 			}
 			scripts.add(component.scriptUrl);
 			const label = escapeAttribute(unescapeText(text));
-			return `<${component.tag} aria-label="${label}" asset-base="${escapeAttribute(component.assetBase)}">${text}</${component.tag}>`;
+			return `<${component.tag} aria-label="${label}" asset-base="${escapeAttribute(component.assetBase)}" kit-href="${escapeAttribute(kitHref)}">${text}</${component.tag}>`;
 		},
 	);
 	return { html: embedded, scripts: [...scripts] };

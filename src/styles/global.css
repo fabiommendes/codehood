@@ -2,6 +2,7 @@
    class names that are not ours, and DaisyUI would emit CSS for all of them. */
 @import "tailwindcss" source(none);
 @import "./mdq.css";
+@import "./kit-overrides.css";
 @source "../";
 @source "../../packages";
 
@@ -150,26 +151,6 @@ body {
 	) {
 		color: var(--color-muted);
 	}
-
-	::placeholder {
-		color: var(--color-muted);
-		opacity: 1;
-	}
-
-	/* DaisyUI sets the smallest badge at 10px; 11px is the floor for UI text. */
-	.badge-xs {
-		font-size: 0.6875rem;
-	}
-}
-
-/* One color for every decorative edge: cards, tables, dividers, inline code.
-   DaisyUI draws .card-border in base-200, the page background, which leaves
-   cards on the page with no visible edge (1.1:1), and inline code in base-300
-   (1.2:1). Edge keeps about 1.5:1 on base-100 and base-200 in both themes. */
-@layer utilities {
-	:where(.card-border) {
-		border-color: var(--color-edge);
-	}
 }
 
 /* DaisyUI styles inline code in .prose inside a layer (and mdq.css copies it
@@ -194,63 +175,6 @@ body {
 	content: none;
 }
 
-/* Fields share the card's background, so the border is their only edge and
-   needs 3:1 (WCAG 1.4.11); DaisyUI draws it at 20% of base-content, about
-   1.5:1. Focus and the color variants are declared again after the default
-   because this layer outranks DaisyUI's own state rules. */
-@layer utilities {
-	:where(.input, .select, .textarea) {
-		--input-color: var(--color-field-border);
-	}
-	:where(.input, .select, .textarea):where(:focus, :focus-within) {
-		--input-color: var(--color-base-content);
-	}
-	:where(.input-success) {
-		--input-color: var(--color-success);
-	}
-	:where(.input-warning) {
-		--input-color: var(--color-warning);
-	}
-	:where(.input-error, .select-error, .textarea-error) {
-		--input-color: var(--color-error);
-	}
-
-	/* A checked radio draws its ring in the text color; leave it alone. A radio
-	   group with nothing checked matches :indeterminate too, hence the type. */
-	:where(
-		:is(.checkbox, .radio):not(
-			[type="radio"]:checked,
-			[type="checkbox"]:indeterminate,
-			[class*="checkbox-"],
-			[class*="radio-"]
-		)
-	) {
-		border-color: var(--color-field-border);
-	}
-}
-
-/* One focus ring for every control, in the info color. DaisyUI leaves menu
-   items with a background tint only (1.1:1) and the rest with the browser's
-   1px outline. */
-@layer utilities {
-	:where(:focus-visible) {
-		outline: 2px solid var(--color-info);
-		outline-offset: 2px;
-	}
-	/* A control boxed in a daisyUI field (a label with `.input` around the
-	   input, as for a number with its unit) leaves the ring to the box, or the
-	   ring would draw the inner input's square edges inside the field.
-	   `.mdq-numeric-box` takes `.input` by `@apply`, so it lacks the class. */
-	:where(.input, .select, .textarea, .mdq-numeric-box)
-	:where(input, select, textarea):focus-visible {
-		outline: none;
-	}
-	:where(.input, .select, .textarea, .mdq-numeric-box):has(:focus-visible) {
-		outline: 2px solid var(--color-info);
-		outline-offset: 2px;
-	}
-}
-
 h1,
 h2,
 h3,
@@ -262,18 +186,6 @@ h6 {
 		"SOFT" 100,
 		"WONK" 1;
 	letter-spacing: -0.01em;
-}
-
-/* Cards and buttons are cut by hand: each corner has its own radius. Round and
-   square buttons keep DaisyUI's shape. */
-.card,
-.btn:not(.btn-circle, .btn-square, .btn-link, .join-item) {
-	border-radius: 18px 6px 20px 8px / 8px 20px 6px 18px;
-}
-
-.btn-sm:not(.btn-circle, .btn-square, .btn-link, .join-item),
-.btn-xs:not(.btn-circle, .btn-square, .btn-link, .join-item) {
-	border-radius: 12px 4px 14px 6px / 6px 14px 4px 12px;
 }
 
 /* Logo.astro colors each piece through a --lp-* variable so the theme toggle,

@@ -23,6 +23,7 @@
 		"brand": "tsx scripts/generate-brand.ts",
 		"route-patterns": "tsx scripts/generate-route-patterns.ts",
 		"components:fixtures": "tsx scripts/components-fixtures.ts",
+		"components:kit": "tsx scripts/components-kit.ts",
 		"openapi:cli": "ENVIRONMENT=dev tsx scripts/generate-openapi.ts",
 		"clear": "node scripts/clean.mjs",
 		"init": "node scripts/init.mjs",
@@ -150,6 +151,7 @@
 		"type-coverage-core": "^2.31.2",
 		"typescript": "^7.0.2",
 		"typescript-6": "npm:typescript@^6.0.3",
+		"vite": "8.2.2",
 		"vite-node": "^6.0.0",
 		"vitest": "^5.0.0"
 	}
