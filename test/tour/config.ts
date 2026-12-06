@@ -91,4 +91,6 @@ export interface TourVisit {
 	tiles: number;
 	consoleErrors: string[];
 	pageErrors: string[];
+	/// `securitypolicyviolation` events the page raised.
+	cspViolations: string[];
 }

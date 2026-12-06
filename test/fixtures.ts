@@ -2,8 +2,10 @@ import {
 	type Browser,
 	type BrowserContext,
 	test as base,
+	expect,
 	type Page,
 } from "@playwright/test";
+import { takeCspViolations, watchCspViolations } from "./csp-violations";
 import { emptyWorkerData, restoreSeededDatabase } from "./seed-support";
 
 export * from "@playwright/test";
@@ -60,10 +62,13 @@ function watchBrowser(browser: Browser): void {
 	const newContext = browser.newContext.bind(browser);
 	browser.newContext = async (...args) => {
 		const context = await newContext(...args);
+		await watchCspViolations(context);
 		watchContext(context);
 		return context;
 	};
 }
+
+export { takeCspViolations } from "./csp-violations";
 
 /** The fixtures that give a test the seed. */
 interface SeedFixtures {
@@ -71,6 +76,8 @@ interface SeedFixtures {
 	seeded: boolean;
 	/// Restores and empties the seed around the test when `seeded` is set.
 	seedState: undefined;
+	/// Fails the test when a page it opened reported a `securitypolicyviolation` that the test did not take with `takeCspViolations`.
+	cspGuard: undefined;
 }
 
 /**
@@ -96,11 +103,25 @@ export const test = base.extend<SeedFixtures, object>({
 		},
 		{ auto: true },
 	],
+	cspGuard: [
+		// Depends on `seedState` only to have a fixture to destructure.
+		async ({ seedState }, use) => {
+			void seedState;
+			takeCspViolations();
+			await use(undefined);
+			expect(
+				takeCspViolations(),
+				"Content-Security-Policy violations in the pages of the test",
+			).toEqual([]);
+		},
+		{ auto: true },
+	],
 	browser: async ({ browser }, use) => {
 		watchBrowser(browser);
 		await use(browser);
 	},
 	context: async ({ context, javaScriptEnabled }, use) => {
+		await watchCspViolations(context);
 		if (javaScriptEnabled !== false) watchContext(context);
 		await use(context);
 	},

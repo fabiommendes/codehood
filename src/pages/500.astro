@@ -15,7 +15,7 @@ const user = Astro.locals?.actor;
   {m.nav_500_text()}
   <div slot="actions" class="flex flex-col items-center gap-4">
     <div class="flex flex-wrap items-center justify-center gap-3">
-      <button type="button" class="btn btn-primary rounded-full" onclick="location.reload()">
+      <button type="button" class="btn btn-primary rounded-full" data-reload>
         {m.nav_try_again()}
       </button>
       <Link href={urls.courses.index()} class="btn btn-ghost">{m.nav_back_to_my_courses()}</Link>
@@ -43,3 +43,10 @@ const user = Astro.locals?.actor;
     }
   </div>
 </ErrorLayout>
+
+<script>
+  // A bundled listener instead of an `onclick` attribute, which the
+  // Content-Security-Policy refuses.
+  for (const button of document.querySelectorAll("[data-reload]"))
+    button.addEventListener("click", () => location.reload());
+</script>

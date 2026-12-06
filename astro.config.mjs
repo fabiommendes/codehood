@@ -14,6 +14,7 @@ import { dynamicRouterHook } from "@/api/registry/hook";
 import { codehoodConfig, loadConfig } from "@/config/integration";
 import { configPath } from "@/config/path";
 import { urlPatterns } from "@/urls/integration";
+import { inlineScriptHashes } from "./scripts/lib/csp";
 import { localeDefine, paraglidePlugin } from "./scripts/lib/paraglide";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -60,6 +61,20 @@ export default defineConfig({
 		// A report carries up to 3 images of 2 MiB each, plus room for the multipart framing.
 		actionBodySizeLimit: 8 * 1024 * 1024,
 		allowedDomains,
+		// Scripts are allowed by hash, never by nonce (ADR 0024). `script-src`
+		// leaves out `'self'` here: `runnerOriginMiddleware` adds the `/_astro/`
+		// folder, which the config cannot know. `strictDynamic` stays off, or
+		// whatever the island loader imports would inherit the trust.
+		csp: {
+			algorithm: "SHA-256",
+			scriptDirective: { hashes: inlineScriptHashes(root) },
+			styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+			directives: [
+				"base-uri 'self'",
+				"object-src 'none'",
+				`frame-src ${runnerOrigin ?? "'none'"}`,
+			],
+		},
 	},
 	// A development instance answers on `localhost` and, for the runner origin,
 	// on `127.0.0.1`: one address serves both names.
