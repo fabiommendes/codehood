@@ -175,3 +175,8 @@ test("GET /rpc/docs renders Swagger UI over the projected document", async ({
 	expect(document.paths["/rpc#health.check"].post.security).toEqual([]);
 	expect(document.paths["/rpc#debug.whoami"].post.security).toBeUndefined();
 });
+
+test("/rpc/docs runs Swagger UI in the browser under the page CSP", async ({ page }) => {
+	await page.goto("/rpc/docs");
+	await expect(page.locator(".swagger-ui .info .title")).toBeVisible();
+});

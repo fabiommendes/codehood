@@ -246,3 +246,8 @@ test("C5: question and exam writes take JSON or multipart, carry files (and atta
 	);
 	expect(documentSchema).not.toContain('"blobs"');
 });
+
+test("/api/docs runs Swagger UI in the browser under the page CSP", async ({ page }) => {
+	await page.goto("/api/docs");
+	await expect(page.locator(".swagger-ui .info .title")).toBeVisible();
+});
