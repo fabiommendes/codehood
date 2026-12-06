@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
 	attachmentId,
 	buffer,
+	componentBuildId,
+	componentId,
 	examId,
 	mimeType,
 	publicId,
@@ -29,6 +31,8 @@ export const attachmentSchema = z.object({
 		z.lazy(() => attachedToReport),
 		z.lazy(() => attachedToRepository),
 		z.lazy(() => attachedToResponse),
+		z.lazy(() => attachedToComponent),
+		z.lazy(() => attachedToComponentBuild),
 	]),
 	createdAt: z.date(),
 });
@@ -40,7 +44,18 @@ export const attachmentToType = z.enum([
 	"REPORT",
 	"REPOSITORY",
 	"RESPONSE",
+	"COMPONENT",
+	"COMPONENT_BUILD",
 ]);
+
+/// Owners whose files never get a name beside the blob's bytes, so the proxy
+/// cannot serve them as `/files/<hash>/<name>`: a student's file in an attempt,
+/// a component's source and its built artifact.
+export const UNNAMED_OWNER_TYPES = [
+	"RESPONSE",
+	"COMPONENT",
+	"COMPONENT_BUILD",
+] as const satisfies readonly z.infer<typeof attachmentToType>[];
 
 export const attachedToResource = z.object({
 	type: z.literal("RESOURCE"),
@@ -81,6 +96,17 @@ export const attachedToResponse = z.object({
 	publicId: publicId,
 });
 
+export const attachedToComponent = z.object({
+	type: z.literal("COMPONENT"),
+	id: componentId,
+	slug: z.string().min(1),
+});
+
+export const attachedToComponentBuild = z.object({
+	type: z.literal("COMPONENT_BUILD"),
+	id: componentBuildId,
+});
+
 export const attachmentCreate = attachmentSchema
 	.pick({ filename: true })
 	.extend({
@@ -95,6 +121,8 @@ export const attachmentCreate = attachmentSchema
 			attachedToReport.pick({ type: true, id: true }),
 			attachedToRepository.pick({ type: true, id: true }),
 			attachedToResponse.pick({ type: true, id: true }),
+			attachedToComponent.pick({ type: true, id: true }),
+			attachedToComponentBuild.pick({ type: true, id: true }),
 		]),
 	});
 

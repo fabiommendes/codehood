@@ -15,6 +15,7 @@ import { makeAuthService } from "./services/auth.service";
 import { makeBlobService } from "./services/blob.service";
 import { makeCalendarEventService } from "./services/calendar-event.service";
 import { makeCalendarFeedService } from "./services/calendar-feed.service";
+import { makeComponentService } from "./services/component.service";
 import { makeCourseService } from "./services/course.service";
 import { makeDisciplineService } from "./services/discipline.service";
 import { makeEditionService } from "./services/edition.service";
@@ -131,6 +132,15 @@ export type {
 	CalendarFeed,
 	CalendarFeedPK,
 } from "./services/calendar-feed.service";
+export type {
+	Component,
+	ComponentCreate,
+	ComponentFilter,
+	ComponentPK,
+	ComponentResolveInput,
+	ComponentUpdate,
+	ResolvedComponent,
+} from "./services/component.service";
 export type {
 	Course,
 	CourseCreate,
@@ -339,6 +349,7 @@ export const db = {
 	blob: blobService,
 	calendarEvent: makeCalendarEventService(),
 	calendarFeed: makeCalendarFeedService(),
+	component: makeComponentService(attachmentService),
 	course: makeCourseService(),
 	discipline: makeDisciplineService(),
 	edition: makeEditionService(),

@@ -41,6 +41,12 @@ export type BlobId = z.infer<typeof blobId>;
 export const calendarEventId = z.number().int().brand("CalendarEventId");
 export type CalendarEventId = z.infer<typeof calendarEventId>;
 
+export const componentId = z.number().int().brand("ComponentId");
+export type ComponentId = z.infer<typeof componentId>;
+
+export const componentBuildId = z.number().int().brand("ComponentBuildId");
+export type ComponentBuildId = z.infer<typeof componentBuildId>;
+
 export const courseId = z.number().int().brand("CourseId");
 export type CourseId = z.infer<typeof courseId>;
 

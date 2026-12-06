@@ -98,6 +98,8 @@ const KEYED = [
 	"RollCall",
 	"Resource",
 	"Repository",
+	"Component",
+	"ComponentBuild",
 	"Assignment",
 	"Team",
 	"QuestionRef",
@@ -555,6 +557,30 @@ export async function fillDatabase(
 			"zipHash",
 			"createdAt",
 			"updatedAt",
+		]);
+		const insertComponent = insert("Component", [
+			"id",
+			"courseId",
+			"slug",
+			"sourceHash",
+			"files",
+			"servedBuildId",
+			"rev",
+			"createdAt",
+			"updatedAt",
+		]);
+		const insertComponentBuild = insert("ComponentBuild", [
+			"id",
+			"sourceHash",
+			"builder",
+			"state",
+			"tag",
+			"scriptHash",
+			"files",
+			"log",
+			"startedAt",
+			"finishedAt",
+			"createdAt",
 		]);
 		const insertAssignment = insert("Assignment", [
 			"id",
@@ -1196,6 +1222,14 @@ export async function fillDatabase(
 			for (let j = 0; j < repositories; j++)
 				repositoryIds.push(addRepository(courseId, j, createdAt, events));
 
+			// Interactive components
+			const components = rng.weighted([
+				[1, 0.7],
+				[2, 0.3],
+			] as const);
+			for (let j = 0; j < components; j++)
+				addComponent(courseId, j, instructor, createdAt);
+
 			// Assignments, with their teams and pushes
 			addAssignment({
 				courseId,
@@ -1418,6 +1452,97 @@ export async function fillDatabase(
 					rng.chance(0.9) ? rng.pick(enrolled) : instructor,
 					{ id: courseId, url, instructor },
 					startAt + rng.int(Math.max(DAY, horizon - startAt)),
+				);
+		}
+
+		/// A component with its source, and the build of that source: mostly built, some failed or still queued.
+		function addComponent(
+			courseId: number,
+			index: number,
+			uploader: string | null,
+			at: number,
+		): void {
+			/// A blob whose bytes are not on disk, used under `filename` by one owner.
+			const use = (
+				owner: "COMPONENT" | "COMPONENT_BUILD",
+				ownerId: number,
+				hash: string,
+				filename: string,
+				mimeType: string,
+				user: string | null,
+			) => {
+				insertBlob(hash, rng.range(200, 40_000), null, null, iso(at));
+				insertAttachment(
+					nextId("Attachment"),
+					hash,
+					filename,
+					mimeType,
+					user,
+					owner,
+					ownerId,
+					iso(at),
+				);
+			};
+			const sources = [
+				{ path: "component.json", hash: rng.hex(64), mime: "application/json" },
+				{ path: "src/Main.elm", hash: rng.hex(64), mime: "text/plain" },
+			];
+			const sourceHash = rng.hex(64);
+			const state = rng.weighted([
+				["OK", 0.8],
+				["FAILED", 0.1],
+				["QUEUED", 0.1],
+			] as const);
+			const done = state === "OK" || state === "FAILED";
+			const built = [
+				{
+					path: "component.js",
+					hash: rng.hex(64),
+					bytes: rng.range(5_000, 90_000),
+				},
+			];
+
+			const buildId = nextId("ComponentBuild");
+			insertComponentBuild(
+				buildId,
+				sourceHash,
+				`${BULK}1.0.0`,
+				state,
+				state === "OK" ? `codehood-u-${rng.hex(12)}` : null,
+				state === "OK" ? (built[0]?.hash ?? null) : null,
+				state === "OK" ? json(built) : null,
+				state === "FAILED"
+					? "-- TYPE MISMATCH\n\nThe 1st argument is wrong."
+					: null,
+				done ? iso(at + 1000) : null,
+				done ? iso(at + 4000) : null,
+				iso(at),
+			);
+			if (state === "OK") {
+				for (const { path, hash } of built)
+					use("COMPONENT_BUILD", buildId, hash, path, "text/javascript", null);
+			}
+
+			const id = nextId("Component");
+			insertComponent(
+				id,
+				courseId,
+				`comp-${pad(index + 1, 2)}`,
+				sourceHash,
+				json(sources.map(({ path, hash }) => ({ path, hash }))),
+				state === "OK" ? buildId : null,
+				rev(),
+				iso(at),
+				iso(at),
+			);
+			for (const { path, hash, mime } of sources)
+				use(
+					"COMPONENT",
+					id,
+					hash,
+					path.split("/").pop() ?? path,
+					mime,
+					uploader,
 				);
 		}
 

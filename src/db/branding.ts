@@ -70,6 +70,12 @@ export const BRANDING: Record<string, Brand[]> = {
 		{ field: "repositoryId", from: "number", to: "RepositoryId" },
 	],
 	CalendarFeed: [{ field: "username", from: "string", to: "UserId" }],
+	Component: [
+		{ field: "id", from: "number", to: "ComponentId" },
+		{ field: "courseId", from: "number", to: "CourseId" },
+		{ field: "servedBuildId", from: "number", to: "ComponentBuildId" },
+	],
+	ComponentBuild: [{ field: "id", from: "number", to: "ComponentBuildId" }],
 	Course: [
 		{ field: "id", from: "number", to: "CourseId" },
 		{ field: "instructorId", from: "string", to: "UserId" },
