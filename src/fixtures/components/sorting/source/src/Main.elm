@@ -215,16 +215,23 @@ viewChart snapshot =
         [ SA.viewBox "0 0 440 230", SA.class "chart" ]
         (S.title [] [ S.text "The array as bars" ]
             :: S.line [ SA.x1 "10", SA.y1 (String.fromFloat baseline), SA.x2 "430", SA.y2 (String.fromFloat baseline), SA.class "axis" ] []
-            :: List.indexedMap (viewBar snapshot) (Array.toList snapshot.values)
+            :: List.indexedMap (viewBar snapshot (tallest snapshot)) (Array.toList snapshot.values)
         )
 
 
-viewBar : Snapshot -> Int -> Int -> Svg Msg
-viewBar snapshot index value =
+{-| The largest value on screen, which the bars are scaled to.
+-}
+tallest : Snapshot -> Int
+tallest snapshot =
+    Array.foldl max 1 snapshot.values
+
+
+viewBar : Snapshot -> Int -> Int -> Int -> Svg Msg
+viewBar snapshot top index value =
     let
         height : Float
         height =
-            toFloat value * 1.7
+            toFloat value / toFloat top * 170
 
         left : Float
         left =
