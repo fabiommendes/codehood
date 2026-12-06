@@ -2281,6 +2281,142 @@
           "data"
         ]
       },
+      "Component": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "example": "sorting"
+          },
+          "sourceHash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "hash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+              },
+              "required": [
+                "path",
+                "hash"
+              ]
+            }
+          },
+          "rev": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "build": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "QUEUED",
+                  "RUNNING",
+                  "OK",
+                  "FAILED"
+                ]
+              },
+              "builder": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string",
+                "nullable": true
+              },
+              "log": {
+                "type": "string",
+                "nullable": true
+              },
+              "finishedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "state",
+              "builder",
+              "tag",
+              "log",
+              "finishedAt"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "sourceHash",
+          "files",
+          "rev",
+          "build",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ComponentCreate": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "example": "sorting"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "hash": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+              },
+              "required": [
+                "path",
+                "hash"
+              ]
+            },
+            "maxItems": 500
+          },
+          "rev": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "slug",
+          "files"
+        ]
+      },
       "Question": {
         "anyOf": [
           {
@@ -22325,6 +22461,912 @@
         "summary": "Delete a single Resource by primary key.",
         "tags": [
           "Resources"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412."
+            },
+            "required": false,
+            "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412.",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The row is not at the version the request expected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/course/{discipline}/{course}/component": {
+      "post": {
+        "operationId": "createComponent",
+        "summary": "Creates a new Component.",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentCreate"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "type": "string",
+                    "description": "The `application/json` body, as text."
+                  }
+                },
+                "required": [
+                  "json"
+                ],
+                "additionalProperties": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "description": "Every other part is a file named after the sha-256 of its bytes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Component"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listComponent",
+        "summary": "Find multiple Components.",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "example": "sorting"
+              }
+            },
+            "required": false,
+            "name": "slugs",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                            "example": "sorting"
+                          },
+                          "sourceHash": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "hash": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$",
+                                  "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "hash"
+                              ]
+                            }
+                          },
+                          "rev": {
+                            "type": "string",
+                            "nullable": true,
+                            "minLength": 1
+                          },
+                          "build": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "QUEUED",
+                                  "RUNNING",
+                                  "OK",
+                                  "FAILED"
+                                ]
+                              },
+                              "builder": {
+                                "type": "string"
+                              },
+                              "tag": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "log": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "finishedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "builder",
+                              "tag",
+                              "log",
+                              "finishedAt"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "sourceHash",
+                          "files",
+                          "rev",
+                          "build",
+                          "createdAt",
+                          "updatedAt"
+                        ]
+                      }
+                    },
+                    "next": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "prev": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "next",
+                    "prev"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "upsertComponent",
+        "summary": "Upsert a single Component. Creates if it does not exist, update otherwise.",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412."
+            },
+            "required": false,
+            "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412.",
+            "name": "If-Match",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "*"
+              ],
+              "description": "`*`: create only. A row that already exists answers 412."
+            },
+            "required": false,
+            "description": "`*`: create only. A row that already exists answers 412.",
+            "name": "If-None-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                    "example": "sorting"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "hash"
+                      ]
+                    },
+                    "maxItems": 500
+                  },
+                  "rev": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "slug",
+                  "files"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "type": "string",
+                    "description": "The `application/json` body, as text."
+                  }
+                },
+                "required": [
+                  "json"
+                ],
+                "additionalProperties": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "description": "Every other part is a file named after the sha-256 of its bytes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+                },
+                "required": true,
+                "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                      "example": "sorting"
+                    },
+                    "sourceHash": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$",
+                            "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "hash"
+                        ]
+                      }
+                    },
+                    "rev": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1
+                    },
+                    "build": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "OK",
+                            "FAILED"
+                          ]
+                        },
+                        "builder": {
+                          "type": "string"
+                        },
+                        "tag": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "log": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "builder",
+                        "tag",
+                        "log",
+                        "finishedAt"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "sourceHash",
+                    "files",
+                    "rev",
+                    "build",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The row is not at the version the request expected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/course/{discipline}/{course}/component/{slug}": {
+      "get": {
+        "operationId": "readComponent",
+        "summary": "Find a single Component.",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+                },
+                "required": true,
+                "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                      "example": "sorting"
+                    },
+                    "sourceHash": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$",
+                            "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "hash"
+                        ]
+                      }
+                    },
+                    "rev": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1
+                    },
+                    "build": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "OK",
+                            "FAILED"
+                          ]
+                        },
+                        "builder": {
+                          "type": "string"
+                        },
+                        "tag": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "log": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "builder",
+                        "tag",
+                        "log",
+                        "finishedAt"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "sourceHash",
+                    "files",
+                    "rev",
+                    "build",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateComponent",
+        "summary": "Update a single Component.",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "discipline",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "course",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412."
+            },
+            "required": false,
+            "description": "Write only if the row is at this version: its `updatedAt` in quotes, e.g. `\"2026-01-01T12:00:00.000Z\"`. A stale version answers 412.",
+            "name": "If-Match",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$",
+                          "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "hash"
+                      ]
+                    },
+                    "maxItems": 500
+                  },
+                  "rev": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "type": "string",
+                    "description": "The `application/json` body, as text."
+                  }
+                },
+                "required": [
+                  "json"
+                ],
+                "additionalProperties": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "description": "Every other part is a file named after the sha-256 of its bytes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+                },
+                "required": true,
+                "description": "The row's `updatedAt`, in quotes. Send it back as If-Match."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                      "example": "sorting"
+                    },
+                    "sourceHash": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "hash": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$",
+                            "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "hash"
+                        ]
+                      }
+                    },
+                    "rev": {
+                      "type": "string",
+                      "nullable": true,
+                      "minLength": 1
+                    },
+                    "build": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "RUNNING",
+                            "OK",
+                            "FAILED"
+                          ]
+                        },
+                        "builder": {
+                          "type": "string"
+                        },
+                        "tag": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "log": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "builder",
+                        "tag",
+                        "log",
+                        "finishedAt"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "sourceHash",
+                    "files",
+                    "rev",
+                    "build",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The row is not at the version the request expected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteComponent",
+        "summary": "Delete a single Component by primary key.",
+        "tags": [
+          "Components"
         ],
         "parameters": [
           {

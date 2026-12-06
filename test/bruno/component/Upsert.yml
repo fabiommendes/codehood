@@ -1,0 +1,27 @@
+info:
+  name: Upsert
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: http://localhost:4321/api/course/cs101/ada_{{edition}}/component
+  body:
+    type: json
+    data: |-
+      {
+          "slug": "sorting",
+          "files": [
+            {"path": "component.json", "hash": "0000000000000000000000000000000000000000000000000000000000000001"},
+            {"path": "src/Main.elm", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}
+          ],
+          "rev": "abc"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

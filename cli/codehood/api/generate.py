@@ -55,6 +55,7 @@ ENDPOINTS = {
     *_crud("timeslot"),
     *_crud("calendar-event"),
     *_crud("exam"),
+    *_crud("component"),
     *_crud("grade-column"),
     "courseGrades",
     "courseAttendance",

@@ -695,6 +695,40 @@ export const resourceApi = CRUD("/api/course/[discipline]/[course]/resource", {
 	},
 });
 
+/// The component as the REST reads it: its source tree and the build of the installed builder.
+const componentEntity = schema.componentSchema.omit({
+	id: true,
+	courseId: true,
+});
+
+export const componentApi = CRUD(
+	"/api/course/[discipline]/[course]/component",
+	{
+		name: "Component",
+		plural: "Components",
+		keySegment: "/[slug]",
+
+		entity: componentEntity,
+		create: schema.componentWriteCreate.omit({ course: true, blobs: true }),
+		update: schema.componentWriteUpdate.omit({ blobs: true }),
+		filter: schema.componentFilter.omit({ course: true }),
+		scope: courseScope,
+		key: schema.componentPK,
+
+		tags: ["Components"],
+		service: db.component,
+
+		withFiles: inlineBlobs,
+
+		parseKeyParams(params: Record<string, string>) {
+			return { course: parseCourseParams(params), slug: params.slug as string };
+		},
+		parseScopeParams(params: Record<string, string>) {
+			return { course: parseCourseParams(params) };
+		},
+	},
+);
+
 export const questionApi = CRUD("/api/course/[discipline]/[course]/question", {
 	name: "Question",
 	plural: "Questions",
