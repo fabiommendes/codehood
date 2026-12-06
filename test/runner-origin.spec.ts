@@ -174,7 +174,11 @@ test.describe("server", () => {
 	test("app responses forbid framing by other sites", async ({ request }) => {
 		for (const path of ["/login", "/api/courses"]) {
 			const res = await request.get(`${TEST_BASE_URL}${path}`);
-			expect(res.headers()["content-security-policy"], path).toBe(APP_CSP);
+			// A page carries the policy of Astro (`security.csp`) before `APP_CSP`.
+			const policy = res.headers()["content-security-policy"] ?? "";
+			expect(policy === APP_CSP || policy.endsWith(`, ${APP_CSP}`), path).toBe(
+				true,
+			);
 		}
 	});
 

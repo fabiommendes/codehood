@@ -6,6 +6,9 @@ import type {
 } from "@/services/answer-edits/storage";
 import { bundleForBrowser, STORAGE_MODULE } from "./helpers/answer-edit-bundle";
 
+// The bundle is added to a page as an inline script, which the page's policy refuses.
+test.use({ bypassCSP: true });
+
 declare global {
 	interface Window {
 		revocationHandles: EditStore[];

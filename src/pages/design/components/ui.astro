@@ -204,7 +204,7 @@ const csvRows = [
       <code class="font-mono">PasswordConfirm</code> sits after a password input and blocks the submit when
       the two differ. Type different values and press the button to see the message.
     </p>
-    <form class="max-w-sm rounded-box border border-edge bg-base-100 p-5" onsubmit="return false">
+    <form class="max-w-sm rounded-box border border-edge bg-base-100 p-5" data-demo-form>
       <fieldset class="fieldset">
         <legend class="fieldset-legend"><label for="ui-password">Password</label></legend>
         <input
@@ -255,3 +255,10 @@ const csvRows = [
     </div>
   </section>
 </ComponentsPage>
+
+<script>
+  // The demo forms never submit; a bundled listener instead of an `onsubmit`
+  // attribute, which the Content-Security-Policy refuses.
+  for (const form of document.querySelectorAll("form[data-demo-form]"))
+    form.addEventListener("submit", (event) => event.preventDefault());
+</script>

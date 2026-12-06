@@ -12,9 +12,38 @@ import * as env from "./config/instance";
 import { COMPONENTS, RUNNER_ORIGIN, SESSION_COOKIE } from "./config/instance";
 
 /**
+ * Narrows `script-src 'self'` of the policy Astro sends to the `/_astro/`
+ * folder of `origin`, so a file served from anywhere else on the origin
+ * (a resource named `x.js`) is not a script the page accepts, and sets
+ * `frame-src` to the runner origin the server runs with.
+ *
+ * The config cannot do either: it does not know the origin of a request, and
+ * the runner origin of a build can differ from the one of the process.
+ */
+function applyRuntimeOrigins(
+	policy: string,
+	origin: URL,
+	runnerOrigin: string | null,
+): string {
+	const bundle = new URL("/_astro/", origin).href;
+	return policy
+		.replace(
+			/(^|;\s*)script-src 'self'(?=[\s;]|$)/,
+			(_, lead: string) => `${lead}script-src ${bundle}`,
+		)
+		.replace(
+			/(^|;\s*)frame-src [^;]*/g,
+			(_, lead: string) => `${lead}frame-src ${runnerOrigin ?? "'none'"}`,
+		);
+}
+
+/**
  * Answers 404 for `/runner/` paths on the app origin and for anything but
  * `/runner/` on the runner origin, and adds `APP_CSP` to app responses,
  * as a second policy beside the one a route already set.
+ *
+ * The policy Astro builds (`security.csp`) has `'self'` in `script-src`; the
+ * folder of the bundle replaces it (see `applyRuntimeOrigins`).
  */
 export const runnerOriginMiddleware = defineMiddleware(
 	async (context, next) => {
@@ -26,7 +55,8 @@ export const runnerOriginMiddleware = defineMiddleware(
 		// A route that sets a policy of its own, such as a sandbox, keeps it as a
 		// separate policy: the browser enforces both, so `APP_CSP` can only
 		// tighten what the route allows, never override it.
-		const own = response.headers.get("Content-Security-Policy");
+		const astro = response.headers.get("Content-Security-Policy");
+		const own = astro && applyRuntimeOrigins(astro, context.url, RUNNER_ORIGIN);
 		const policy = own ? `${own}, ${APP_CSP}` : APP_CSP;
 		try {
 			response.headers.set("Content-Security-Policy", policy);

@@ -1,6 +1,10 @@
 ---
 export const prerender = false;
 
+// The Swagger UI bundles load from this folder, which the policy of `script-src`
+// otherwise leaves out (it names only `/_astro/` and the hashes of inline scripts).
+Astro.csp?.insertScriptResource(new URL("/api/docs/vendor/", Astro.url).href);
+
 // Same isolated-document reasoning as src/pages/api/docs/index.astro: no
 // global.css, because Tailwind's preflight reset strips the default styling
 // Swagger UI's own CSS depends on. The vendor assets are shared with that

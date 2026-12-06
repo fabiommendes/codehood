@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { TEST_BASE_URL } from "../env";
-import { expect, test } from "../fixtures";
+import { expect, takeCspViolations, test } from "../fixtures";
 import { logInAs } from "../stories/helpers";
 import {
 	routeLimit,
@@ -125,6 +125,7 @@ async function tour(
 
 		consoleErrors = [];
 		pageErrors = [];
+		takeCspViolations();
 		const response = await page.goto(target);
 		await page
 			.waitForLoadState("networkidle", { timeout: SETTLE_MS })
@@ -167,6 +168,7 @@ async function tour(
 			tiles,
 			consoleErrors,
 			pageErrors,
+			cspViolations: takeCspViolations(),
 		};
 		writeFileSync(
 			path.join(dir, "meta.json"),
@@ -194,13 +196,19 @@ for (const role of TOUR_ROLES) {
 		);
 
 		const broken = visits
-			.filter((visit) => (visit.status ?? 0) >= 500 || visit.pageErrors.length)
+			.filter(
+				(visit) =>
+					(visit.status ?? 0) >= 500 ||
+					visit.pageErrors.length ||
+					visit.cspViolations.length,
+			)
 			.map(
 				(visit) =>
-					`${visit.url} (${visit.status}): ${visit.pageErrors.join("; ")}`,
+					`${visit.url} (${visit.status}): ${[...visit.pageErrors, ...visit.cspViolations].join("; ")}`,
 			);
-		expect(broken, "pages that failed on the server or in the browser").toEqual(
-			[],
-		);
+		expect(
+			broken,
+			"pages that failed on the server or in the browser, or that broke the Content-Security-Policy",
+		).toEqual([]);
 	});
 }

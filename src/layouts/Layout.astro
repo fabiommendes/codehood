@@ -23,6 +23,9 @@ const { title = "Codehood" } = Astro.props;
 		<meta name="theme-color" content="#fffdf8" media="(prefers-color-scheme: light)" data-light="#fffdf8" data-dark="#15302a" />
 		<meta name="theme-color" content="#15302a" media="(prefers-color-scheme: dark)" data-light="#fffdf8" data-dark="#15302a" />
 		<script is:inline>
+			// Zod 4 probes `new Function` to pick its fast path, which the policy
+			// reports as an `eval` violation on every page; this turns the probe off.
+			globalThis.__zod_globalConfig = { jitless: true };
 			// Runs before first paint to avoid a flash of the wrong theme. Mirrors the
 			// resolution logic in ThemeToggle.astro — keep the two in sync.
 			(function () {

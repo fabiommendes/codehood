@@ -3,6 +3,9 @@ import { AnswerEditMonitor } from "@/services/answer-edits/monitor";
 import type { LocalEditRecord } from "@/services/answer-edits/storage";
 import { bundleForBrowser, STORAGE_MODULE } from "./helpers/answer-edit-bundle";
 
+// The bundle is added to a page as an inline script, which the page's policy refuses.
+test.use({ bypassCSP: true });
+
 /// Only the public browser module is bundled; the production server need not expose source files.
 declare global {
 	interface Window {

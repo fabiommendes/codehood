@@ -183,7 +183,7 @@ const states = [
       One primary action, an optional ghost cancel, and an <code class="font-mono">Alert</code> for the result.
     </p>
     <div class="card card-border max-w-md bg-base-100">
-      <form class="card-body gap-4" onsubmit="return false">
+      <form class="card-body gap-4" data-demo-form>
         <Alert variant="error">
           <span>Could not save. Check the highlighted field.</span>
         </Alert>
@@ -204,3 +204,10 @@ const states = [
     </div>
   </section>
 </DesignLayout>
+
+<script>
+  // The demo forms never submit; a bundled listener instead of an `onsubmit`
+  // attribute, which the Content-Security-Policy refuses.
+  for (const form of document.querySelectorAll("form[data-demo-form]"))
+    form.addEventListener("submit", (event) => event.preventDefault());
+</script>

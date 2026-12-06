@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { bundleForBrowser, STORAGE_MODULE } from "./helpers/answer-edit-bundle";
 
+// The bundle is added to a page as an inline script, which the page's policy refuses.
+test.use({ bypassCSP: true });
+
 /// R7: whatever the monitor, storage and transport do, the student types, saves and submits.
 
 type Api = typeof import("@/services/answer-edits/adapter") &
