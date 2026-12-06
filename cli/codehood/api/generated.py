@@ -3295,7 +3295,7 @@ def report_grading_job(
     client = client if client is not None else get_client()
     response = client.post(
         "/api/grading-jobs/{submission}/result".format(submission=submission),
-        json=body.model_dump(mode="json", by_alias=True),
+        json=body,
         headers=auth_headers(client),
     )
     if response.status_code == 200:

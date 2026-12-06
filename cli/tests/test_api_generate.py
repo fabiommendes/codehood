@@ -1170,3 +1170,48 @@ def test_a_union_component_is_the_union_of_its_members(monkeypatch):
         for name in members
     }
     assert fields == {frozenset({"slug", "answer"}), frozenset({"slug"})}
+
+
+def test_free_form_request_body_is_sent_as_is(monkeypatch):
+    """
+    A request body with no declared properties is typed `dict[str, Any]`
+    and goes out unchanged: a dict has no `model_dump`.
+    """
+    spec = {
+        "openapi": "3.0.0",
+        "info": {"title": "Fixture", "version": "0.0.1"},
+        "components": {"schemas": {}},
+        "paths": {
+            "/api/user": {
+                "patch": {
+                    "operationId": "updateUser",
+                    "summary": "Update a single User by id.",
+                    "requestBody": {
+                        "content": {"application/json": {"schema": {"type": "object"}}}
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Success",
+                            "content": {
+                                "application/json": {"schema": {"type": "object"}}
+                            },
+                        }
+                    },
+                }
+            }
+        },
+    }
+    monkeypatch.setattr("codehood.api.generate.ENDPOINTS", {"updateUser"})
+    namespace = _exec_generated(Generator(spec).generate())
+
+    sent = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent["body"] = json.loads(request.content)
+        return httpx.Response(200, json={})
+
+    client = httpx.Client(
+        transport=httpx.MockTransport(handler), base_url="http://test"
+    )
+    namespace["update_user"](body={"score": 3}, client=client)
+    assert sent["body"] == {"score": 3}

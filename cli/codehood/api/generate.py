@@ -1260,7 +1260,12 @@ def render_function(
         # thing as not sending them.
         call_kwargs.append(f"params=query_params({{{pairs}}})")
     if body_type is not None:
-        call_kwargs.append('json=body.model_dump(mode="json", by_alias=True)')
+        # A body with no declared properties is typed as a plain dict, which
+        # has no `model_dump`.
+        if body_type.startswith("dict["):
+            call_kwargs.append("json=body")
+        else:
+            call_kwargs.append('json=body.model_dump(mode="json", by_alias=True)')
     headers = []
     if spec.requires_auth(operation):
         headers.append("auth_headers(client)")
