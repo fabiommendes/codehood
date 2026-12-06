@@ -1,0 +1,14 @@
+{
+  "name": "sorting",
+  "tag": "codehood-u-9bbaac002e25b670f31f9297bcb88ec5",
+  "hash": "9bbaac002e25b670f31f9297bcb88ec5",
+  "cliVersion": "0.1.0",
+  "componentVersion": "1.0.0",
+  "main": "Main",
+  "files": [
+    "component.js",
+    "component.css",
+    "index.json"
+  ],
+  "assets": []
+}

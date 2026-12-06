@@ -9,6 +9,7 @@ import { MAX_ANSWER_HISTORY_TEXT_BYTES } from "@/core/constants";
 import type { AttemptEventTuple } from "@/core/schemas/attempt-event";
 import { type CalendarEvent, type Course, db, type User } from "@/db";
 import { seedAssignments } from "@/db/bootstrap-assignments";
+import { seedComponents } from "@/db/bootstrap-components";
 import { prisma } from "@/db/client";
 import type { AnswerEditBatchInput } from "@/db/services/answer-edit.service";
 import type { QuestionResponse } from "@/mdq";
@@ -684,6 +685,8 @@ async function createDemoCoursesIfMissing(): Promise<void> {
 				"",
 				"We finish with a live trace of `fib(5)` and count the calls.",
 				"Chapter 4 of the notes covers everything here.",
+				"",
+				"![Sorting algorithms](sorting.component)",
 			].join("\n"),
 		},
 		{
@@ -823,6 +826,7 @@ async function createDemoCoursesIfMissing(): Promise<void> {
 	// Material attached to meetings: every type under a past lecture, and a
 	// file and a link under one ahead, so the schedule shows both and the
 	// Resources tab shows they are kept off it.
+	await seedComponents(cs101.id);
 	const recursion = { week: 4, timeSlot: cs101Mon.slug };
 	const dataStructures = { week: weeksSoFar + 2, timeSlot: cs101Mon.slug };
 	for (const resource of [
@@ -851,6 +855,10 @@ async function createDemoCoursesIfMissing(): Promise<void> {
 					"**recursive step** that calls itself on a smaller input.",
 					"",
 					"Tracing `fib(5)` by hand makes 15 calls; the memoized version makes 9.",
+					"",
+					"Sorting is the classic recursion warm-up: step through three algorithms below.",
+					"",
+					"![Sorting algorithms, step by step](sorting.component)",
 				].join("\n"),
 			},
 		},
@@ -902,6 +910,35 @@ async function createDemoCoursesIfMissing(): Promise<void> {
 			FULL_ACCESS,
 		);
 	}
+
+	// Interactive components outside a lecture's notes: a page with only the
+	// component, and the markers that show no component (a build that failed,
+	// which only the instructor is told about, and a name nobody pushed).
+	await createResource(
+		cs101.id,
+		"sorting-demo",
+		"Sorting, step by step",
+		{ type: "MD", content: "![Sorting algorithms](sorting.component)" },
+		"demo-sorting-demo-v1",
+	);
+	await createResource(
+		cs101.id,
+		"component-states",
+		"Interactive components: when one is missing",
+		{
+			type: "MD",
+			content: [
+				"A component whose build failed:",
+				"",
+				"![Broken counter](broken.component)",
+				"",
+				"A name that no component has:",
+				"",
+				"![Missing chart](missing.component)",
+			].join("\n"),
+		},
+		"demo-component-states-v1",
+	);
 
 	const cs201Mon = await createSlot(
 		cs201.id,

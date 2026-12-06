@@ -1,0 +1,6 @@
+{
+  "name": "sorting",
+  "main": "src/Main.elm",
+  "dependencies": { "elm/random": "1.0.0" },
+  "css": "style.css"
+}
