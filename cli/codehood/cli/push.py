@@ -21,6 +21,8 @@ from ..models.repo import RepoConfig
 from ..push.assignment import scan_assignments
 from ..push.base import BaseState, BaseTarget, load_base, save_base
 from ..push.calendar import allocate, parse_calendar
+from ..push.component import scan_components
+from ..push.component_build import BUILD_WAIT_SECONDS
 from ..push.errors import (
     CalendarError,
     QuestionSourceError,
@@ -43,6 +45,7 @@ from ..push.ours import ours_warnings, resolve_ours
 from ..push.plan import (
     DeleteAssignment,
     DeleteCalendarEvent,
+    DeleteComponent,
     DeleteExam,
     DeleteGradeColumn,
     DeleteQuestion,
@@ -65,6 +68,7 @@ from ..push.plan import (
     ServerDrifted,
     UpsertAssignment,
     UpsertCalendarEvent,
+    UpsertComponent,
     UpsertCourse,
     UpsertExam,
     UpsertGradeColumn,
@@ -115,6 +119,7 @@ PRUNE_OPS = (
     DeleteGradeColumn,
     DeleteRepository,
     DeleteAssignment,
+    DeleteComponent,
 )
 
 
@@ -161,6 +166,16 @@ def push(
             ),
         ),
     ] = False,
+    no_wait: Annotated[
+        bool,
+        typer.Option(
+            "--no-wait",
+            help=(
+                "Do not wait for the server to build the components this push "
+                "sends; `codehood component status` shows the build later."
+            ),
+        ),
+    ] = False,
     message: Annotated[
         str | None,
         typer.Option(
@@ -182,8 +197,8 @@ def push(
     ] = None,
 ) -> None:
     """
-    Sync the repository's course row, repositories, assignments, calendar,
-    resources, questions, exams and grade columns.
+    Sync the repository's course row, repositories, assignments, components,
+    calendar, resources, questions, exams and grade columns.
     """
     try:
         config = RepoConfig.open(repo.config_path(path))
@@ -216,6 +231,7 @@ def push(
             drop_assignments=drop_assignments,
             message=message,
             ours=ours or [],
+            build_wait=0.0 if no_wait else BUILD_WAIT_SECONDS,
         )
     except httpx.TransportError as exc:
         typer.echo(f"error: could not reach {config.server.url}: {exc}", err=True)
@@ -234,6 +250,7 @@ def sync(
     drop_assignments: bool = False,
     message: str | None = None,
     ours: Sequence[str] = (),
+    build_wait: float = BUILD_WAIT_SECONDS,
 ) -> None:
     """
     Read the server's state, plan the push, and run it or print it.
@@ -328,6 +345,7 @@ def sync(
             client=client,
             repositories=repositories,
             confirm_force=confirm_force_delete,
+            build_wait=build_wait,
         ):
             results.append(result)
             if result.skipped:
@@ -338,10 +356,16 @@ def sync(
                 continue
             status = "ok" if result.ok else "failed"
             typer.echo(f"{status:>6}  {describe(result.op)}: {result.message}")
+            for note in result.notes:
+                typer.echo(note)
     finally:
         record_base(path, target, base, plan, results)
 
-    failures = [result for result in results if not result.ok and not result.skipped]
+    failures = [
+        result
+        for result in results
+        if (not result.ok and not result.skipped) or result.build_failed
+    ]
     typer.echo(run_summary(plan, results, skipped=len(skipped)) + excluded_note)
     _echo_sync_summary(plan)
     if failures:
@@ -385,7 +409,9 @@ def exit_code(
     remains, a write failed or the grade columns could not be computed.
     """
     failed = bool(plan.rejected) or grades_failed or bool(sync_exit_code(plan))
-    return int(failed or any(not result.ok for result in results))
+    return int(
+        failed or any(not result.ok or result.build_failed for result in results)
+    )
 
 
 def _echo_sync_summary(plan: Plan) -> None:
@@ -484,6 +510,7 @@ def read_local_state(path: Path, config: RepoConfig) -> LocalState:
         excluded=excluded,
     )
     exams = tuple(scan_exams(path, questions, excluded))
+    components = scan_components(path, exclude)
     sources = [
         source
         for question in (*questions, *inline_questions(exams))
@@ -509,9 +536,10 @@ def read_local_state(path: Path, config: RepoConfig) -> LocalState:
         resources=resources,
         repositories=trees,
         assignments=assignments.items,
+        components=components.items,
         questions=questions,
         exams=exams,
-        excluded=excluded,
+        excluded=(*excluded, *components.excluded),
         unconsumed=find_unconsumed(
             files,
             consumed=consumed_paths(tracked, sources=sources, root=path),
@@ -519,7 +547,11 @@ def read_local_state(path: Path, config: RepoConfig) -> LocalState:
             gitignore=gitignore,
             codehoodignore=ignore,
         ),
-        warnings=(*allocation.warnings, *assignments.warnings),
+        warnings=(
+            *allocation.warnings,
+            *assignments.warnings,
+            *components.warnings,
+        ),
     )
 
 
@@ -558,6 +590,10 @@ def describe(op: Write) -> str:
             return f"delete roll call {op.week}/{op.time_slot}"
         case UpsertRepository() | DeleteRepository():
             return describe_repository(op)
+        case UpsertComponent():
+            return f"component {op.slug} ({op.file_count} files)"
+        case DeleteComponent():
+            return f"delete component {op.slug}"
         case UpsertAssignment():
             return f"assignment {op.slug}"
         case DeleteAssignment():

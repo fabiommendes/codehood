@@ -10,6 +10,7 @@ from .attendance import attendance
 from .auth import login, logout
 from .base import app as _app
 from .chill import chill
+from .component import component
 from .exam import exam
 from .grades import grades
 from .init import init
@@ -24,6 +25,7 @@ __all__ = [
     "assignment",
     "attendance",
     "chill",
+    "component",
     "exam",
     "grades",
     "init",

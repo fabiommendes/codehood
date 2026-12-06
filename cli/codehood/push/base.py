@@ -61,6 +61,7 @@ COLLECTIONS = (
     "questions",
     "exams",
     "assignments",
+    "components",
     "time_slots",
     "calendar_events",
     "grade_columns",
@@ -138,6 +139,7 @@ class BaseState:
     questions: dict[str, BaseEntry] = field(default_factory=dict)
     exams: dict[str, BaseEntry] = field(default_factory=dict)
     assignments: dict[str, BaseEntry] = field(default_factory=dict)
+    components: dict[str, BaseEntry] = field(default_factory=dict)
     time_slots: dict[str, BaseEntry] = field(default_factory=dict)
     calendar_events: dict[str, BaseEntry] = field(default_factory=dict)
     grade_columns: dict[str, BaseEntry] = field(default_factory=dict)

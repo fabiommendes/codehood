@@ -5,6 +5,15 @@ CLI shares the server's version and is released with it.
 
 ## Unreleased
 
+- `push` reads `components/<folder>/` (manifest, lock, `src/**/*.elm`, the css
+  and assets the manifest declares) and syncs each component three ways, with
+  `If-Match`. It refuses a folder without `component.lock.json`, and any
+  `.js`, `.mjs` or `.html` file, and shows the state of the server's build
+  (the log when it failed, a failed build exits 1). `--no-wait` does not wait
+  for it. A folder that is gone is deleted from the server.
+- `codehood component status [slug]` shows the build of one or every
+  component.
+
 ## 0.8.0 (2026-12-02)
 
 ### Fixed

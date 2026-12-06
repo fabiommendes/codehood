@@ -616,6 +616,42 @@ Máquina: Arch, 12 cores, 32 GiB, kernel 7.3, cgroup v2 com `memory` delegado ao
 - Achado: o `elm` do npm vive fora de `/usr` (fnm, etc.): a pasta do binário precisa de bind ro, resolvida com `realpath`. O `env` do sistema aqui é o `coreutils` multicall: não aplicar `realpath` nele (a chamada via nome do link é o que escolhe o programa).
 - Em Ubuntu 24.04, o AppArmor pode negar user namespaces ao `bwrap` fora do pacote do apt: a T3 testa o `bwrap` uma vez (`--unshare-all` e um `true`) e devolve `unavailable` quando ele não sobe, em vez de marcar o build como `failed`.
 
+## Notas da T9 (push na CLI Python)
+
+Implementada em `cli/` (`codehood/push/component.py`, `component_build.py`,
+`codehood/cli/component.py`). Decisões que o texto de R7 não fechava:
+
+- **Layout local:** `components/<pasta>/`, como D1 diz. A pasta é uma entrada do
+  `[push] exclude` (`components/<pasta>` exclui o componente inteiro e protege a
+  cópia do servidor; um arquivo excluído só sai do envio). `.codehoodignore` não
+  alcança `components/`.
+- **O que sobe:** `component.json`, `component.lock.json`, `main` e `css` do
+  manifesto, `src/**/*.elm` e os `assets` do manifesto (globs, `**` incluso).
+  Nada de `dist/`, `.out/`, `elm-stuff/`, `node_modules/`, `.codehood/`.
+  `.js`, `.mjs` e `.html` são recusados; um glob de `assets` sem arquivo,
+  também.
+- **Lock obrigatório:** sem `component.lock.json` o componente é `invalid`
+  (o push falha e a cópia do servidor fica) com a mensagem
+  `run codehood-components check components/<pasta>`.
+- **Sync:** `PUT` na coleção com `{slug, files: [{path, hash}], rev}`, como o
+  exame; multipart só com os blobs que `POST /api/blob/missing` diz faltar.
+  `If-Match` com o `updatedAt` visto no preflight, `If-None-Match: *` para um
+  componente novo. O `rev` é o digest do payload (`v1:<sha256>`); o servidor o
+  devolve e o `three_way` decide `pull`, `conflict` e `other cli` como nos
+  outros recursos. O `sourceHash` não entra no payload: a lista `{path, hash}`
+  o determina.
+- **Build:** a resposta do `PUT` traz `build`. O push espera até 120 s (lê o
+  componente a cada 2 s) ou não espera com `--no-wait`. `failed` mostra o
+  `log` e sai com código 1 (o fonte já está no servidor e entra na base);
+  `QUEUED` ou `RUNNING` diz para rodar `codehood component status <nome>`;
+  `build: null` (sem builder no servidor) é dito e não é esperado.
+- **Comando novo:** `codehood component status [nome] [pasta]`, que lê
+  `GET .../component[/<slug>]` e imprime o mesmo relatório; sai com 1 se algum
+  build falhou.
+- **Não verificado contra servidor real:** o dev server não estava no ar; o
+  fluxo é coberto pelo `FakeCourseServer` (`cli/tests/`). Falta um push de
+  verdade depois que T2 e T4 estiverem no servidor de desenvolvimento.
+
 ## Em aberto
 
 - `flags` vindos do markdown (`![t](grafico.component){...}`): fora do

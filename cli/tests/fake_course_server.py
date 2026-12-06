@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable
+from email.parser import BytesParser
+from email.policy import HTTP
 
 import httpx
 from pages import page
@@ -21,7 +23,21 @@ COURSE = "ada_2026-1"
 BASE = f"/api/course/{DISCIPLINE}/{COURSE}"
 COLLECTION = "/api/course"
 
-__all__ = ["BASE", "COLLECTION", "FakeCourseServer", "team_json"]
+__all__ = ["BASE", "COLLECTION", "FakeCourseServer", "build_json", "team_json"]
+
+
+def build_json(state: str, *, log: str | None = None, tag: str | None = None) -> dict:
+    """
+    The `build` of a component as the server reads it.
+    """
+    ended = state in ("OK", "FAILED")
+    return {
+        "state": state,
+        "builder": "0.1.0",
+        "tag": tag or ("codehood-u-0123" if state == "OK" else None),
+        "log": log,
+        "finishedAt": "2026-02-01T00:00:00.000Z" if ended else None,
+    }
 
 
 def team_json(
@@ -91,6 +107,14 @@ class FakeCourseServer:
         #: The answer to the next `PUT .../member/...`: status and message.
         self.member_error: tuple[int, str] | None = None
         self.calls: list[tuple[str, str]] = []
+        self.components: dict[str, dict] = {}
+        #: The blob parts (hashes) each component `PUT` carried.
+        self.component_uploads: list[list[str]] = []
+        #: The builds the server answers for a component, one per answer and
+        #: the last one for good. `None` is a server with no builder.
+        self.builds: list[dict | None] = [build_json("OK")]
+        #: The blob hashes the server holds, `None` to say it lacks none.
+        self.blobs: set[str] | None = None
         #: Paths whose write answers 500.
         self.failing: set[str] = set()
         self.clock = 0
@@ -170,12 +194,21 @@ class FakeCourseServer:
             return httpx.Response(200, json=self.course)
         if path.startswith(f"{BASE}/assignment"):
             return self.assignment(request)
+        if path.startswith(f"{BASE}/component"):
+            return self.component(request)
         if path == f"{BASE}/repository":
             return self.repository_collection(request)
         if path.startswith(f"{BASE}/repository/"):
             return self.repository_item(request)
         if path == "/api/blob/missing":
-            return httpx.Response(200, json={"missing": []})
+            asked = json.loads(request.content)["hashes"]
+            held = self.blobs
+            return httpx.Response(
+                200,
+                json={
+                    "missing": [h for h in asked if held is not None and h not in held]
+                },
+            )
         if method == "GET" and path in (
             f"{BASE}/question",
             f"{BASE}/exam",
@@ -251,6 +284,70 @@ class FakeCourseServer:
         if not known:
             return httpx.Response(404, json={"message": "assignment not found"})
         return self.team(slug, rest, request)
+
+    def next_build(self) -> dict | None:
+        """
+        The build of the next answer: the queue's head, which stays when last.
+        """
+        return self.builds.pop(0) if len(self.builds) > 1 else self.builds[0]
+
+    def component(self, request: httpx.Request) -> httpx.Response:
+        rest = request.url.path.removeprefix(f"{BASE}/component").strip("/")
+        method = request.method
+        if not rest:
+            if method == "GET":
+                return httpx.Response(
+                    200, json=page(self.shown(c) for c in self.components.values())
+                )
+            if method == "PUT":
+                return self.put_component(request)
+        known = rest in self.components
+        if method == "GET" and known:
+            return httpx.Response(200, json=self.shown(self.components[rest]))
+        if method == "DELETE" and known:
+            self.components.pop(rest)
+            return httpx.Response(
+                200, json={"success": True, "message": "deleted", "deleted": True}
+            )
+        return httpx.Response(404, json={"message": "component not found"})
+
+    def shown(self, stored: dict) -> dict:
+        return {**stored, "build": self.next_build()}
+
+    def put_component(self, request: httpx.Request) -> httpx.Response:
+        content_type = request.headers.get("content-type", "")
+        parts: dict[str, bytes] = {}
+        if content_type.startswith("multipart/"):
+            message = BytesParser(policy=HTTP).parsebytes(
+                f"Content-Type: {content_type}\r\n\r\n".encode() + request.content
+            )
+            for part in message.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                parts[str(name)] = part.get_payload(decode=True)
+            body = json.loads(parts.pop("json"))
+        else:
+            body = json.loads(request.content)
+        slug = body["slug"]
+        current = self.components.get(slug)
+        if_match = request.headers.get("If-Match")
+        if request.headers.get("If-None-Match") == "*" and current is not None:
+            return httpx.Response(412, json={"message": "already exists"})
+        if if_match is not None and (
+            current is None or if_match != f'"{current["updatedAt"]}"'
+        ):
+            return httpx.Response(412, json={"message": "stale version"})
+        if self.blobs is not None:
+            self.blobs.update(parts)
+        stored = {
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            **(current or {}),
+            **body,
+            "sourceHash": "-".join(sorted(item["hash"] for item in body["files"])),
+            "updatedAt": self.tick(),
+        }
+        self.components[slug] = stored
+        self.component_uploads.append(sorted(parts))
+        return httpx.Response(200, json=self.shown(stored))
 
     def put_assignment(self, slug: str, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -376,6 +473,8 @@ class FakeCourseServer:
         parts = path.removeprefix(BASE + "/").split("/")
         if parts[0] == "resource":
             self.resources.pop(parts[1], None)
+        elif parts[0] == "component":
+            self.components.pop(parts[1], None)
         elif parts[0] == "time-slot":
             self.time_slots.pop(parts[1], None)
         elif parts[0] == "calendar-event":
