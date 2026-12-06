@@ -433,14 +433,26 @@ ou formato persistido.
 - **R22.** `astro.config.mjs` liga `security.csp` com `algorithm: "SHA-256"`,
   `scriptDirective.hashes` com os hashes dos `is:inline` de
   `src/layouts/Layout.astro` e das páginas de docs e do script de hidratação
-  do Solid, calculados no próprio config a partir das fontes (nada de hash
-  copiado à mão), `styleDirective.resources: ["'self'", "'unsafe-inline'"]`
-  e `directives: ["base-uri 'self'", "object-src 'none'"]`.
-- **R23.** `Layout.astro` chama `Astro.csp.insertScriptResource` com
-  `<origem>/_astro/`; as páginas de docs da API e do RPC acrescentam a pasta
-  `vendor/` delas. Nenhuma página de app fica com `'self'` em `script-src`.
+  do Solid (`generateHydrationScript()` sem a tag nem o `<!--xs-->`),
+  calculados no próprio config a partir das fontes (nada de hash copiado à
+  mão), `styleDirective.resources: ["'self'", "'unsafe-inline'"]` e
+  `directives: ["base-uri 'self'", "object-src 'none'", "frame-src <origem do
+  runner ou 'none'>"]`. O primeiro `is:inline` do `Layout.astro` define
+  `globalThis.__zod_globalConfig = { jitless: true }`, senão o teste de
+  `new Function` do Zod 4 gera violação de `eval` em quase toda página.
+- **R23.** `runnerOriginMiddleware` (`src/middleware.ts`), depois de `next()`,
+  troca o `'self'` de `script-src` no header do Astro por
+  `<origem do pedido>/_astro/`. Não dá para fazer no `Layout.astro` (o
+  `AppLayout` renderiza depois de o header sair) nem com
+  `context.csp.insertScriptResource` no middleware (sem efeito), e a origem
+  no config vira constante de build. As páginas de docs da API e do RPC
+  chamam `Astro.csp.insertScriptResource` com a pasta `vendor/` delas.
+  Nenhuma página de app fica com `'self'` em `script-src`. Handlers inline
+  (`onclick` em `src/pages/500.astro`, `onsubmit` em `src/pages/design/`)
+  viram `addEventListener` em script de bundle.
 - **R24.** Nenhuma página do tour gera `securitypolicyviolation`. O tour e as
-  fixtures de e2e passam a falhar quando um evento desses acontece.
+  fixtures de e2e passam a falhar quando um evento desses acontece (listener
+  via `addInitScript`); hoje o tour só falha em `pageerror` e 5xx.
 - **R25.** `strictDynamic` fica desligado: com ele, o que o loader de ilhas
   importa herda a confiança e o vetor `astro-island` volta.
 
@@ -547,6 +559,28 @@ teste da suíte padrão precisa de `elm`.
 - `codehood-components` com `build` estável e publicado (D12).
 
 ## Notas dos spikes
+
+### T0a: CSP por hash no tour (2026-12-06)
+
+- Com os ajustes de R22 e R23 aplicados numa build, o tour passou com 249
+  páginas, 5 papéis e 0 `securitypolicyviolation`. Header medido em `/home`:
+  `script-src http://localhost:4380/_astro/ <23 hashes>; style-src 'self'
+  'unsafe-inline'`, mais `frame-src` do runner, `base-uri`, `object-src` e o
+  `frame-ancestors 'self'` do middleware. O bloco do runner da `js-hello`
+  carregou sem violação.
+- O Astro manda a política como header, gera os hashes do loader de ilhas,
+  das diretivas e dos inline do bundle. Não cobre `is:inline` nem o script de
+  hidratação do Solid.
+- Única violação antes da linha do Zod: `script-src blocked=eval` em 232 de
+  249 páginas. `z.config({ jitless: true })` em `base.ts` não basta, porque
+  schemas do mdq e de `@/urls` nascem antes.
+- Vetor `astro-island`: com `'self'` em `script-src` o módulo injetado
+  executa; com a política final, é bloqueado (`script-src-elem`, inclusive no
+  retry `?astro-retry=`).
+- Não verificado: Firefox e WebKit, produção atrás do Caddy (a origem vem de
+  `context.url`, que depende de `allowedDomains`), `/design/*`, e `astro dev`
+  (o Astro não aplica CSP no dev; só vale em build).
+- Estimativa da T7: meio dia a um dia.
 
 ### T0b: medições do build (2026-12-06)
 

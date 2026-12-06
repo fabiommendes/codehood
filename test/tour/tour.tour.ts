@@ -30,7 +30,7 @@ const SETTLE_MS = 3000;
 
 const routes = discoverRoutes();
 
-test.use({ viewport: TOUR_VIEWPORT });
+test.use({ viewport: TOUR_VIEWPORT, seeded: true });
 test.describe.configure({ mode: "parallel" });
 
 /// The route that rendered what the browser shows: an error status means the
