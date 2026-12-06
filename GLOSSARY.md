@@ -52,6 +52,15 @@ once at creation and stored only as a SHA-256 hash, revocable individually, and
 sent as `Authorization: Bearer <key>`. A request authenticated by one acts as
 the key's owner.
 
+## Artefato do componente
+
+Also: component build
+Type: domain
+
+What building a componente interativo produces: the generated script, its CSS
+and its assets, served under `/components/<hash>/`. Shared by every course
+with the same source.
+
 ## Assignment
 
 Type: domain
@@ -144,6 +153,15 @@ grants `git clone` and `git pull` without logging in, like a [Blob](#blob)
 hash. One per repository, so it can be rotated alone. A team member also has
 one of their own, which pushes too, and may add a temporary one that expires
 after 2 hours, for a shared computer.
+
+## Componente interativo
+
+Also: component
+Type: domain
+
+A visual program written in Elm with the `codehood/component` package and
+embedded in course text as `![text](name.component)`. Instructors push its
+source; the server builds it and never accepts JavaScript.
 
 ## Counting answer
 
