@@ -30,7 +30,7 @@ const index = {
 
 /// Records what the build could see, for the test to read from the artifact.
 function writeProbe() {
-	const probe = { env: Object.keys(process.env).sort(), reads: {} };
+	const probe = { env: Object.keys(process.env).sort(), reads: {}, args };
 	for (const file of script.tryRead ?? []) {
 		try {
 			readFileSync(file);

@@ -58,6 +58,17 @@ Whenever a new command is created, document it in this file.
   start, its time slot and its week. Repairs events written under an older
   rule; running it again changes nothing.
 
+### Components
+
+`manage components rebuild [--course <course>]`
+: Queues again, for the installed `codehood-components`, the builds of
+  interactive components that failed (after a network problem, say), of
+  `<course>` (`discipline/instructor_edition`) or of every course. It only
+  writes the queue: the running server picks the builds up within seconds,
+  unless its loop stopped because builds were unavailable, which a restart
+  undoes. Exits with 1 when the builder is not installed. Running it again
+  changes nothing.
+
 ### Questions
 
 `manage upgrade-questions [--dry-run]`

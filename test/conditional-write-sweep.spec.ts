@@ -949,6 +949,8 @@ const EXEMPT: Record<string, string> = {
 		"no public update/upsert/delete; every transition is a compare-and-swap on the job's state and holder",
 	manualGrade:
 		"adds an instructor submission and a pass; takes no expectedUpdatedAt from the caller",
+	componentBuild:
+		"no public update/upsert/delete of a versioned model; it only moves Component.servedBuildId, a cache, through writeCache",
 };
 
 /// Models of `prisma/schema.prisma` that have an `updatedAt` column.

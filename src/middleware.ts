@@ -2,14 +2,14 @@ import { defineMiddleware, sequence } from "astro:middleware";
 import { APP_CSP, requestSide } from "@codehood/runner/server/routing";
 import { hasPerm } from "@/auth/permissions";
 import { clearSessionCookie } from "@/auth/session-cookie";
-import { db } from "@/db";
+import { bootComponentBuilds, db } from "@/db";
 import { startProcessMonitor } from "@/instrumentation/perf/process";
 import { measureRequest } from "@/instrumentation/perf/request";
 import { checkGitAtBoot } from "@/services/git/boot";
 import { urls } from "@/urls";
 import { SYSTEM } from "./auth/actor";
 import * as env from "./config/instance";
-import { RUNNER_ORIGIN, SESSION_COOKIE } from "./config/instance";
+import { COMPONENTS, RUNNER_ORIGIN, SESSION_COOKIE } from "./config/instance";
 
 /**
  * Answers 404 for `/runner/` paths on the app origin and for anything but
@@ -206,6 +206,11 @@ export const bufferHtmlMiddleware = defineMiddleware(async (_context, next) => {
 
 startProcessMonitor(() => db.gradingJob.totals({ actor: SYSTEM }));
 checkGitAtBoot();
+bootComponentBuilds({
+	build: db.componentBuild,
+	blob: db.blob,
+	config: COMPONENTS,
+});
 
 /**
  * Writes the performance line of each request and makes every service call
