@@ -117,6 +117,22 @@
 		]
 	},
 	{
+		"pattern": "/api/course/[discipline]/[course]/component",
+		"methods": [
+			"get",
+			"post",
+			"put"
+		]
+	},
+	{
+		"pattern": "/api/course/[discipline]/[course]/component/[slug]",
+		"methods": [
+			"delete",
+			"get",
+			"patch"
+		]
+	},
+	{
 		"pattern": "/api/course/[discipline]/[course]/exam",
 		"methods": [
 			"get",

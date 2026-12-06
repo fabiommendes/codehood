@@ -41,6 +41,16 @@ class BlobMissingResult(Model):
     missing: list[str]
 
 
+class Build(Model):
+    model_config = ConfigDict(populate_by_name=True)
+
+    state: Literal["QUEUED", "RUNNING", "OK", "FAILED"]
+    builder: str
+    tag: str | None
+    log: str | None
+    finished_at: str | None = Field(alias="finishedAt")
+
+
 class CalendarEventCreate(Model):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -222,6 +232,11 @@ class FailGradingJobRequest(Model):
 
 class FailGradingJobResponse(Model):
     state: Literal["QUEUED", "CLAIMED", "DONE", "FAILED", "CANCELLED"]
+
+
+class FilesItem(Model):
+    path: str
+    hash: str
 
 
 class GradeReleaseRefusedShape(Model):
@@ -628,6 +643,24 @@ class AssignmentPut(Model):
     template: str | None = None
     restrictions: Restrictions | None = None
     checkpoints: list[AssignmentPutCheckpointsItem] | None = None
+    rev: str | None = None
+
+
+class Component(Model):
+    model_config = ConfigDict(populate_by_name=True)
+
+    slug: str
+    source_hash: str = Field(alias="sourceHash")
+    files: list[FilesItem]
+    rev: str | None
+    build: Build | None
+    created_at: str = Field(alias="createdAt")
+    updated_at: str = Field(alias="updatedAt")
+
+
+class ComponentCreate(Model):
+    slug: str
+    files: list[FilesItem]
     rev: str | None = None
 
 
@@ -1351,6 +1384,11 @@ class TimeSlotCreate(Model):
     duration: Duration
 
 
+class UpdateComponentRequest(Model):
+    files: list[FilesItem] | None = None
+    rev: str | None = None
+
+
 class UpdateExamRequest(Model):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -1448,6 +1486,12 @@ class CourseGradesResponseStudentsItem(Model):
         | CourseGradesResponseStudentsItemShape3
         | CourseGradesResponseStudentsItemShape,
     ]
+
+
+class ListComponentResponse(Model):
+    items: list[Component]
+    next: str | None
+    prev: str | None
 
 
 class ListCourseResponse(Model):
@@ -2030,6 +2074,30 @@ def create_calendar_event(
     raise CodehoodAPIError(response.status_code, Model())
 
 
+def create_component(
+    *,
+    discipline: str,
+    course: str,
+    body: ComponentCreate,
+    client: httpx.Client | None = None,
+) -> Component:
+    """
+    Creates a new Component.
+    """
+    client = client if client is not None else get_client()
+    response = client.post(
+        "/api/course/{discipline}/{course}/component".format(
+            discipline=discipline, course=course
+        ),
+        json=body.model_dump(mode="json", by_alias=True),
+        headers=auth_headers(client),
+    )
+    if response.status_code == 200:
+        return Component.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
 def create_course(*, body: CourseCreate, client: httpx.Client | None = None) -> Course:
     """
     Creates a new Course.
@@ -2236,6 +2304,35 @@ def delete_calendar_event(
     response = client.delete(
         "/api/course/{discipline}/{course}/calendar-event/{week}/{timeSlot}".format(
             discipline=discipline, course=course, week=week, timeSlot=time_slot
+        ),
+        headers={**auth_headers(client), **header_params({"If-Match": if_match})},
+    )
+    if response.status_code == 412:
+        raise PreconditionFailed(
+            response.status_code,
+            PreconditionFailed.Payload.model_validate(response.json()),
+        )
+    if response.status_code == 200:
+        return Deleted.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
+def delete_component(
+    *,
+    discipline: str,
+    course: str,
+    slug: str,
+    if_match: str | None = None,
+    client: httpx.Client | None = None,
+) -> Deleted:
+    """
+    Delete a single Component by primary key.
+    """
+    client = client if client is not None else get_client()
+    response = client.delete(
+        "/api/course/{discipline}/{course}/component/{slug}".format(
+            discipline=discipline, course=course, slug=slug
         ),
         headers={**auth_headers(client), **header_params({"If-Match": if_match})},
     )
@@ -2591,6 +2688,30 @@ def list_calendar_event(
     raise CodehoodAPIError(response.status_code, Model())
 
 
+def list_component(
+    *,
+    discipline: str,
+    course: str,
+    slugs: list[str] | None = None,
+    client: httpx.Client | None = None,
+) -> ListComponentResponse:
+    """
+    Find multiple Components.
+    """
+    client = client if client is not None else get_client()
+    response = client.get(
+        "/api/course/{discipline}/{course}/component".format(
+            discipline=discipline, course=course
+        ),
+        params=query_params({"slugs": slugs}),
+        headers=auth_headers(client),
+    )
+    if response.status_code == 200:
+        return ListComponentResponse.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
 def list_course(
     *,
     instructor: str | None = None,
@@ -2936,6 +3057,25 @@ def read_calendar_event(
     )
     if response.status_code == 200:
         return CalendarEvent.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
+def read_component(
+    *, discipline: str, course: str, slug: str, client: httpx.Client | None = None
+) -> Component:
+    """
+    Find a single Component.
+    """
+    client = client if client is not None else get_client()
+    response = client.get(
+        "/api/course/{discipline}/{course}/component/{slug}".format(
+            discipline=discipline, course=course, slug=slug
+        ),
+        headers=auth_headers(client),
+    )
+    if response.status_code == 200:
+        return Component.model_validate(response.json())
     response.raise_for_status()
     raise CodehoodAPIError(response.status_code, Model())
 
@@ -3694,6 +3834,37 @@ def update_calendar_event(
     raise CodehoodAPIError(response.status_code, Model())
 
 
+def update_component(
+    *,
+    discipline: str,
+    course: str,
+    slug: str,
+    if_match: str | None = None,
+    body: UpdateComponentRequest,
+    client: httpx.Client | None = None,
+) -> Component:
+    """
+    Update a single Component.
+    """
+    client = client if client is not None else get_client()
+    response = client.patch(
+        "/api/course/{discipline}/{course}/component/{slug}".format(
+            discipline=discipline, course=course, slug=slug
+        ),
+        json=body.model_dump(mode="json", by_alias=True),
+        headers={**auth_headers(client), **header_params({"If-Match": if_match})},
+    )
+    if response.status_code == 412:
+        raise PreconditionFailed(
+            response.status_code,
+            PreconditionFailed.Payload.model_validate(response.json()),
+        )
+    if response.status_code == 200:
+        return Component.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
 def update_course(
     *,
     discipline: str,
@@ -4006,6 +4177,40 @@ def upsert_calendar_event(
         )
     if response.status_code == 200:
         return CalendarEvent.model_validate(response.json())
+    response.raise_for_status()
+    raise CodehoodAPIError(response.status_code, Model())
+
+
+def upsert_component(
+    *,
+    discipline: str,
+    course: str,
+    if_match: str | None = None,
+    if_none_match: Literal["*"] | None = None,
+    body: ComponentCreate,
+    client: httpx.Client | None = None,
+) -> Component:
+    """
+    Upsert a single Component. Creates if it does not exist, update otherwise.
+    """
+    client = client if client is not None else get_client()
+    response = client.put(
+        "/api/course/{discipline}/{course}/component".format(
+            discipline=discipline, course=course
+        ),
+        json=body.model_dump(mode="json", by_alias=True),
+        headers={
+            **auth_headers(client),
+            **header_params({"If-Match": if_match, "If-None-Match": if_none_match}),
+        },
+    )
+    if response.status_code == 412:
+        raise PreconditionFailed(
+            response.status_code,
+            PreconditionFailed.Payload.model_validate(response.json()),
+        )
+    if response.status_code == 200:
+        return Component.model_validate(response.json())
     response.raise_for_status()
     raise CodehoodAPIError(response.status_code, Model())
 
