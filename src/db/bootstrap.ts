@@ -2222,7 +2222,7 @@ async function seedReleasedQuiz(
 			op: "FACTOR",
 			value: "0",
 			reason: "Resposta igual à da colega ao lado.",
-			notes: "Vi a folha da Hamilton aberta na mesa dela durante a prova.",
+			notes: "Viu a folha da Hamilton, aberta na mesa ao lado, durante a prova.",
 		},
 		{ actor: instructor },
 	);
