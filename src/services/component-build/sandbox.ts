@@ -2,7 +2,7 @@
  * The bubblewrap command line that runs a build with only the files it needs.
  */
 
-import { existsSync, lstatSync, readlinkSync } from "node:fs";
+import { lstatSync, readlinkSync } from "node:fs";
 import path from "node:path";
 
 /** What a sandboxed build may see. */
@@ -19,6 +19,27 @@ export interface SandboxMounts {
 
 /// Top-level directories that are links into `/usr` on a merged-usr system.
 const SYSTEM_LINKS = ["/bin", "/sbin", "/lib", "/lib32", "/lib64"];
+
+/**
+ * The `bwrap` arguments that recreate the top-level links into `/usr` as the machine has them.
+ *
+ * Distributions differ: `/lib64` points to `usr/lib` on Arch and to `usr/lib64` on Debian and Ubuntu.
+ *
+ * @params root Where the system is read from; tests pass a folder that imitates one.
+ */
+export function systemLinkArgs(root = "/"): string[] {
+	const args: string[] = [];
+	for (const link of SYSTEM_LINKS) {
+		const stats = lstatSync(path.join(root, link), { throwIfNoEntry: false });
+		if (!stats) continue;
+		if (stats.isSymbolicLink()) {
+			args.push("--symlink", readlinkSync(path.join(root, link)), link);
+		} else {
+			args.push("--ro-bind", link, link);
+		}
+	}
+	return args;
+}
 
 /// Files of `/etc` a build needs: certificates, name resolution, the loader cache.
 const ETC_FILES = [
@@ -65,14 +86,7 @@ export function bwrapArgs(mounts: SandboxMounts): string[] {
 		"/usr",
 		"/usr",
 	];
-	for (const link of SYSTEM_LINKS) {
-		if (!existsSync(link)) continue;
-		if (lstatSync(link).isSymbolicLink()) {
-			args.push("--symlink", readlinkSync(link), link);
-		} else {
-			args.push("--ro-bind", link, link);
-		}
-	}
+	args.push(...systemLinkArgs());
 	for (const file of ETC_FILES) args.push("--ro-bind-try", file, file);
 	args.push("--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp");
 	const writable = outermost(mounts.writable);

@@ -8,6 +8,7 @@ import { accessSync, constants, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { CodehoodConfig } from "@/config";
+import { systemLinkArgs } from "./sandbox";
 
 /** The settings of the `components` block of the instance configuration. */
 export type ComponentsConfig = CodehoodConfig["components"];
@@ -99,26 +100,20 @@ function probe(file: string, args: string[]): Promise<boolean> {
 }
 
 /// Arguments of a bubblewrap run that does nothing but start.
-export const BWRAP_PROBE_ARGS = [
-	"--unshare-all",
-	"--ro-bind",
-	"/usr",
-	"/usr",
-	"--symlink",
-	"usr/bin",
-	"/bin",
-	"--symlink",
-	"usr/lib",
-	"/lib",
-	"--symlink",
-	"usr/lib",
-	"/lib64",
-	"/usr/bin/true",
-];
+function bwrapProbeArgs(): string[] {
+	return [
+		"--unshare-all",
+		"--ro-bind",
+		"/usr",
+		"/usr",
+		...systemLinkArgs(),
+		"/usr/bin/true",
+	];
+}
 
 /** Whether `bwrap` can create the namespaces a build needs on this machine. */
 export function bwrapWorks(bwrap: string): Promise<boolean> {
-	return probe(bwrap, BWRAP_PROBE_ARGS);
+	return probe(bwrap, bwrapProbeArgs());
 }
 
 /** The arguments that put a command in a cgroup scope limited to `bytes` of memory. */

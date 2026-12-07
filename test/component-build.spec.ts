@@ -5,6 +5,7 @@ import {
 	readFile,
 	rm,
 	stat,
+	symlink,
 	writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -21,7 +22,7 @@ import {
 	locateTools,
 	runBuild,
 } from "@/services/component-build";
-import { bwrapArgs } from "@/services/component-build/sandbox";
+import { bwrapArgs, systemLinkArgs } from "@/services/component-build/sandbox";
 
 const FAKE_CLI = path.resolve("test/fixtures/fake-codehood-components");
 
@@ -356,6 +357,34 @@ test.describe("bwrapArgs", () => {
 		);
 		expect(binds("--ro-bind")).not.toContain("/usr/lib/node");
 		expect(args.join(" ")).not.toMatch(/\.env|dev\.db|storage/);
+	});
+});
+
+test.describe("systemLinkArgs", () => {
+	test("recreates each link into /usr where the machine points it", async () => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "system-links-"));
+		try {
+			await mkdir(path.join(root, "sbin"));
+			await symlink("usr/bin", path.join(root, "bin"));
+			await symlink("usr/lib", path.join(root, "lib"));
+			await symlink("usr/lib64", path.join(root, "lib64"));
+			expect(systemLinkArgs(root)).toEqual([
+				"--symlink",
+				"usr/bin",
+				"/bin",
+				"--ro-bind",
+				"/sbin",
+				"/sbin",
+				"--symlink",
+				"usr/lib",
+				"/lib",
+				"--symlink",
+				"usr/lib64",
+				"/lib64",
+			]);
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
 	});
 });
 

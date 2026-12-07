@@ -255,10 +255,12 @@ The server compiles the Elm components that instructors embed in course text
 (ADR 0025). The build runs on the server, so the host needs:
 
 - `elm` 0.19.2 in the `PATH`, or its path in `components.elm`.
-- `bwrap` (bubblewrap), which hides the server's files from the build. On
-  Ubuntu 24.04 the apt package brings the AppArmor profile that allows user
-  namespaces. Without it, builds are unavailable unless `components.sandbox` is
-  false, which is for development only.
+- `bwrap` (bubblewrap), which hides the server's files from the build.
+  Ubuntu 24.04 refuses user namespaces to programs without an AppArmor profile
+  that allows them, and the apt package ships none: add one for
+  `/usr/bin/bwrap` with `userns,`. Without a working `bwrap`, builds are
+  unavailable unless `components.sandbox` is false, which is for development
+  only.
 - Outbound access to `package.elm-lang.org` and `github.com`, where the
   compiler downloads packages. The package `fabiommendes/codehood-component` is
   not downloaded: the CLI carries it.

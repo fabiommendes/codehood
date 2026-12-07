@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- O teste do `bwrap` na partida do servidor supunha o `/lib64` do Arch, e no
+  Ubuntu os builds de componentes ficavam indisponíveis.
+
 ## 0.9.0 (2026-12-07)
 
 ### Added
