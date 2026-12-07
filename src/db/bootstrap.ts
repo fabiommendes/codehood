@@ -2222,7 +2222,8 @@ async function seedReleasedQuiz(
 			op: "FACTOR",
 			value: "0",
 			reason: "Resposta igual à da colega ao lado.",
-			notes: "Viu a folha da Hamilton, aberta na mesa ao lado, durante a prova.",
+			notes:
+				"Viu a folha da Hamilton, aberta na mesa ao lado, durante a prova.",
 		},
 		{ actor: instructor },
 	);
