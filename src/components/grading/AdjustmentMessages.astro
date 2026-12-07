@@ -28,8 +28,8 @@ const label = "text-xs font-medium uppercase tracking-wide text-muted";
   </div>
   {
     notes?.trim() && (
-      <div role="group" aria-label={m.grades_adjustment_notes()} class="rounded-box border border-dashed border-edge bg-base-200/60 px-3 py-2">
-        <p class={label}>{m.grades_adjustment_notes()} · {m.grades_adjustment_notes_hint()}</p>
+      <div role="group" aria-label={m.grades_adjustment_instructor_notes()} class="rounded-box border border-dashed border-edge bg-base-200/60 px-3 py-2">
+        <p class={label}>{m.grades_adjustment_instructor_notes()}</p>
         <p class="mt-0.5 whitespace-pre-wrap">{notes}</p>
       </div>
     )

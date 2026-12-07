@@ -74,15 +74,15 @@ test("the reason and the internal note are shown apart", async ({ page }) => {
 
 	const ana = rows(page).filter({ hasText: "Ana Prado" });
 	await expect(
-		ana.getByRole("group", { name: "Shown to the student" }),
+		ana.getByRole("group", { name: "Student feedback" }),
 	).toContainText("Copied from a neighbour");
-	await expect(ana.getByRole("group", { name: "Internal note" })).toContainText(
-		"Seen twice by the proctor",
-	);
+	await expect(
+		ana.getByRole("group", { name: "Instructor's notes" }),
+	).toContainText("Seen twice by the proctor");
 	const bia = rows(page).filter({ hasText: "Bia Lima" });
-	await expect(bia.getByRole("group", { name: "Internal note" })).toHaveCount(
-		0,
-	);
+	await expect(
+		bia.getByRole("group", { name: "Instructor's notes" }),
+	).toHaveCount(0);
 });
 
 test("the filters are links that narrow the list", async ({ page }) => {

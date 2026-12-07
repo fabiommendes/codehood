@@ -457,10 +457,10 @@ test("a zeroed exam shows the reason for the student and the instructors' note, 
 	});
 	await page.goto(`${w.examUrl}/attempts/${w.ana.username}`);
 	await expect(
-		summary(page).getByRole("group", { name: "Shown to the student" }),
+		summary(page).getByRole("group", { name: "Student feedback" }),
 	).toContainText("Copied answers");
 	await expect(
-		summary(page).getByRole("group", { name: "Internal note" }),
+		summary(page).getByRole("group", { name: "Instructor's notes" }),
 	).toContainText("Same answers as Bia");
 
 	await summary(page).getByRole("button", { name: "Edit" }).click();
@@ -473,10 +473,10 @@ test("a zeroed exam shows the reason for the student and the instructors' note, 
 	await edit.getByRole("button", { name: "Save" }).click();
 	await expect(edit).toBeHidden();
 	await expect(
-		summary(page).getByRole("group", { name: "Internal note" }),
+		summary(page).getByRole("group", { name: "Instructor's notes" }),
 	).toContainText("Same answers as Bia, Q2 to Q4");
 	await expect(
-		summary(page).getByRole("group", { name: "Shown to the student" }),
+		summary(page).getByRole("group", { name: "Student feedback" }),
 	).toContainText("Copied answers");
 });
 
@@ -500,10 +500,10 @@ test("a sanctioned question shows its reason and note, and a sanction without a 
 	await page.goto(`${w.examUrl}/attempts/${w.bia.username}`);
 	const first = page.getByRole("article", { name: "Question 1", exact: true });
 	await expect(
-		first.getByRole("group", { name: "Shown to the student" }),
+		first.getByRole("group", { name: "Student feedback" }),
 	).toContainText("Answer copied from the web");
 	await expect(
-		first.getByRole("group", { name: "Internal note" }),
+		first.getByRole("group", { name: "Instructor's notes" }),
 	).toContainText("Found on a forum");
 
 	await first.getByRole("button", { name: "Edit" }).click();
@@ -517,9 +517,9 @@ test("a sanctioned question shows its reason and note, and a sanction without a 
 
 	const second = page.getByRole("article", { name: "Question 2", exact: true });
 	await expect(
-		second.getByRole("group", { name: "Shown to the student" }),
+		second.getByRole("group", { name: "Student feedback" }),
 	).toContainText("No reason given");
 	await expect(
-		second.getByRole("group", { name: "Internal note" }),
+		second.getByRole("group", { name: "Instructor's notes" }),
 	).toHaveCount(0);
 });
