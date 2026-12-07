@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- O chalk-worker corrige questões `code` em Prolog com o perfil
+  `prolog-plunit` (`--worker prolog-plunit`; precisa de `swipl`). As fontes de
+  teste viram o `tests.pl` do perfil, e cada caso do plunit é localizado pela
+  unidade e pelo nome, na cláusula `test(...)` que o define, e cai na região
+  `mdq:` acima dela. O relatório mostra o caso como `unidade:teste`. Uma
+  execução Prolog ganha tempo para cada teste chegar ao seu próprio limite
+  (5 s), então testes em laço falham sozinhos em vez de derrubar o envio.
+
 ## 0.8.0 (2026-12-02)
 
 ### Added

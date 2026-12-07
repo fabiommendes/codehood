@@ -1,6 +1,6 @@
 from conftest import PROLOG_TESTS
 
-from chalk_worker.locate import locate_prolog, prolog_units
+from chalk_worker.locate import locate_prolog, prolog_test_heads, prolog_units
 
 
 def test_units_in_order() -> None:
@@ -38,6 +38,87 @@ def test_quoted_and_compound_names() -> None:
     assert locate_prolog([src], "minha unidade", "com, vírgula") == (0, 2)
     assert locate_prolog([src], "minha unidade", "par(1,[a,b])") == (0, 3)
     assert locate_prolog([src], "minha unidade", "it's") == (0, 4)
+
+
+def test_indented_head() -> None:
+    src = ":- begin_tests(u).\n  test(indentado) :- true.\n:- end_tests(u).\n"
+    assert locate_prolog([src], "u", "indentado") == (0, 2)
+
+
+def test_name_on_the_next_line() -> None:
+    src = ":- begin_tests(u).\ntest(\n    quebrado, [true]) :- true.\n:- end_tests(u).\n"
+    assert locate_prolog([src], "u", "quebrado") == (0, 2)
+
+
+def test_string_name() -> None:
+    src = ':- begin_tests(u).\ntest("str") :- true.\n:- end_tests(u).\n'
+    assert locate_prolog([src], "u", "str") == (0, 2)
+
+
+def test_heads_in_block_comments_are_ignored() -> None:
+    src = (
+        ":- begin_tests(u).\n"
+        "/*\n"
+        "test(x) :- fail.\n"
+        "*/\n"
+        "% mdq: [+1] x\n"
+        "test(x) :- true.\n"
+        ":- end_tests(u).\n"
+    )
+    assert locate_prolog([src], "u", "x") == (0, 6)
+    assert prolog_test_heads(src) == 1
+
+
+def test_block_comment_start_inside_line_comments_and_quotes() -> None:
+    src = (
+        "% testes de src/*.pl\n"
+        ":- begin_tests(u).\n"
+        "% mdq: [+1] aceita caminhos como src/*.pl\n"
+        "test(a) :- true.\n"
+        "test(glob, [true(X == 'src/*.pl')]) :- X = 'src/*.pl'.\n"
+        "test(c) :- atom_codes(A, [0'/, 0'*]), A == '/*'.\n"
+        "test(d) :- true.\n"
+        ":- end_tests(u).\n"
+        ":- begin_tests(v).\n"
+        "test(b) :- true.\n"
+        ":- end_tests(v).\n"
+    )
+    assert prolog_units(src) == ["u", "v"]
+    assert prolog_test_heads(src) == 5
+    assert locate_prolog([src], "u", "a") == (0, 4)
+    assert locate_prolog([src], "u", "c") == (0, 6)
+    assert locate_prolog([src], "u", "d") == (0, 7)
+    assert locate_prolog([src], "v", "b") == (0, 10)
+
+
+def test_numbers_in_a_base_do_not_open_quotes() -> None:
+    src = (
+        ":- begin_tests(a).\n"
+        "test(w) :- X = 16'FF, X == 255, 2'101 =:= 5.\n"
+        "test(after) :- 0''' =:= 39.\n"
+        ":- end_tests(a).\n"
+        ":- begin_tests(b).\n"
+        "test(q) :- atom('q').\n"
+        ":- end_tests(b).\n"
+    )
+    assert prolog_units(src) == ["a", "b"]
+    assert locate_prolog([src], "a", "after") == (0, 3)
+    assert locate_prolog([src], "b", "q") == (0, 6)
+
+
+def test_a_call_to_test_in_a_body_is_not_a_head() -> None:
+    src = (
+        ":- begin_tests(u).\n"
+        "test(d) :-\n"
+        "    test(e).\n"
+        "% mdq: [+1] e\n"
+        "test(e) :- X =.. [f, a], X == f(a).\n"
+        "test(f) :- true.\n"
+        ":- end_tests(u).\n"
+    )
+    assert locate_prolog([src], "u", "e") == (0, 5)
+    assert locate_prolog([src], "u", "f") == (0, 6)
+    assert prolog_test_heads(src) == 3
 
 
 def test_test_outside_a_unit_is_ignored() -> None:

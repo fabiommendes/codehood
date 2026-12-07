@@ -24,7 +24,7 @@ from chalk_grader.task import Task
 from mdq.models import CodeQuestion, RunnerReport
 
 from .examples import ExampleError, answer_module, examples_module, module_name
-from .locate import elm_module, prolog_units
+from .locate import elm_module, prolog_test_heads, prolog_units
 from .report import Run, to_report
 
 __all__ = [
@@ -140,6 +140,9 @@ class QuestionGrader:
         if self.question.reference_solution is None:
             raise ReferenceError("the question has no reference solution (answer key)")
         _write_template(self.question, self._template)
+        # The run that collects the tests needs the time too: guess their
+        # number from the heads in the sources, and fix it once collected.
+        self._fit_timeout(_count_prolog_tests(self.question))
         try:
             self._grader.prepare()
         except ReferenceMemoryLimit as e:
@@ -231,6 +234,13 @@ def _with_header[T: (str, None)](language: str | None, file: str | None, text: T
     if language != "elm" or text is None or elm_module(text) is not None:
         return text
     return f"module {answer_module(file or '')} exposing (..)\n\n{text}"  # type: ignore[return-value]
+
+
+def _count_prolog_tests(question: CodeQuestion) -> int:
+    """The `test(` heads of the test sources of a Prolog question."""
+    if question.language != "prolog":
+        return 0
+    return sum(prolog_test_heads(source.text or "") for source in question.tests)
 
 
 def _write_template(question: CodeQuestion, template: Path) -> None:

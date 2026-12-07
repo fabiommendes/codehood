@@ -65,8 +65,34 @@ def test_a_loop_fails_only_its_tests(grader) -> None:
 
 
 def test_run_timeout_covers_every_test(grader) -> None:
-    # 4 tests of 5 s each, and the margin of the run.
-    assert grader._grader.conf.timeout >= 4 * 5
+    # 4 tests of 5 s each, 1 s of start each, and the margin of the run.
+    assert grader._grader.conf.timeout == 4 * (5 + 1) + 30
+
+
+def test_explicit_timeout_is_kept(tmp_path) -> None:
+    q = CodeQuestion.model_validate(prolog_question_doc())
+    g = QuestionGrader(q, tmp_path / "work", sandbox="none", timeout=12)
+    g.prepare()
+    assert g._grader.conf.timeout == 12
+
+
+#: More looping tests than the default run (30 s) has time for.
+MANY_LOOPS = (
+    ":- begin_tests(lacos).\n"
+    + "".join(f"test(l{i}, [true(S == 0)]) :- soma([], S).\n" for i in range(7))
+    + "% mdq: [+1] Soma um elemento\n"
+    + "test(um, [true(S == 7)]) :- soma([7], S).\n"
+    + ":- end_tests(lacos).\n"
+)
+
+
+def test_many_loops_do_not_time_out_the_run(tmp_path) -> None:
+    tests = [{"format": "prolog", "text": MANY_LOOPS}]
+    g = grader_for(tmp_path, tests=tests)
+    g.prepare()
+    v = verdicts(g.grade(EMPTY_LOOPS))
+    assert v["lacos:um"] == (10, "pass")
+    assert {v[f"lacos:l{i}"][1] for i in range(7)} == {"fail"}
 
 
 def test_unit_opened_by_two_sources(tmp_path) -> None:
