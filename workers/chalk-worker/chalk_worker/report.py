@@ -16,7 +16,7 @@ from chalk_grader.graded import Graded
 from mdq.models import CodeQuestion, ReportCase, RunnerReport
 
 from . import __version__
-from .locate import elm_module, locate_elm
+from .locate import elm_module, locate_elm, locate_prolog
 
 __all__ = ["Run", "clean_build", "to_report"]
 
@@ -28,7 +28,7 @@ type TestKey = tuple[str, str]
 #: Finds the (source, line) of a case from the texts of the sources and its key.
 type Locator = Callable[[Sequence[str], str, str], tuple[int, int] | None]
 
-LOCATORS: dict[str, Locator] = {"elm": locate_elm}
+LOCATORS: dict[str, Locator] = {"elm": locate_elm, "prolog": locate_prolog}
 
 #: Start of the feedback chalk-grader writes for a build error.
 BUILD_PREFIX = "The code does not compile:"
@@ -139,7 +139,13 @@ def _cases(
         fields = {"message": message} if message else {}
         # The generated module of an examples block is an implementation
         # detail: its tests are shown by the name of the example alone.
-        shown = key[1] if elm_module(texts[source]) is None else name or key[1]
+        # plunit names repeat across units, so a test goes by `unit:test`.
+        if question.language == "prolog":
+            shown = f"{key[0]}:{key[1]}"
+        elif elm_module(texts[source]) is None:
+            shown = key[1]
+        else:
+            shown = name or key[1]
         cases.append(ReportCase(source=source, line=line, verdict=status, id=shown, **fields))
     return cases
 

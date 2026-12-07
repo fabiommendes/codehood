@@ -9,10 +9,12 @@ scores the report by the rubric of the question.
 
 Use it for questions that need an environment only the teacher has. Linux
 only, with bubblewrap 0.8.0 or later for the sandbox (Ubuntu 22.04 ships
-0.6.1). Languages: Elm (`elm-test`; needs `node`, `elm` and `elm-test`).
+0.6.1). Languages: Elm (`elm-test`; needs `node`, `elm` and `elm-test`) and
+Prolog (`prolog-plunit`; needs `swipl`). Without `--worker`, it takes only
+`elm-test` jobs; repeat the option to take both.
 
 ```sh
-CODEHOOD_BOT_KEY=<key> chalk-worker [--server <url>] [--worker elm-test]
+CODEHOOD_BOT_KEY=<key> chalk-worker [--server <url>] [--worker elm-test] [--worker prolog-plunit]
     [--exam <slug> | --discipline <slug> | --course <discipline>/<user>_<edition>]
     [--jobs N] [--memory 512MiB] [--memory-reserve 512MiB]
     [--poll 10] [--lease 120] [--once] [--tui/--no-tui]
@@ -84,7 +86,11 @@ How a job is graded:
    answer key. The first job of each question builds the project (Elm: an
    `elm.json` with the packages of the browser runner, one test module per
    source), fills the package cache and runs the reference solution, which
-   must pass every test.
+   must pass every test. Prolog: the test sources, one after the other, in
+   `tests.pl`; each source opens its own plunit units, and a case is
+   located by its unit and test name (shown as `unit:test`). A Prolog run
+   gets the time for every test to reach its own timeout (5 s), plus 30 s,
+   so tests that loop fail alone instead of timing out the whole answer.
 2. The answer is graded with the profile of its `language`. Each JUnit case
    is located in the sources (`source`, `line`) so the server can tell which
    rubric item owns it; a case not found is left out of the report.
@@ -147,7 +153,7 @@ uv run ruff check && uv run pytest
 ```
 
 The Elm tests download packages on the first run and are skipped without
-`elm`, `elm-test` and `node`. The tests of the cgroups (`tests/test_cgroup.py`)
+`elm`, `elm-test` and `node`; the Prolog tests are skipped without `swipl`. The tests of the cgroups (`tests/test_cgroup.py`)
 need a delegated scope and the pytest of the virtualenv, not `uv run` (uv
 would share the scope):
 

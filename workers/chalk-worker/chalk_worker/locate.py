@@ -13,13 +13,17 @@ from collections.abc import Sequence
 
 from .examples import locate_example, module_name
 
-__all__ = ["elm_module", "locate_elm"]
+__all__ = ["elm_module", "locate_elm", "locate_prolog", "prolog_units"]
 
 _MODULE = re.compile(r"^(?:port\s+|effect\s+)?module\s+([A-Z][\w.]*)", re.MULTILINE)
 _STRING = r'"((?:[^"\\\n]|\\.)*)"'
 _CASE = re.compile(r"\b(?:test|todo|fuzz\d?|fuzzWith)\b[^\"\n]*?" + _STRING)
 _DESCRIBE = re.compile(r"\bdescribe\s+" + _STRING)
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r"}
+_ATOM = r"('(?:[^'\\\n]|\\.|'')*'|[a-z]\w*)"
+_BEGIN_TESTS = re.compile(r"^\s*:-\s*begin_tests\(\s*" + _ATOM)
+_END_TESTS = re.compile(r"^\s*:-\s*end_tests\(")
+_TEST_HEAD = re.compile(r"^test\(\s*")
 
 
 def elm_module(text: str) -> str | None:
@@ -62,6 +66,75 @@ def locate_elm(sources: Sequence[str], classname: str, name: str) -> tuple[int, 
                     return index, number
         return index, found[0][0]
     return None
+
+
+def prolog_units(text: str) -> list[str]:
+    """
+    The plunit units the Prolog source opens with `:- begin_tests(Unit)`, in
+    order.
+    """
+    return [_unquote(m[1]) for line in text.splitlines() if (m := _BEGIN_TESTS.match(line))]
+
+
+def locate_prolog(sources: Sequence[str], classname: str, name: str) -> tuple[int, int] | None:
+    """
+    The (source index, line) of a plunit test from its JUnit `classname` (the
+    unit) and `name` (the test), or None when it is not found.
+
+    The line is the one that starts with the head `test(Name` inside the
+    unit, so the test falls in the region of the `mdq:` annotation above it.
+    """
+    for index, text in enumerate(sources):
+        unit: str | None = None
+        for number, line in enumerate(text.splitlines(), start=1):
+            if begin := _BEGIN_TESTS.match(line):
+                unit = _unquote(begin[1])
+            elif _END_TESTS.match(line):
+                unit = None
+            elif unit == classname and _test_name(line) == name:
+                return index, number
+    return None
+
+
+def _test_name(line: str) -> str | None:
+    """
+    The name of the test whose head starts the line, as plunit prints it with
+    `~w`, or None. The name ends at the first `,` or `)` outside brackets and
+    quotes.
+    """
+    head = _TEST_HEAD.match(line)
+    if head is None:
+        return None
+    rest = line[head.end() :]
+    depth = 0
+    quote: str | None = None
+    escaped = False
+    for i, char in enumerate(rest):
+        if escaped:
+            escaped = False
+        elif quote:
+            if char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}" and depth:
+            depth -= 1
+        elif char in ",)" and not depth:
+            name = rest[:i].strip()
+            # `~w` writes a compound with no spaces between its arguments.
+            return _unquote(name) if name.startswith("'") else re.sub(r"\s+", "", name)
+    return None
+
+
+def _unquote(atom: str) -> str:
+    """A Prolog atom as `~w` prints it: without its quotes and escapes."""
+    if len(atom) >= 2 and atom[0] == atom[-1] == "'":
+        return _unescape(atom[1:-1].replace("''", "'"))
+    return atom
 
 
 def _unescape(text: str) -> str:

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from chalk_grader import disqualification as dq
 from chalk_grader import models
+from chalk_grader.graded import DEFAULT_TIMEOUT
 from chalk_grader.profile_grader import ProfileGrader, resolve_profile
 from chalk_grader.profiles import PrepareError, ReferenceMemoryLimit
 from chalk_grader.script_runner import RunError
@@ -23,7 +24,7 @@ from chalk_grader.task import Task
 from mdq.models import CodeQuestion, RunnerReport
 
 from .examples import ExampleError, answer_module, examples_module, module_name
-from .locate import elm_module
+from .locate import elm_module, prolog_units
 from .report import Run, to_report
 
 __all__ = [
@@ -36,9 +37,13 @@ __all__ = [
 ]
 
 #: The chalk-grader profile of each language a question may declare.
-PROFILE_BY_LANGUAGE = {"elm": "elm-test"}
+PROFILE_BY_LANGUAGE = {"elm": "elm-test", "prolog": "prolog-plunit"}
 
 MiB = 1024 * 1024
+
+#: Seconds a prolog-plunit run gets beyond the time of its tests: the build
+#: check and the listing of the tests.
+RUN_MARGIN = 30.0
 
 
 def run_vars(memory: int | None = None) -> dict[str, str]:
@@ -106,6 +111,7 @@ class QuestionGrader:
             raise ReferenceError(f"no profile for language {language!r}")
         self._answer = _answer_path(language, question.file or "")
         self._template = workdir / "template"
+        self._timeout = timeout
         self._grader = ProfileGrader(
             script=None,
             task=Task(question.id or "question", "codehood", root=workdir, template=self._template),
@@ -146,8 +152,10 @@ class QuestionGrader:
             ) from None
         except (PrepareError, OSError, RuntimeError) as e:
             raise PrepareFailed(f"cannot prepare the profile: {e}") from None
-        if not self._grader.prepare().tests:
+        tests = self._grader.prepare().tests
+        if not tests:
             raise ReferenceError("the reference run found no tests")
+        self._fit_timeout(len(tests))
         try:
             report = self.grade(self.question.reference_solution)
         except RunError as e:
@@ -161,6 +169,19 @@ class QuestionGrader:
         if report.status != "completed" or failed:
             detail = report.build or report.message or ", ".join(str(f) for f in failed)
             raise ReferenceError(f"the reference solution does not pass: {report.status} {detail}")
+
+    def _fit_timeout(self, tests: int) -> None:
+        """
+        Give a prolog-plunit run time for every test to reach its own
+        timeout, unless the worker set one. With the default of chalk-grader
+        (30 s), a few tests that loop would use up the run, and every test,
+        even the ones that pass, would fail with a timeout.
+        """
+        if self.question.language != "prolog" or self._timeout is not None:
+            return
+        variables = {**self._grader.spec.vars, **self._grader.conf.vars}
+        per_test = float(variables.get("test_timeout", "5"))
+        self._grader.conf.timeout = max(DEFAULT_TIMEOUT, tests * (per_test + 1) + RUN_MARGIN)
 
     def grade(self, answer: str) -> RunnerReport:
         """
@@ -215,6 +236,35 @@ def _with_header[T: (str, None)](language: str | None, file: str | None, text: T
 def _write_template(question: CodeQuestion, template: Path) -> None:
     if template.exists():
         shutil.rmtree(template)
+    if question.language == "prolog":
+        _write_prolog_template(question, template)
+    else:
+        _write_elm_template(question, template)
+
+
+def _write_prolog_template(question: CodeQuestion, template: Path) -> None:
+    """
+    The test sources, one after the other, in the `tests.pl` the
+    prolog-plunit profile runs. A test is found by its unit, so no two
+    sources may open the same unit.
+    """
+    seen: set[str] = set()
+    texts: list[str] = []
+    for index, source in enumerate(question.tests):
+        text = source.text or ""
+        units = prolog_units(text)
+        if not units:
+            raise ReferenceError(f"test source {index}: no plunit unit (:- begin_tests(Unit).)")
+        for unit in units:
+            if unit in seen:
+                raise ReferenceError(f"test source {index}: unit {unit} is opened twice")
+            seen.add(unit)
+        texts.append(text if text.endswith("\n") else text + "\n")
+    template.mkdir(parents=True)
+    (template / "tests.pl").write_text("\n".join(texts))
+
+
+def _write_elm_template(question: CodeQuestion, template: Path) -> None:
     (template / "tests").mkdir(parents=True)
     elm_json = resources.files("chalk_worker").joinpath("resources/elm.json").read_text()
     (template / "elm.json").write_text(elm_json)

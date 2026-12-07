@@ -14,6 +14,41 @@ from chalk_worker.grading import PrepareFailed, QuestionGrader
 
 HAS_ELM = bool(shutil.which("elm") and shutil.which("elm-test") and shutil.which("node"))
 
+needs_swipl = pytest.mark.skipif(not shutil.which("swipl"), reason="swipl needed")
+
+PROLOG_TESTS = """\
+:- begin_tests(exemplos).
+% mdq: [0] {example} Exemplos do enunciado
+test(vazia, [true(S == 0)]) :- soma([], S).
+test(um, [true(S == 7)]) :- soma([7], S).
+:- end_tests(exemplos).
+
+:- begin_tests(soma).
+% mdq: [+2] Soma listas longas
+test(longa, [true(S == 55)]) :- numlist(1, 10, L), soma(L, S).
+% mdq: [+1] Soma a lista vazia
+test(vazia, [true(S == 0)]) :- soma([], S).
+:- end_tests(soma).
+"""
+
+PROLOG_SOLUTION = "soma([], 0).\nsoma([X|Xs], S) :- soma(Xs, S0), S is S0 + X.\n"
+
+
+def prolog_question_doc(**overrides) -> dict:
+    doc = {
+        "id": "prolog-soma",
+        "type": "code",
+        "stem": "Some a lista.",
+        "language": "prolog",
+        "file": "resposta.pl",
+        "tests": [{"format": "prolog", "text": PROLOG_TESTS}],
+        "answerKey": f"```prolog\n{PROLOG_SOLUTION}```\n",
+        "meta": {"worker": "prolog-plunit"},
+    }
+    doc.update(overrides)
+    return doc
+
+
 needs_elm = pytest.mark.skipif(not HAS_ELM, reason="elm, elm-test and node needed")
 
 PRETESTS = """\
