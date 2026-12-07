@@ -20,7 +20,7 @@ let seq = 0;
 const uniq = () => `${++seq}-${Math.random().toString(36).slice(2, 7)}`;
 
 async function makeCourse(): Promise<CourseId> {
-	const edition = `${7000 + ++seq}-1`;
+	const edition = `${7000 + ++seq}-0`;
 	await db.edition.create(
 		{
 			slug: edition,

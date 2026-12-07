@@ -28,7 +28,7 @@ async function failure(promise: Promise<unknown>): Promise<PreconditionFailed> {
 }
 
 async function makeCourse() {
-	const edition = `${5000 + ++seq}-1`;
+	const edition = `${5000 + ++seq}-0`;
 	await db.edition.create(
 		{
 			slug: edition,

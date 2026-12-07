@@ -44,7 +44,7 @@ const uniq = () => `${++seq}-${Math.random().toString(36).slice(2, 7)}`;
 
 /// A course with its own edition, discipline and instructor.
 async function newCourse() {
-	const edition = `${4000 + ++seq}-1`;
+	const edition = `${4000 + ++seq}-0`;
 	await db.edition.create(
 		{
 			slug: edition,

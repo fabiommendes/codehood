@@ -133,7 +133,7 @@ test("discipline.delete: a Date on a missing row throws with current null", asyn
 //
 
 async function makeCourse() {
-	const edition = `${3000 + ++seq}-1`;
+	const edition = `${3000 + ++seq}-0`;
 	await db.edition.create(
 		{
 			slug: edition,
@@ -332,7 +332,7 @@ test("course.update of startDate bumps the updatedAt of the events it recomputes
 //
 
 test("edition refuses expectedUpdatedAt on update, upsert and delete", async () => {
-	const slug = `${4000 + ++seq}-1`;
+	const slug = `${8000 + ++seq}-0`;
 	await db.edition.create(
 		{
 			slug,
