@@ -456,7 +456,6 @@
 	"grades_course_adjustments_empty": "No adjustments match these filters.",
 	"grades_course_adjustments_col_exam": "Exam",
 	"grades_course_adjustments_col_messages": "Messages",
-	"grades_course_adjustments_col_created": "Created",
 	"grades_course_adjustments_sanctions_badge": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
