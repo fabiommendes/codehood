@@ -6,6 +6,7 @@ import { QuestionFrame } from "@/components/exam/QuestionFrame";
 import { pointsByPosition } from "@/components/exam/question-points";
 import ReopenAttempt from "@/components/exam/ReopenAttempt";
 import AdjustmentActions from "@/components/grading/AdjustmentActions";
+import AdjustmentMessages from "@/components/grading/AdjustmentMessages.astro";
 import Answer from "@/components/grading/Answer.astro";
 import AnswerEditSummary from "@/components/grading/AnswerEditSummary.astro";
 import AttemptActions from "@/components/grading/AttemptActions";
@@ -379,7 +380,6 @@ const totalText = (total: number | null | undefined): string =>
             <>
               <dt>
                 <span class:list={["font-medium", lineTone(entry)]}>{adjustmentLabel({ op: entry.op, value: Number(entry.value) })}</span>
-                {entry.reason && <span class="text-muted"> · {entry.reason}</span>}
               </dt>
               <dd class:list={["px-3 text-right", lineTone(entry)]}>{adjustmentEffect({ op: entry.op, value: Number(entry.value) })}</dd>
               <span class="flex w-18 justify-end">
@@ -396,6 +396,9 @@ const totalText = (total: number | null | undefined): string =>
                   notes={notesOf(entry)}
                 />
               </span>
+              <div class="col-span-3 pb-2 pr-18">
+                <AdjustmentMessages reason={entry.reason} notes={notesOf(entry)} />
+              </div>
             </>
           ))}
           <dt class="border-t border-edge pt-1 font-semibold">{m.grades_adjustment_final_total()}</dt>
@@ -464,6 +467,7 @@ const totalText = (total: number | null | undefined): string =>
               />
             </div>
             <div class="flex flex-col gap-3">
+            {adjustment && <AdjustmentMessages reason={adjustment.reason} notes={notesOf(adjustment)} />}
             <AttachmentList attachments={asked?.attachments} url={attachmentUrl} codeBlocks={attachmentBlocks} />
             {counting && deadline && answeredAfterDeadline(deadline, counting.createdAt) && (
               <span class="badge badge-warning badge-sm">{m.exams_attempt_answered_late({ seconds: Math.round((counting.createdAt.getTime() - deadline.getTime()) / 1000) })}</span>

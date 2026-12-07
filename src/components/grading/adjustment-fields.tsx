@@ -1,4 +1,5 @@
 import { createSignal, For, type JSX, Show } from "solid-js";
+import TextArea from "@/components/ui/TextArea";
 import type { ExamAdjustmentOp } from "@/core/schemas/exam-adjustment";
 import { m } from "@/i18n";
 
@@ -147,7 +148,7 @@ export function ReasonFields(props: {
 						{m.grades_adjustment_reason()}
 					</label>
 				</legend>
-				<textarea
+				<TextArea
 					id={`${props.id}-reason`}
 					class="textarea textarea-sm w-full"
 					rows={2}
@@ -175,7 +176,7 @@ export function ReasonFields(props: {
 									{m.grades_adjustment_notes()}
 								</label>
 							</legend>
-							<textarea
+							<TextArea
 								id={`${props.id}-note`}
 								class="textarea textarea-sm w-full"
 								rows={2}

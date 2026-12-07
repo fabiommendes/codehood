@@ -2212,7 +2212,7 @@ async function seedReleasedQuiz(
 		FULL_ACCESS,
 	);
 
-	// A correct answer zeroed by the instructor: the sanction applies on top of the grade.
+	// A correct answer zeroed by the instructor, with a reason and an internal note: the sanction applies on top of the grade.
 	await db.examAdjustment.create(
 		{
 			course,
@@ -2221,6 +2221,8 @@ async function seedReleasedQuiz(
 			question: "factorial-of-five",
 			op: "FACTOR",
 			value: "0",
+			reason: "Resposta igual à da colega ao lado.",
+			notes: "Vi a folha da Hamilton aberta na mesa dela durante a prova.",
 		},
 		{ actor: instructor },
 	);

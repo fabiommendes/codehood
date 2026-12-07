@@ -444,3 +444,82 @@ test("releasing the grades is not blocked by the empty attempt a replacement cre
 	});
 	expect(released.gradesReleasedAt).not.toBeNull();
 });
+
+test("a zeroed exam shows the reason for the student and the instructors' note, and its edit starts from both", async ({
+	page,
+}) => {
+	const w = await world(page, "scr-messages");
+	await adjust(w, [w.ana.username], {
+		op: "FACTOR",
+		value: "0",
+		reason: "Copied answers",
+		notes: "Same answers as Bia",
+	});
+	await page.goto(`${w.examUrl}/attempts/${w.ana.username}`);
+	await expect(
+		summary(page).getByRole("group", { name: "Shown to the student" }),
+	).toContainText("Copied answers");
+	await expect(
+		summary(page).getByRole("group", { name: "Internal note" }),
+	).toContainText("Same answers as Bia");
+
+	await summary(page).getByRole("button", { name: "Edit" }).click();
+	const edit = page.getByRole("dialog", { name: "Edit adjustment" });
+	await expect(edit.getByLabel(/^Reason/)).toHaveValue("Copied answers");
+	await expect(edit.getByLabel("Internal note")).toHaveValue(
+		"Same answers as Bia",
+	);
+	await edit.getByLabel("Internal note").fill("Same answers as Bia, Q2 to Q4");
+	await edit.getByRole("button", { name: "Save" }).click();
+	await expect(edit).toBeHidden();
+	await expect(
+		summary(page).getByRole("group", { name: "Internal note" }),
+	).toContainText("Same answers as Bia, Q2 to Q4");
+	await expect(
+		summary(page).getByRole("group", { name: "Shown to the student" }),
+	).toContainText("Copied answers");
+});
+
+test("a sanctioned question shows its reason and note, and a sanction without a reason says the student reads none", async ({
+	page,
+}) => {
+	const w = await world(page, "scr-question-messages");
+	await adjust(w, [w.bia.username], {
+		op: "FACTOR",
+		value: "0",
+		question: "q-one",
+		reason: "Answer copied from the web",
+		notes: "Found on a forum",
+	});
+	await adjust(w, [w.bia.username], {
+		op: "FACTOR",
+		value: "0.5",
+		question: "q-two",
+		reason: "",
+	});
+	await page.goto(`${w.examUrl}/attempts/${w.bia.username}`);
+	const first = page.getByRole("article", { name: "Question 1", exact: true });
+	await expect(
+		first.getByRole("group", { name: "Shown to the student" }),
+	).toContainText("Answer copied from the web");
+	await expect(
+		first.getByRole("group", { name: "Internal note" }),
+	).toContainText("Found on a forum");
+
+	await first.getByRole("button", { name: "Edit" }).click();
+	const edit = page.getByRole("dialog", { name: "Edit adjustment" });
+	await expect(edit.getByLabel(/^Reason/)).toHaveValue(
+		"Answer copied from the web",
+	);
+	await expect(edit.getByLabel("Internal note")).toHaveValue(
+		"Found on a forum",
+	);
+
+	const second = page.getByRole("article", { name: "Question 2", exact: true });
+	await expect(
+		second.getByRole("group", { name: "Shown to the student" }),
+	).toContainText("No reason given");
+	await expect(
+		second.getByRole("group", { name: "Internal note" }),
+	).toHaveCount(0);
+});

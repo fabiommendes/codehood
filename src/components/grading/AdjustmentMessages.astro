@@ -1,0 +1,37 @@
+---
+/**
+ * The two texts of an adjustment, each under its own label: the reason the student reads and the note only
+ * instructors read.
+ *
+ * A missing reason is said out loud, since the student then sees the new grade with no explanation. A missing note
+ * shows nothing.
+ */
+import { m } from "@/i18n";
+
+interface Props {
+	reason: string | null;
+	notes: string | null;
+}
+
+const { reason, notes } = Astro.props;
+const label = "text-xs font-medium uppercase tracking-wide text-muted";
+---
+
+<div class="flex flex-col gap-2 text-sm">
+  <div role="group" aria-label={m.grades_adjustment_shown_to_student()} class="rounded-box border border-edge px-3 py-2">
+    <p class={label}>{m.grades_adjustment_shown_to_student()}</p>
+    {
+      reason?.trim()
+        ? <p class="mt-0.5 whitespace-pre-wrap">{reason}</p>
+        : <p class="mt-0.5 italic text-muted">{m.grades_adjustment_no_reason()}</p>
+    }
+  </div>
+  {
+    notes?.trim() && (
+      <div role="group" aria-label={m.grades_adjustment_notes()} class="rounded-box border border-dashed border-edge bg-base-200/60 px-3 py-2">
+        <p class={label}>{m.grades_adjustment_notes()} · {m.grades_adjustment_notes_hint()}</p>
+        <p class="mt-0.5 whitespace-pre-wrap">{notes}</p>
+      </div>
+    )
+  }
+</div>

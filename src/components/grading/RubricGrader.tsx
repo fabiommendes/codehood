@@ -3,6 +3,7 @@ import {
 	createEffect,
 	createMemo,
 	createSignal,
+	createUniqueId,
 	type JSX,
 	on,
 	onCleanup,
@@ -12,6 +13,7 @@ import {
 } from "solid-js";
 import FormAlert from "@/components/form/FormAlert";
 import Link from "@/components/ui/Link";
+import TextArea from "@/components/ui/TextArea";
 import { isNumberInRange, rubricScore } from "@/core/rubric";
 import { scoreValue } from "@/core/score";
 import { errorMessage } from "@/forms/field-errors";
@@ -69,6 +71,7 @@ export default function RubricGrader(props: RubricGraderProps): JSX.Element {
 	const [keys, setKeys] = createSignal<string[]>(seed?.rubric ?? []);
 	const [adjustment, setAdjustment] = createSignal(seed?.adjustment ?? "");
 	const [comment, setComment] = createSignal(seed?.comment ?? "");
+	const commentId = createUniqueId();
 	const [armed, setArmed] = createSignal<string | null>(null);
 	const [editing, setEditing] = createSignal(false);
 	const [adding, setAdding] = createSignal(false);
@@ -435,15 +438,18 @@ export default function RubricGrader(props: RubricGraderProps): JSX.Element {
 								onInput={(event) => setAdjustment(event.currentTarget.value)}
 							/>
 						</label>
-						<label class="flex flex-col gap-1 text-sm">
-							<span class="font-medium">{m.grades_grader_comment()}</span>
-							<textarea
+						<div class="flex flex-col gap-1 text-sm">
+							<label for={commentId} class="font-medium">
+								{m.grades_grader_comment()}
+							</label>
+							<TextArea
+								id={commentId}
 								class="textarea w-full"
 								rows="3"
 								value={comment()}
 								onInput={(event) => setComment(event.currentTarget.value)}
 							/>
-						</label>
+						</div>
 						<p class="flex items-baseline gap-2">
 							<span class="text-sm font-medium">{m.grades_grader_score()}</span>
 							<span
