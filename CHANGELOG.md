@@ -11,6 +11,23 @@
   `mdq:` acima dela. O relatório mostra o caso como `unidade:teste`. Uma
   execução Prolog ganha tempo para cada teste chegar ao seu próprio limite
   (5 s), então testes em laço falham sozinhos em vez de derrubar o envio.
+- Página de ajustes do curso (`/<disciplina>/<curso>/adjustments`, no card
+  Students): os ajustes de todas as provas, a mais recente primeiro, com
+  filtros por tipo (sanções ou todos), estado e aluno, e editar ou revogar na
+  própria página. O roster mostra "N sanções" em quem tem sanção ativa, com
+  link para a lista desse aluno.
+
+### Changed
+
+- Os ajustes de nota mostram o feedback ao aluno e as anotações do professor
+  em caixas separadas, na tentativa (prova inteira e cada questão) e na
+  página do curso. Um ajuste sem motivo diz que o aluno vê só a nota.
+
+### Fixed
+
+- Editar um ajuste abria o motivo e a anotação vazios, e o comentário do
+  corretor por rubrica também: um `<textarea>` de ilha renderizado no servidor
+  perdia o texto na hidratação.
 
 ## 0.8.0 (2026-12-02)
 
