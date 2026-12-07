@@ -52,6 +52,10 @@ const allowedDomains = [publicUrl, runnerOrigin ? new URL(runnerOrigin) : null]
 export default defineConfig({
 	output: "server",
 	site: publicUrl.origin,
+	// No page goes through Astro's Markdown pipeline: code is highlighted by
+	// `src/ui/highlight-code.ts`, whose inline styles `style-src` allows. Left
+	// on, Astro's Shiki only warns that CSP and Shiki do not mix.
+	markdown: { syntaxHighlight: false },
 	security: {
 		// Off because Astro's check also refuses a form-typed POST that carries no
 		// `Origin` header, which is every multipart upload from the CLI.
