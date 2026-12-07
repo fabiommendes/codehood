@@ -16,9 +16,23 @@
   filtros por tipo (sanções ou todos), estado e aluno, e editar ou revogar na
   própria página. O roster mostra "N sanções" em quem tem sanção ativa, com
   link para a lista desse aluno.
+- Componentes interativos em Elm (ADR 0025): o professor envia o fonte com
+  `codehood push` a partir de `components/<pasta>/`, e o servidor compila numa
+  fila, num processo filho isolado em `bwrap`, com a CLI `codehood-components`
+  fixada no `package.json`. O artefato é servido, imutável, em
+  `/components/<hash>/`, e recursos, descrições de aula e enunciados de
+  trabalho o embutem com `![texto](nome.component)`. API REST de componentes e `manage components rebuild`. O host de
+  produção precisa de `elm` 0.19.2, `bwrap` e acesso de rede a
+  `package.elm-lang.org` e `github.com` (ver "Interactive components" no
+  `README.md`).
 
 ### Changed
 
+- Toda página sai com CSP por hash (ADR 0024): `script-src` só com os hashes
+  dos scripts inline e as pastas `/_astro/` e `/components/`, `style-src
+  'self' 'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'` e
+  `frame-src` restrito à origem do runner. Handlers inline (`onclick=`) não
+  existem mais, e os testes e o tour falham diante de uma violação.
 - Os ajustes de nota mostram o feedback ao aluno e as anotações do professor
   em caixas separadas, na tentativa (prova inteira e cada questão) e na
   página do curso. Um ajuste sem motivo diz que o aluno vê só a nota.
