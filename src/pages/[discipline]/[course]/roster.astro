@@ -6,6 +6,7 @@ import StudentsTable from "@/components/StudentsTable";
 import { db } from "@/db";
 import { m } from "@/i18n";
 import AppLayout from "@/layouts/AppLayout.astro";
+import { countActiveSanctions } from "@/loaders/course-adjustments";
 import { loadCourse } from "@/loaders/load-course";
 import { breadcrumbs } from "@/ui/breadcrumbs";
 import { studentsNav } from "@/ui/course-tabs-nav";
@@ -29,7 +30,16 @@ const courseParams = {
 	course: `${course.instructor.username}_${course.edition.slug}`,
 };
 
-const students = await db.enrollment.findMany({ course: course.id }, { actor });
+const [students, adjustments] = await Promise.all([
+	db.enrollment.findMany({ course: course.id }, { actor }),
+	db.examAdjustment.findMany({ course: course.id }, { actor }),
+]);
+const sanctions = Object.fromEntries(
+	Object.entries(countActiveSanctions(adjustments)).map(([username, count]) => [
+		username,
+		{ count, href: links.adjustments({ student: username }) },
+	]),
+);
 
 /// A person with a plus beside them.
 const ADD_STUDENT_ICON =
@@ -64,6 +74,7 @@ const csvRows = [
 
   <StudentsTable
     students={students.map(({ courseId: _courseId, ...s }) => s)}
+    sanctions={sanctions}
     discipline={courseParams.discipline}
     course={courseParams.course}
     client:load

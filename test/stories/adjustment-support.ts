@@ -140,6 +140,8 @@ export function adjust(
 		op?: "SET" | "FACTOR" | "OFFSET";
 		value?: string;
 		reason?: string;
+		/// The slug of another exam of the course, instead of the world's.
+		exam?: string;
 		/// The instructor-only note.
 		notes?: string;
 		/// The slug of the question the adjustment hits, instead of the whole exam.
@@ -149,7 +151,7 @@ export function adjust(
 	return db.examAdjustment.create(
 		{
 			course: world.course.id,
-			exam: world.exam.slug,
+			exam: extra.exam ?? world.exam.slug,
 			usernames,
 			op: extra.op ?? "OFFSET",
 			value: extra.value ?? "0.1",

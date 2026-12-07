@@ -1,6 +1,6 @@
 ---
 type: issue
-status: in-progress
+status: review
 tags: [grading, exam, ui]
 kind: feature
 priority: medium

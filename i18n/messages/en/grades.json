@@ -442,6 +442,31 @@
 	"grades_adjustment_notes_hint": "Only instructors read this.",
 	"grades_adjustment_shown_to_student": "Shown to the student",
 	"grades_adjustment_no_reason": "No reason given: the student sees only the grade.",
+	"grades_course_adjustments_title": "Course adjustments",
+	"grades_course_adjustments_page_title": "Adjustments · {discipline}",
+	"grades_course_adjustments_filter_kind": "Show",
+	"grades_course_adjustments_kind_sanctions": "Sanctions",
+	"grades_course_adjustments_kind_all": "All adjustments",
+	"grades_course_adjustments_filter_status": "Status",
+	"grades_course_adjustments_status_active": "Active",
+	"grades_course_adjustments_status_revoked": "Revoked",
+	"grades_course_adjustments_status_all": "All",
+	"grades_course_adjustments_student_filter": "Only {name}",
+	"grades_course_adjustments_student_clear": "Clear filter",
+	"grades_course_adjustments_empty": "No adjustments match these filters.",
+	"grades_course_adjustments_col_exam": "Exam",
+	"grades_course_adjustments_col_messages": "Messages",
+	"grades_course_adjustments_col_created": "Created",
+	"grades_course_adjustments_sanctions_badge": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} sanction",
+				"countPlural=other": "{count} sanctions"
+			}
+		}
+	],
 	"grades_adjustment_adjust_students": "Adjust students",
 	"grades_adjustment_usernames": "Usernames",
 	"grades_adjustment_usernames_hint": "One or more, separated by spaces, commas or lines. Students without an attempt are accepted.",

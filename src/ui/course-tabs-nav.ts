@@ -154,8 +154,8 @@ export function studentHomeNav(
 }
 
 /**
- * Links to the pages of the students tab: the roster, the grades and the
- * attendance of the class. Every one of those pages passes the same value.
+ * Links to the pages of the students tab: the roster, the grades, the
+ * attendance and the adjustments of the class. Every one of those pages passes the same value.
  */
 export function studentsNav(course: CourseUrls): CourseNav {
 	return {
@@ -165,6 +165,7 @@ export function studentsNav(course: CourseUrls): CourseNav {
 					{ label: m.nav_students_roster(), href: course.roster() },
 					{ label: m.nav_course_tab_grades(), href: course.grades() },
 					{ label: m.attendance_page_heading(), href: course.attendance() },
+					{ label: m.nav_course_adjustments(), href: course.adjustments() },
 				],
 			},
 		],

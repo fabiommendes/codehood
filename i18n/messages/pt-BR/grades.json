@@ -442,6 +442,31 @@
 	"grades_adjustment_notes_hint": "Só os instrutores veem.",
 	"grades_adjustment_shown_to_student": "Visível ao aluno",
 	"grades_adjustment_no_reason": "Sem motivo: o aluno vê só a nota.",
+	"grades_course_adjustments_title": "Ajustes do curso",
+	"grades_course_adjustments_page_title": "Ajustes · {discipline}",
+	"grades_course_adjustments_filter_kind": "Mostrar",
+	"grades_course_adjustments_kind_sanctions": "Sanções",
+	"grades_course_adjustments_kind_all": "Todos os ajustes",
+	"grades_course_adjustments_filter_status": "Situação",
+	"grades_course_adjustments_status_active": "Ativos",
+	"grades_course_adjustments_status_revoked": "Revogados",
+	"grades_course_adjustments_status_all": "Todos",
+	"grades_course_adjustments_student_filter": "Só {name}",
+	"grades_course_adjustments_student_clear": "Limpar filtro",
+	"grades_course_adjustments_empty": "Nenhum ajuste com esses filtros.",
+	"grades_course_adjustments_col_exam": "Prova",
+	"grades_course_adjustments_col_messages": "Mensagens",
+	"grades_course_adjustments_col_created": "Criado",
+	"grades_course_adjustments_sanctions_badge": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} sanção",
+				"countPlural=other": "{count} sanções"
+			}
+		}
+	],
 	"grades_adjustment_adjust_students": "Ajustar alunos",
 	"grades_adjustment_usernames": "Usuários",
 	"grades_adjustment_usernames_hint": "Um ou mais, separados por espaço, vírgula ou linha. Alunos sem tentativa são aceitos.",

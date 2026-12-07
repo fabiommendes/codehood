@@ -1,10 +1,12 @@
 import { actions } from "astro:actions";
 import type { JSX } from "solid-js";
 import type { z } from "zod";
+import Link from "@/components/ui/Link";
 import SearchableTable from "@/components/ui/SearchableTable";
 import type { ColumnConfig } from "@/components/ui/Table";
 import type { enrollmentSchema } from "@/core/schemas/enrollment";
 import { locale, m } from "@/i18n";
+import type { Href } from "@/urls";
 
 /// The columns this table renders — the full `enrollmentSchema` row minus the
 /// course's raw database id, which never reaches the browser.
@@ -15,6 +17,8 @@ interface Props {
 	/// The course's URL segments, e.g. `discipline: "cs101"`, `course: "ada_2026-1"`.
 	discipline: string;
 	course: string;
+	/// The active sanctions of each student who has any, and the page that lists them. Others have no badge.
+	sanctions?: Record<string, { count: number; href: Href }>;
 	/// Controls shown beside the search box, such as the download and add buttons.
 	children?: JSX.Element;
 }
@@ -39,7 +43,24 @@ export default function StudentsTable(props: Props): JSX.Element {
 		{
 			title: m.courses_students_col_name(),
 			class: "font-medium",
-			render: (user) => user.name,
+			render: (user) => {
+				const sanction = props.sanctions?.[user.username];
+				return (
+					<>
+						{user.name}
+						{sanction && (
+							<Link
+								href={sanction.href}
+								class="badge badge-error badge-soft badge-sm ml-2"
+							>
+								{m.grades_course_adjustments_sanctions_badge({
+									count: sanction.count,
+								})}
+							</Link>
+						)}
+					</>
+				);
+			},
 		},
 		{
 			title: m.courses_students_col_username(),

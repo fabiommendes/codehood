@@ -263,12 +263,22 @@ export function currentPage(url: URL): Href {
 
 /// The query of the grading pages: the list view of a question and the students' names.
 type GradingQuery = { view?: "list"; names?: boolean };
+/// `kind`, `status` and `student`: the filters of the course adjustments page.
+type AdjustmentsQuery = {
+	kind?: "all";
+	status?: "revoked" | "all";
+	student?: string;
+};
 /// `t`: the moment shown, in server ms.
 type ReplayQuery = { t?: number };
 
 /** Every route under a course, keyed as `urls.course(ref)` exposes them. */
 export const courseRoutes = {
 	index: route("/[discipline]/[course]", query<{ joined?: boolean }>()),
+	adjustments: route(
+		"/[discipline]/[course]/adjustments",
+		query<AdjustmentsQuery>(),
+	),
 	assignments: route("/[discipline]/[course]/assignments"),
 	assignment: route("/[discipline]/[course]/assignments/[slug]"),
 	attendance: route("/[discipline]/[course]/attendance"),
@@ -388,6 +398,7 @@ function courseUrls(ref: CourseRef) {
 	const e = r.exam;
 	return {
 		index: (q?: { joined?: boolean }) => r.index(at, q),
+		adjustments: (q?: QueryArgs<AdjustmentsQuery>) => r.adjustments(at, q),
 		assignments: () => r.assignments(at),
 		assignment: (slug: string) => r.assignment({ ...at, slug }),
 		attendance: () => r.attendance(at),

@@ -97,12 +97,13 @@ test.describe("examsNav", () => {
 });
 
 test.describe("studentsNav", () => {
-	test("links the roster, the grades and the attendance, in that order", () => {
+	test("links the roster, the grades, the attendance and the adjustments, in that order", () => {
 		const entries = studentsNav(course).sections[0]?.entries;
 		expect(entries).toEqual([
 			{ label: "Roster", href: `${href}/roster` },
 			{ label: "Grades", href: `${href}/grades` },
 			{ label: "Attendance", href: `${href}/attendance` },
+			{ label: "Adjustments", href: `${href}/adjustments` },
 		]);
 	});
 });

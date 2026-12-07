@@ -1,0 +1,180 @@
+---
+import CourseHeader from "@/components/CourseHeader.astro";
+import AdjustmentActions from "@/components/grading/AdjustmentActions";
+import AdjustmentMessages from "@/components/grading/AdjustmentMessages.astro";
+import Link from "@/components/ui/Link.astro";
+import ToggleGroup from "@/components/ui/ToggleGroup";
+import { m } from "@/i18n";
+import AppLayout from "@/layouts/AppLayout.astro";
+import {
+	type AdjustmentFilters,
+	filterAdjustments,
+	loadCourseAdjustments,
+	parseAdjustmentFilters,
+} from "@/loaders/course-adjustments";
+import { loadCourse } from "@/loaders/load-course";
+import { adjustmentLabel } from "@/ui/adjustment-label";
+import { breadcrumbs } from "@/ui/breadcrumbs";
+import { studentsNav } from "@/ui/course-tabs-nav";
+import { formatDateTime } from "@/utils/schedule-time";
+
+export const prerender = false;
+
+const { discipline, course: courseSegment } = Astro.params;
+const result = await loadCourse(Astro, discipline, courseSegment, {
+	manage: true,
+});
+if ("redirect" in result) return result.redirect;
+const { course, links, tabs, actor } = result;
+
+const filters = parseAdjustmentFilters(Astro.url.searchParams);
+const all = await loadCourseAdjustments(course.id, actor);
+const byId = new Map(all.map((row) => [row.entry.id, row]));
+const shown = filterAdjustments(
+	all.map((row) => row.entry),
+	filters,
+).flatMap((entry) => byId.get(entry.id) ?? []);
+const rows = shown.map(({ entry, student, exam, question }) => ({
+	entry,
+	student,
+	exam,
+	examLinks: links.exam(entry.exam),
+	target: question ?? m.grades_adjustment_target_exam(),
+	label: adjustmentLabel({ op: entry.op, value: Number(entry.value) }),
+	active: entry.revokedAt === null,
+}));
+
+/// The page with `change` applied to the current filters, a default value left out of the query.
+function hrefWith(change: Partial<AdjustmentFilters>) {
+	const next = { ...filters, ...change };
+	return links.adjustments({
+		kind: next.kind === "all" ? "all" : undefined,
+		status: next.status === "active" ? undefined : next.status,
+		student: next.student ?? undefined,
+	});
+}
+const kindOptions = [
+	{
+		value: "sanctions" as const,
+		label: m.grades_course_adjustments_kind_sanctions(),
+		href: hrefWith({ kind: "sanctions" }),
+	},
+	{
+		value: "all" as const,
+		label: m.grades_course_adjustments_kind_all(),
+		href: hrefWith({ kind: "all" }),
+	},
+];
+const statusOptions = [
+	{
+		value: "active" as const,
+		label: m.grades_course_adjustments_status_active(),
+		href: hrefWith({ status: "active" }),
+	},
+	{
+		value: "revoked" as const,
+		label: m.grades_course_adjustments_status_revoked(),
+		href: hrefWith({ status: "revoked" }),
+	},
+	{
+		value: "all" as const,
+		label: m.grades_course_adjustments_status_all(),
+		href: hrefWith({ status: "all" }),
+	},
+];
+const studentName = filters.student
+	? (all.find((row) => row.entry.author === filters.student)?.student ??
+		filters.student)
+	: null;
+const courseParams = {
+	discipline: course.discipline.slug,
+	course: `${course.instructor.username}_${course.edition.slug}`,
+};
+---
+
+<AppLayout
+  title={m.grades_course_adjustments_page_title({ discipline: course.discipline.name })}
+  trail={breadcrumbs(Astro.url, { course })}
+  nav={studentsNav(links)}
+>
+  <CourseHeader course={course} tabs={tabs} active="students" />
+
+  <h2 class="page-subheader mt-6">{m.grades_course_adjustments_title()}</h2>
+
+  <div class="mt-4 flex flex-wrap items-end gap-4">
+    <ToggleGroup label={m.grades_course_adjustments_filter_kind()} options={kindOptions} value={filters.kind} />
+    <ToggleGroup label={m.grades_course_adjustments_filter_status()} options={statusOptions} value={filters.status} />
+    {
+      studentName && (
+        <div class="flex items-center gap-2 text-sm">
+          <span class="badge badge-neutral">{m.grades_course_adjustments_student_filter({ name: studentName })}</span>
+          <Link href={hrefWith({ student: null })} class="link">{m.grades_course_adjustments_student_clear()}</Link>
+        </div>
+      )
+    }
+  </div>
+
+  {
+    rows.length === 0 ? (
+      <p class="mt-6 text-base-content/70">{m.grades_course_adjustments_empty()}</p>
+    ) : (
+      <div class="mt-6 overflow-x-auto rounded-box border border-edge bg-base-100 shadow-sm">
+        <table aria-label={m.grades_course_adjustments_title()} class="table">
+          <thead class="bg-base-200/50">
+            <tr class="uppercase">
+              <th scope="col">{m.grades_adjustment_col_student()}</th>
+              <th scope="col">{m.grades_course_adjustments_col_exam()}</th>
+              <th scope="col">{m.grades_adjustment_col_target()}</th>
+              <th scope="col">{m.grades_adjustment_col_adjustment()}</th>
+              <th scope="col">{m.grades_course_adjustments_col_messages()}</th>
+              <th scope="col">{m.grades_course_adjustments_col_created()}</th>
+              <th scope="col"><span class="sr-only">{m.grades_adjustment_col_actions()}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ entry, student, exam, examLinks, target, label, active }) => (
+              <tr class:list={["align-top", !active && "text-base-content/60"]}>
+                <th scope="row" class="font-medium">
+                  <Link href={examLinks.attempt(entry.author)} class="link">{student}</Link>
+                </th>
+                <td><Link href={examLinks.adjustments()} class="link">{exam}</Link></td>
+                <td>{target}</td>
+                <td>
+                  <div class="flex items-center gap-2 whitespace-nowrap">
+                    <span class="font-medium">{label}</span>
+                    <span class:list={["badge badge-sm", active ? "badge-success" : "badge-ghost"]}>
+                      {active ? m.grades_adjustment_active() : m.grades_adjustment_revoked()}
+                    </span>
+                  </div>
+                </td>
+                <td><AdjustmentMessages reason={entry.reason} notes={entry.notes} /></td>
+                <td>
+                  <div class="whitespace-nowrap text-xs text-muted">{formatDateTime(entry.createdAt, { year: "numeric" })}</div>
+                  <div class="text-xs text-muted">{m.grades_adjustment_by_line({ name: entry.createdBy })}</div>
+                  {entry.revokedBy && <div class="text-xs text-muted">{m.grades_adjustment_revoked_by_line({ name: entry.revokedBy })}</div>}
+                </td>
+                <td>
+                  {active && (
+                    <AdjustmentActions
+                      client:load
+                      discipline={courseParams.discipline}
+                      course={courseParams.course}
+                      exam={entry.exam}
+                      adjustment={entry.publicId}
+                      updatedAt={entry.updatedAt.toISOString()}
+                      op={entry.op}
+                      onQuestion={entry.question !== null}
+                      value={entry.value}
+                      reason={entry.reason}
+                      notes={entry.notes}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</AppLayout>
