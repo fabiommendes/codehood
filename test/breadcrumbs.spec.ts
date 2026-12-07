@@ -29,6 +29,8 @@ test.describe("course tabs and items", () => {
 		["questions", "Questions"],
 		["roster", "Students"],
 		["grades", "Grades"],
+		["attendance", "Attendance"],
+		["adjustments", "Adjustments"],
 	] as const;
 
 	for (const [segment, label] of tabs) {

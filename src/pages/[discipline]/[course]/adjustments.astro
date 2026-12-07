@@ -134,7 +134,7 @@ const courseParams = {
           <tbody>
             {rows.map(({ entry, student, exam, examLinks, target, label, active }) => (
               <tr class:list={["align-top", !active && "text-base-content/60"]}>
-                <th scope="row" class="font-medium">
+                <th scope="row" class="whitespace-nowrap font-medium">
                   <Link href={examLinks.attempt(entry.author)} class="link">{student}</Link>
                 </th>
                 <td><Link href={examLinks.adjustments()} class="link">{exam}</Link></td>
@@ -147,7 +147,7 @@ const courseParams = {
                     </span>
                   </div>
                 </td>
-                <td><AdjustmentMessages reason={entry.reason} notes={entry.notes} /></td>
+                <td class="min-w-80"><AdjustmentMessages reason={entry.reason} notes={entry.notes} /></td>
                 <td>
                   <div class="whitespace-nowrap text-xs text-muted">{formatDateTime(entry.createdAt, { year: "numeric" })}</div>
                   <div class="text-xs text-muted">{m.grades_adjustment_by_line({ name: entry.createdBy })}</div>

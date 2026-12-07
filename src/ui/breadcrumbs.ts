@@ -50,6 +50,8 @@ export const COURSE_TAB_LABELS = {
 	questions: m.nav_course_tab_questions(),
 	roster: m.nav_course_tab_students(),
 	grades: m.nav_course_tab_grades(),
+	attendance: m.attendance_page_heading(),
+	adjustments: m.nav_course_adjustments(),
 	reports: m.nav_course_tab_reports(),
 	settings: m.nav_course_settings(),
 } as const;
