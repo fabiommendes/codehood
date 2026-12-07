@@ -5,6 +5,8 @@ CLI shares the server's version and is released with it.
 
 ## Unreleased
 
+## 0.9.0 (2026-12-07)
+
 - `push` reads `components/<folder>/` (manifest, lock, `src/**/*.elm`, the css
   and assets the manifest declares) and syncs each component three ways, with
   `If-Match`. It refuses a folder without `component.lock.json`, and any

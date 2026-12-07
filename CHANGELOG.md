@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0 (2026-12-07)
+
 ### Added
 
 - O chalk-worker corrige questões `code` em Prolog com o perfil
