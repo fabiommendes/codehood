@@ -58,7 +58,7 @@ wheels = [
 
 [[package]]
 name = "chalk-worker"
-version = "0.9.0"
+version = "0.9.1"
 source = { editable = "." }
 dependencies = [
     { name = "chalk-grader" },
@@ -89,7 +89,7 @@ dev = [
 
 [[package]]
 name = "codehood-cli"
-version = "0.9.0"
+version = "0.9.1"
 source = { editable = "../../cli" }
 dependencies = [
     { name = "httpx" },
@@ -241,7 +241,7 @@ wheels = [
 
 [[package]]
 name = "mdq"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "../../../mdq/mdq-py" }
 dependencies = [
     { name = "linkify-it-py" },
@@ -260,6 +260,7 @@ dependencies = [
 requires-dist = [
     { name = "hypothesis", marker = "extra == 'hypothesis'", specifier = ">=6.167.1" },
     { name = "linkify-it-py", specifier = ">=2.2.0" },
+    { name = "lxml", marker = "extra == 'test'", specifier = ">=6.2.1" },
     { name = "markdown-it-py", specifier = ">=4.2.0" },
     { name = "markdownify", marker = "extra == 'html'", specifier = ">=1.0" },
     { name = "optionz", specifier = ">=0.2.0" },
@@ -281,6 +282,7 @@ dev = [
     { name = "jsonschema", specifier = ">=4.18" },
     { name = "lark-parser", specifier = ">=0.12.0" },
     { name = "lark-run", specifier = ">=0.1.1" },
+    { name = "lxml", specifier = ">=6.2.1" },
     { name = "markdownify", specifier = ">=1.0" },
     { name = "mypy", specifier = ">=2.3.1" },
     { name = "pytest", specifier = ">=8.4.2" },

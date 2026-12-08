@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.1 (2026-12-08)
+
 ### Fixed
 
 - O teste do `bwrap` na partida do servidor supunha o `/lib64` do Arch, e no

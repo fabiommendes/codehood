@@ -5,6 +5,8 @@ CLI shares the server's version and is released with it.
 
 ## Unreleased
 
+## 0.9.1 (2026-12-08)
+
 ## 0.9.0 (2026-12-07)
 
 - `push` reads `components/<folder>/` (manifest, lock, `src/**/*.elm`, the css
