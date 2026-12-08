@@ -6,6 +6,9 @@
 
 - O teste do `bwrap` na partida do servidor supunha o `/lib64` do Arch, e no
   Ubuntu os builds de componentes ficavam indisponíveis.
+- mdq-js 0.3.1: a caixa numérica não salva mais uma resposta apagada
+  enquanto o texto é inválido (`-`, `1e`), e as questões dissertativas e de
+  código guardam o que o aluno digitou antes da hidratação.
 
 ## 0.9.0 (2026-12-07)
 
